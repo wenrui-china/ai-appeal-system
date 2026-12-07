@@ -1,0 +1,100 @@
+"""L1+L2 编译规则包加载器（带 SHA-256 防篡改校验与双主键索引）。"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+
+class RulePackageIntegrityError(ValueError):
+    """规则包完整性或 SHA-256 校验失败。"""
+
+
+def _compute_sha256(obj: Any) -> str:
+    canonical = json.dumps(obj, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+@dataclass(frozen=True)
+class CompiledRulePackage:
+    package_id: str
+    province_code: str
+    version: str
+    checksum_sha256: str
+    policy_switches: dict[str, bool]
+    clauses_by_code: dict[str, dict[str, Any]]
+    clauses_by_dual_pk: dict[tuple[int, str], dict[str, Any]]
+    audit_rules_by_id: dict[str, dict[str, Any]]
+    policies_by_no: dict[int, dict[str, Any]]
+    exemptions_by_clause: dict[str, list[dict[str, Any]]]
+    recall_channels: dict[str, list[dict[str, Any]]]
+    recognition_contract: dict[str, Any]
+    report_contract: dict[str, Any]
+    raw: dict[str, Any]
+
+    def get_clause(self, clause_code: str) -> dict[str, Any]:
+        if clause_code not in self.clauses_by_code:
+            raise KeyError(f"Unknown clause_code: {clause_code}")
+        return self.clauses_by_code[clause_code]
+
+    def get_clause_by_dual_pk(self, clause_no_n: int, sub_key: str = "A") -> dict[str, Any]:
+        pk = (clause_no_n, sub_key)
+        if pk not in self.clauses_by_dual_pk:
+            raise KeyError(f"Unknown dual primary key: {pk}")
+        return self.clauses_by_dual_pk[pk]
+
+    def switch_enabled(self, switch_name: str, default: bool = False) -> bool:
+        return bool(self.policy_switches.get(switch_name, default))
+
+
+def load_rule_package(path: str | Path, verify_checksum: bool = True) -> CompiledRulePackage:
+    pkg_path = Path(path)
+    if not pkg_path.exists():
+        raise FileNotFoundError(f"Rule package not found: {pkg_path}")
+
+    raw = json.loads(pkg_path.read_text(encoding="utf-8"))
+    stored_hash = raw.get("checksum_sha256", "")
+    if verify_checksum:
+        body = {k: v for k, v in raw.items() if k != "checksum_sha256"}
+        actual_hash = _compute_sha256(body)
+        if stored_hash != actual_hash:
+            raise RulePackageIntegrityError(
+                f"SHA-256 mismatch for {pkg_path}: stored={stored_hash}, actual={actual_hash}"
+            )
+
+    clauses_by_code: dict[str, dict[str, Any]] = {}
+    clauses_by_dual_pk: dict[tuple[int, str], dict[str, Any]] = {}
+    for c in raw.get("clauses", []):
+        code = c["clause_code"]
+        pk = (int(c["clause_no_n"]), str(c["clause_sub_key"]))
+        if code in clauses_by_code or pk in clauses_by_dual_pk:
+            raise RulePackageIntegrityError(f"Duplicate clause definition: {code} / {pk}")
+        clauses_by_code[code] = c
+        clauses_by_dual_pk[pk] = c
+
+    audit_rules_by_id = {a["rule_id"]: a for a in raw.get("audit_rules", [])}
+    policies_by_no = {int(p["policy_no"]): p for p in raw.get("policies", [])}
+
+    exemptions_by_clause: dict[str, list[dict[str, Any]]] = {}
+    for ex in raw.get("exemptions", []):
+        exemptions_by_clause.setdefault(ex["clause_code"], []).append(ex)
+
+    return CompiledRulePackage(
+        package_id=raw["package_id"],
+        province_code=raw["province_code"],
+        version=raw["version"],
+        checksum_sha256=stored_hash,
+        policy_switches=dict(raw.get("policy_switches", {})),
+        clauses_by_code=clauses_by_code,
+        clauses_by_dual_pk=clauses_by_dual_pk,
+        audit_rules_by_id=audit_rules_by_id,
+        policies_by_no=policies_by_no,
+        exemptions_by_clause=exemptions_by_clause,
+        recall_channels=raw.get("recall_channels", {}),
+        recognition_contract=raw.get("recognition_contract", {}),
+        report_contract=raw.get("report_contract", {}),
+        raw=raw,
+    )

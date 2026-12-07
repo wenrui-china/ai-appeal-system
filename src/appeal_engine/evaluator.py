@@ -1,0 +1,279 @@
+"""确定性模拟判责核心编排器（通道0必查 + 时间门 + 豁免 + 口径护栏 + 定向复核 + 五态收口校验）。"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from .models import (
+    AppealCaseContext,
+    EvidenceStatus,
+    LiabilityAssessment,
+    LiabilityReport,
+    ObserveItem,
+    ReportBucket,
+    TargetedReinspectionDirective,
+    Verdict,
+)
+from .policy_guardrails import (
+    BURDEN_REVERSED_CLAUSES,
+    check_exemptions,
+    evaluate_clause_2_3_2,
+    evaluate_clause_4_2_1,
+    evaluate_policy_40_four_step,
+    evaluate_signature_state,
+)
+from .report_validator import format_overall_summary_line, validate_liability_report
+from .rule_loader import CompiledRulePackage
+from .time_thresholds import evaluate_clause_time_threshold
+
+
+@dataclass(frozen=True)
+class ClauseEvidenceSpec:
+    target_content_types: frozenset[str]
+    keywords: tuple[str, ...]
+    required_elements: tuple[str, ...]
+
+
+# 核心高频条款的默认凭证映射规范（可被省分规则包扩展）
+DEFAULT_CLAUSE_SPECS: dict[str, ClauseEvidenceSpec] = {
+    "2-3-1": ClauseEvidenceSpec(
+        target_content_types=frozenset({"ATT-SMS-OK"}),
+        keywords=("办理成功", "退订", "资费", "生效"),
+        required_elements=(
+            "enterprise_name",
+            "business_name",
+            "tariff_standard",
+            "handle_time",
+            "channel",
+            "effective_expire_time",
+            "unsubscribe_method",
+        ),
+    ),
+    "4-1-1": ClauseEvidenceSpec(
+        target_content_types=frozenset({"ATT-AGR"}),
+        keywords=("服务协议", "合同", "甲方", "乙方", "合约期"),
+        required_elements=("agreement_name", "signed_time", "validity_period"),
+    ),
+    "4-1-2": ClauseEvidenceSpec(
+        target_content_types=frozenset({"ATT-CRM", "ATT-VER", "ATT-SMS-CONFIRM", "ATT-REC"}),
+        keywords=("验证码", "业务受理", "确认办理", "上行回复"),
+        required_elements=("confirm_evidence_fulltext",),
+    ),
+    "2-2-2": ClauseEvidenceSpec(
+        target_content_types=frozenset({"ATT-AGR", "ATT-VER", "ATT-SMS-CONFIRM", "ATT-REC"}),
+        keywords=("确认", "签字", "验证码", "同意办理"),
+        required_elements=("user_confirm_voucher",),
+    ),
+    "2-2-3": ClauseEvidenceSpec(
+        target_content_types=frozenset({"ATT-AGR", "ATT-VER", "ATT-SMS-CONFIRM", "ATT-REC"}),
+        keywords=("确认", "开通", "代扣费", "验证码"),
+        required_elements=("user_confirm_voucher",),
+    ),
+    "4-4-9": ClauseEvidenceSpec(
+        target_content_types=frozenset({"ATT-FIN-SCENE"}),
+        keywords=("金融业务专席", "信用购专席", "告知书"),
+        required_elements=("finance_desk_sign", "notice_display", "channel_commitment"),
+    ),
+    "4-4-1": ClauseEvidenceSpec(
+        target_content_types=frozenset({"ATT-FIN-SCENE", "ATT-CRM", "ATT-AGR"}),
+        keywords=("省公司审批", "集团审批", "金融合作审批"),
+        required_elements=("approval_record",),
+    ),
+    "3-5-1": ClauseEvidenceSpec(
+        target_content_types=frozenset({"ATT-BILL"}),
+        keywords=("月度账单", "消费合计", "月费", "话费账单"),
+        required_elements=("bill_month", "phone_number", "total_amount"),
+    ),
+}
+
+
+class DeterministicLiabilityEvaluator:
+    """
+    确定性模拟判责引擎：
+      Step 1: 通道0 每案必查强制注入 + 附加召回条款合并
+      Step 2: 40号文时间门槛过滤
+      Step 3: 21对豁免边界前置过滤
+      Step 4: 核心执行口径裁决（口径29/31/33/34/38/40 + 定向复核触发）
+      Step 5: 4-2-1 后置口径39/41三档分流与降级
+      Step 6: 五态收口 + 强约束契约校验
+    """
+
+    def __init__(self, pkg: CompiledRulePackage) -> None:
+        self.pkg = pkg
+
+    def collect_channel_0_clauses(self) -> dict[str, list[str]]:
+        recalled: dict[str, list[str]] = {}
+        for row in self.pkg.recall_channels.get("channel_0", []):
+            row_id = f"CH0:{row['row_id']}"
+            for code in row.get("clause_codes", []):
+                recalled.setdefault(code, []).append(row_id)
+        return recalled
+
+    def evaluate(
+        self,
+        case: AppealCaseContext,
+        extra_recalled: dict[str, list[str]] | None = None,
+        observe_items: list[ObserveItem] | None = None,
+        rev_no: int = 1,
+    ) -> LiabilityReport:
+        # Step 1: 通道 0 必查强制注入 + 上游通道 A/B/C 召回并集
+        recalled = self.collect_channel_0_clauses()
+        if extra_recalled:
+            for code, chs in extra_recalled.items():
+                recalled.setdefault(code, []).extend(chs)
+
+        # 若工单提供了协议类附件，自动召回通道 B 的 4-2-1
+        agr_arts = [a for a in case.artifacts if "ATT-AGR" in a.content_types]
+        if agr_arts:
+            recalled.setdefault("4-2-1", []).append("CHB:4-2-1")
+
+        assessments: list[LiabilityAssessment] = []
+        directives: list[TargetedReinspectionDirective] = []
+        defer_4_2_1 = "4-2-1" in recalled
+
+        # 先评估除 4-2-1 以外的全部召回条款，以便终裁阶段执行口径39 降级判断
+        for clause_code, channels in recalled.items():
+            if clause_code == "4-2-1":
+                continue
+            clause_def = self.pkg.get_clause(clause_code)
+            clause_text = clause_def["clause_text"]
+
+            # Step 2: 时间门槛
+            anchor_dt = case.suspend_date if clause_code.startswith("3-10-") else case.business_handle_date
+            applicable, time_reason = evaluate_clause_time_threshold(clause_def.get("time_threshold", {}), anchor_dt)
+            if not applicable:
+                assessments.append(
+                    LiabilityAssessment(
+                        clause_code=clause_code,
+                        clause_text=clause_text,
+                        recall_channels=channels,
+                        verdict=Verdict.NOT_APPLICABLE,
+                        report_bucket=ReportBucket.PROCESS_LOG,
+                        trigger_facts=time_reason,
+                        policies_applied=["TIME_THRESHOLD"],
+                    )
+                )
+                continue
+
+            # Step 3: 21 对豁免边界前置过滤
+            is_exempt, ex_rule, ex_reason = check_exemptions(clause_code, case)
+            if is_exempt:
+                assessments.append(
+                    LiabilityAssessment(
+                        clause_code=clause_code,
+                        clause_text=clause_text,
+                        recall_channels=channels,
+                        verdict=Verdict.EXEMPTED,
+                        report_bucket=ReportBucket.PROCESS_LOG,
+                        trigger_facts=ex_reason,
+                        exemption_applied=ex_rule,
+                        policies_applied=["EXEMPTION_PREFILTER"],
+                    )
+                )
+                continue
+
+            # Step 4A: 特殊口径优先路由（2-3-2 三分支 口径31/33）
+            if clause_code == "2-3-2":
+                out = evaluate_clause_2_3_2(case)
+            else:
+                # Step 4B: 签名依赖条款护栏（口径34）
+                sig_out = None
+                for art in case.artifacts:
+                    sig_out = evaluate_signature_state(clause_code, art)
+                    if sig_out is not None:
+                        break
+                if sig_out is not None:
+                    out = sig_out
+                else:
+                    # Step 4C: 通用口径40 四步判据 + 口径29 窄倒置 + 口径27/38 要素核验
+                    spec = DEFAULT_CLAUSE_SPECS.get(
+                        clause_code,
+                        ClauseEvidenceSpec(frozenset(), (), ()),
+                    )
+                    req_elems = list(spec.required_elements)
+                    if clause_code == "2-3-1" and self.pkg.switch_enabled(
+                        "policy_04_sms_require_contract_and_penalty_inferred", True
+                    ):
+                        req_elems.extend(["contract_period", "penalty_terms"])
+
+                    out = evaluate_policy_40_four_step(
+                        clause_code=clause_code,
+                        target_content_types=set(spec.target_content_types),
+                        content_search_keywords=list(spec.keywords),
+                        required_elements=req_elems,
+                        case=case,
+                        is_burden_reversed=(clause_code in BURDEN_REVERSED_CLAUSES),
+                    )
+
+            if out.reinspection_directive is not None:
+                directives.append(out.reinspection_directive)
+
+            assessments.append(
+                LiabilityAssessment(
+                    clause_code=clause_code,
+                    clause_text=clause_text,
+                    recall_channels=channels,
+                    verdict=out.verdict,
+                    report_bucket=out.bucket,
+                    trigger_facts=out.trigger_facts,
+                    current_gap=out.current_gap,
+                    external_query_path=out.external_query_path,
+                    policies_applied=out.policies_applied or [],
+                    evidence_refs=out.evidence_refs or [],
+                    reinspection_directive=out.reinspection_directive,
+                )
+            )
+
+        # Step 5: 4-2-1 终裁（口径39 同案有实质有责条款时强制降级 + 口径41 三档分流）
+        if defer_4_2_1:
+            has_substantive_liable = any(a.verdict == Verdict.LIABLE for a in assessments)
+            clause_def = self.pkg.get_clause("4-2-1")
+            out_421 = evaluate_clause_4_2_1(
+                agreement_artifacts=[a for a in agr_arts if a.status == EvidenceStatus.RECOGNIZED] or agr_arts,
+                has_substantive_liable=has_substantive_liable,
+                downgrade_enabled=self.pkg.switch_enabled("policy_39_downgrade_4_2_1_with_substantive_liable", True),
+            )
+            assessments.append(
+                LiabilityAssessment(
+                    clause_code="4-2-1",
+                    clause_text=clause_def["clause_text"],
+                    recall_channels=recalled["4-2-1"],
+                    verdict=out_421.verdict,
+                    report_bucket=out_421.bucket,
+                    trigger_facts=out_421.trigger_facts,
+                    current_gap=out_421.current_gap,
+                    policies_applied=out_421.policies_applied or [],
+                    evidence_refs=out_421.evidence_refs or [],
+                )
+            )
+
+        # Step 6: 五态分桶 + 观察池准入过滤（口径33：召回集条款严禁入观察池）
+        recalled_set = set(recalled.keys())
+        liable_list = [a for a in assessments if a.report_bucket == ReportBucket.LIABLE_LIST]
+        risk_list = [a for a in assessments if a.report_bucket == ReportBucket.RISK_LIST]
+        process_log = [a for a in assessments if a.report_bucket == ReportBucket.PROCESS_LOG]
+        safe_observe = [
+            obs for obs in (observe_items or [])
+            if not (obs.linked_clause_code and obs.linked_clause_code in recalled_set)
+        ]
+
+        summary_line = format_overall_summary_line(len(liable_list), len(risk_list), len(safe_observe))
+        report = LiabilityReport(
+            case_id=case.case_id,
+            rev_no=rev_no,
+            rule_package_version=self.pkg.version,
+            audit_mode=case.audit_mode,
+            liable_list=liable_list,
+            risk_list=risk_list,
+            observe_pool=safe_observe,
+            process_log=process_log,
+            overall_summary_line=summary_line,
+            reinspection_directives=directives,
+        )
+
+        # 强制运行契约校验断言，确保引擎永不吐出违反契约的报告
+        check = validate_liability_report(report, self.pkg, recalled_clause_codes=recalled_set)
+        if not check.valid:
+            raise AssertionError(f"Generated LiabilityReport violated contract: {check.violations}")
+
+        return report
