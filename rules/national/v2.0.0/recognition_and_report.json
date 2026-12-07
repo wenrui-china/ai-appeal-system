@@ -1,0 +1,228 @@
+{
+  "recognition_contract": {
+    "disable_pdf_text_layer_typography": true,
+    "typography_enum": [
+      "PROMINENT",
+      "NOT_PROMINENT",
+      "INDETERMINABLE",
+      "NOT_APPLICABLE"
+    ],
+    "signature_states": [
+      "clear_handwriting",
+      "masked",
+      "occluded",
+      "cropped",
+      "no_area",
+      "failed"
+    ],
+    "required_sections": [
+      {
+        "seq": 1,
+        "section_title": "全文字转写",
+        "requirement": "（逐字照录，不概括、不改写、不遗漏——含错别字照录，不做智能修正）"
+      },
+      {
+        "seq": 2,
+        "section_title": "红框/标注强调内容（有则必写）",
+        "requirement": "图片中存在红框、红圈、高亮、箭头、手写批注等人工标注时，本节必须写在全文字转写之前，逐处列明："
+      },
+      {
+        "seq": 3,
+        "section_title": "排版强调（协议／受理单／条款类必写）",
+        "requirement": "只看画面里实际呈现的样子（渲染出来的每一页图），不猜测、不推断文件属性。逐处列明："
+      },
+      {
+        "seq": 4,
+        "section_title": "证据要素",
+        "requirement": "- 时间："
+      },
+      {
+        "seq": 5,
+        "section_title": "需补充核查",
+        "requirement": "-"
+      },
+      {
+        "seq": 6,
+        "section_title": "分类型要求",
+        "requirement": ""
+      },
+      {
+        "seq": 7,
+        "section_title": "现场照片/陈列类：声称要素核对（必写）",
+        "requirement": "这类附件的名称本身就是一项举证主张（如「金融业务专席及统一陈列业务告知书」声称了两个要素）。转写后必须额外输出一节："
+      },
+      {
+        "seq": 8,
+        "section_title": "声称要素核对",
+        "requirement": ""
+      }
+    ],
+    "quality_checklist": [
+      {
+        "seq": 1,
+        "group": "完整性",
+        "item": "doc 全文已核对（申诉原文、核查关键数据全录）；"
+      },
+      {
+        "seq": 2,
+        "group": "完整性",
+        "item": "doc 中“涉及的证明材料”附件编号已全部提取；"
+      },
+      {
+        "seq": 3,
+        "group": "完整性",
+        "item": "每个附件编号都有对应识别记录；"
+      },
+      {
+        "seq": 4,
+        "group": "完整性",
+        "item": "附件编号 1~N 无缺失；"
+      },
+      {
+        "seq": 5,
+        "group": "完整性",
+        "item": "多文件附件已合并为一条记录；"
+      },
+      {
+        "seq": 6,
+        "group": "完整性",
+        "item": "同系列截图已标注“精确时刻以截图为准”；"
+      },
+      {
+        "seq": 7,
+        "group": "完整性",
+        "item": "每条记录的「识别方式」已写明实际模型名（方式A 写代码管线注入的视觉模型名，方式B 写会话模型直读）。"
+      },
+      {
+        "seq": 8,
+        "group": "一致性",
+        "item": "号码跨附件一致；"
+      },
+      {
+        "seq": 9,
+        "group": "一致性",
+        "item": "业务名称跨附件一致；"
+      },
+      {
+        "seq": 10,
+        "group": "一致性",
+        "item": "时间链合理（验证码 → 订单 → 告知短信 → 录音）；"
+      },
+      {
+        "seq": 11,
+        "group": "一致性",
+        "item": "金额交叉校验（硬项）：分期类金额满足「合计 ≈ Σ分期×期数（含费率）」，不一致的必须标疑点；"
+      },
+      {
+        "seq": 12,
+        "group": "一致性",
+        "item": "附件名称与 doc 清单一致。"
+      },
+      {
+        "seq": 13,
+        "group": "识别质量",
+        "item": "协议限制性条款未漏；"
+      },
+      {
+        "seq": 14,
+        "group": "识别质量",
+        "item": "红/黄/加粗标注已记录；"
+      },
+      {
+        "seq": 15,
+        "group": "识别质量",
+        "item": "短信要素逐字转写；"
+      },
+      {
+        "seq": 16,
+        "group": "识别质量",
+        "item": "录音时间轴为 HH:MM:SS，且说话人已判定为客服／用户／第三方并写明判定依据；"
+      },
+      {
+        "seq": 17,
+        "group": "识别质量",
+        "item": "现场照片/陈列类附件已做「声称要素 vs 实际可见要素」逐项核对；"
+      },
+      {
+        "seq": 18,
+        "group": "识别质量",
+        "item": "未见的要素已显式写为「图中未见XX」，且未与「无法判断」混同；"
+      },
+      {
+        "seq": 19,
+        "group": "识别质量",
+        "item": "陈列类记录已写「判责建议」，提示判责层二次结合规则库核验（勿直接采信识别结论）；"
+      },
+      {
+        "seq": 20,
+        "group": "识别质量",
+        "item": "签名/手写类附件的「签名状态」六态已填；除 clear_handwriting 外的后五类已输出「签名身份不可核验，风险待核，提示人工审核」；"
+      },
+      {
+        "seq": 21,
+        "group": "识别质量",
+        "item": "模糊数位已标「该位不确定＋候选」（如 1?3800 须写明候选数字，不得只留问号）；"
+      },
+      {
+        "seq": 22,
+        "group": "识别质量",
+        "item": "OCR/VLM 存疑处已标注；"
+      },
+      {
+        "seq": 23,
+        "group": "识别质量",
+        "item": "识别失败项均写明原因与已尝试手段。"
+      },
+      {
+        "seq": 24,
+        "group": "交付判责前",
+        "item": "证据层索引已汇总（附件编号 → 识别方式 → 识别状态）；"
+      },
+      {
+        "seq": 25,
+        "group": "交付判责前",
+        "item": "疑点清单已汇总；"
+      },
+      {
+        "seq": 26,
+        "group": "交付判责前",
+        "item": "识别失败/不存在/需补充核查已分列；"
+      },
+      {
+        "seq": 27,
+        "group": "交付判责前",
+        "item": "可进入判责状态已明确写“是/否”。"
+      }
+    ]
+  },
+  "report_contract": {
+    "five_states": [
+      "LIABLE",
+      "RISK_PENDING",
+      "NOT_LIABLE",
+      "NOT_APPLICABLE",
+      "EXEMPTED"
+    ],
+    "forbid_doc40_rule_as_formal_clause": true,
+    "forbid_recalled_clause_in_observe_pool": true,
+    "enforce_summary_count_match": true,
+    "sections": [
+      {
+        "section": "有责列表",
+        "columns_or_format": "条款编号 | 条款内容 | 本案触发点"
+      },
+      {
+        "section": "风险列表",
+        "columns_or_format": "风险条款 | 条款内容 | 触发事实 | 当前缺口"
+      },
+      {
+        "section": "观察池",
+        "columns_or_format": "观察项 | 弱线索 | 暂不进入风险条款的原因"
+      },
+      {
+        "section": "整体责任倾向",
+        "columns_or_format": "**整体责任倾向：{…}｜正式有责 {N} 条｜风险待核 {M} 条｜观察 {K} 条**（三个条数须与表格行数一致）"
+      }
+    ]
+  }
+}

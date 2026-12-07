@@ -1,0 +1,2592 @@
+{
+  "schema_version": "1.0.0",
+  "package_id": "pkg-sd-v3.0.0-sd",
+  "province_code": "SD",
+  "base_national_version": "v2.0.0",
+  "version": "v3.0.0-sd",
+  "status": "ACTIVE",
+  "generated_at": "2026-12-07T14:39:34Z",
+  "audit_mode_default": "MIIT_EXTERNAL",
+  "policy_switches": {
+    "policy_04_sms_require_contract_and_penalty_inferred": true,
+    "policy_12_broad_2_1_6_extension_inferred": true,
+    "policy_27_compound_clause_decompose_inferred": true,
+    "policy_39_downgrade_4_2_1_with_substantive_liable": true,
+    "policy_40_four_step_missing_evidence": true,
+    "enable_nanchang_custom_audit_rules": false
+  },
+  "clause_overrides": [
+    {
+      "clause_code": "1-1-1",
+      "severity_tier": "A",
+      "ext_miit_freq": 4,
+      "total_db_freq": 91
+    },
+    {
+      "clause_code": "1-1-2",
+      "severity_tier": "B",
+      "ext_miit_freq": 1,
+      "total_db_freq": 13
+    },
+    {
+      "clause_code": "1-1-3",
+      "severity_tier": "B",
+      "ext_miit_freq": 1,
+      "total_db_freq": 9
+    },
+    {
+      "clause_code": "1-1-4",
+      "severity_tier": "B",
+      "ext_miit_freq": 2,
+      "total_db_freq": 4
+    },
+    {
+      "clause_code": "1-1-5",
+      "severity_tier": "A",
+      "ext_miit_freq": 7,
+      "total_db_freq": 83
+    },
+    {
+      "clause_code": "1-1-6",
+      "severity_tier": "B",
+      "ext_miit_freq": 2,
+      "total_db_freq": 9
+    },
+    {
+      "clause_code": "1-1-7",
+      "severity_tier": "B",
+      "ext_miit_freq": 1,
+      "total_db_freq": 7
+    },
+    {
+      "clause_code": "1-1-8",
+      "severity_tier": "E",
+      "ext_miit_freq": 0,
+      "total_db_freq": 0
+    },
+    {
+      "clause_code": "1-1-9",
+      "severity_tier": "E",
+      "ext_miit_freq": 0,
+      "total_db_freq": 0
+    },
+    {
+      "clause_code": "1-1-10",
+      "severity_tier": "B",
+      "ext_miit_freq": 1,
+      "total_db_freq": 38
+    },
+    {
+      "clause_code": "1-2-1",
+      "severity_tier": "D",
+      "ext_miit_freq": 0,
+      "total_db_freq": 9
+    },
+    {
+      "clause_code": "1-2-2",
+      "severity_tier": "C",
+      "ext_miit_freq": 0,
+      "total_db_freq": 18
+    },
+    {
+      "clause_code": "1-2-3",
+      "severity_tier": "A",
+      "ext_miit_freq": 5,
+      "total_db_freq": 19
+    },
+    {
+      "clause_code": "1-2-4",
+      "severity_tier": "E",
+      "ext_miit_freq": 0,
+      "total_db_freq": 0
+    },
+    {
+      "clause_code": "1-2-5",
+      "severity_tier": "D",
+      "ext_miit_freq": 0,
+      "total_db_freq": 6
+    },
+    {
+      "clause_code": "1-2-6",
+      "severity_tier": "B",
+      "ext_miit_freq": 1,
+      "total_db_freq": 5
+    },
+    {
+      "clause_code": "1-2-7",
+      "severity_tier": "E",
+      "ext_miit_freq": 0,
+      "total_db_freq": 0
+    },
+    {
+      "clause_code": "2-1-1",
+      "severity_tier": "A",
+      "ext_miit_freq": 3,
+      "total_db_freq": 18
+    },
+    {
+      "clause_code": "2-1-2",
+      "severity_tier": "D",
+      "ext_miit_freq": 0,
+      "total_db_freq": 5
+    },
+    {
+      "clause_code": "2-1-3",
+      "severity_tier": "D",
+      "ext_miit_freq": 0,
+      "total_db_freq": 8
+    },
+    {
+      "clause_code": "2-1-4",
+      "severity_tier": "C",
+      "ext_miit_freq": 0,
+      "total_db_freq": 28
+    },
+    {
+      "clause_code": "2-1-5",
+      "severity_tier": "B",
+      "ext_miit_freq": 1,
+      "total_db_freq": 13
+    },
+    {
+      "clause_code": "2-1-6",
+      "severity_tier": "A",
+      "ext_miit_freq": 4,
+      "total_db_freq": 38
+    },
+    {
+      "clause_code": "2-1-7",
+      "severity_tier": "D",
+      "ext_miit_freq": 0,
+      "total_db_freq": 3
+    },
+    {
+      "clause_code": "2-1-8",
+      "severity_tier": "D",
+      "ext_miit_freq": 0,
+      "total_db_freq": 4
+    },
+    {
+      "clause_code": "2-1-9",
+      "severity_tier": "E",
+      "ext_miit_freq": 0,
+      "total_db_freq": 0
+    },
+    {
+      "clause_code": "2-1-10",
+      "severity_tier": "B",
+      "ext_miit_freq": 1,
+      "total_db_freq": 3
+    },
+    {
+      "clause_code": "2-1-11",
+      "severity_tier": "D",
+      "ext_miit_freq": 0,
+      "total_db_freq": 2
+    },
+    {
+      "clause_code": "2-1-12",
+      "severity_tier": "D",
+      "ext_miit_freq": 0,
+      "total_db_freq": 1
+    },
+    {
+      "clause_code": "2-1-13",
+      "severity_tier": "A",
+      "ext_miit_freq": 5,
+      "total_db_freq": 13
+    },
+    {
+      "clause_code": "2-1-14",
+      "severity_tier": "A",
+      "ext_miit_freq": 4,
+      "total_db_freq": 43
+    },
+    {
+      "clause_code": "2-2-1",
+      "severity_tier": "A",
+      "ext_miit_freq": 8,
+      "total_db_freq": 41
+    },
+    {
+      "clause_code": "2-2-2",
+      "severity_tier": "S",
+      "ext_miit_freq": 16,
+      "total_db_freq": 65
+    },
+    {
+      "clause_code": "2-2-3",
+      "severity_tier": "D",
+      "ext_miit_freq": 0,
+      "total_db_freq": 7
+    },
+    {
+      "clause_code": "2-2-4",
+      "severity_tier": "D",
+      "ext_miit_freq": 0,
+      "total_db_freq": 5
+    },
+    {
+      "clause_code": "2-3-1",
+      "severity_tier": "S",
+      "ext_miit_freq": 53,
+      "total_db_freq": 84
+    },
+    {
+      "clause_code": "2-3-2",
+      "severity_tier": "S",
+      "ext_miit_freq": 10,
+      "total_db_freq": 77
+    },
+    {
+      "clause_code": "2-3-3",
+      "severity_tier": "A",
+      "ext_miit_freq": 5,
+      "total_db_freq": 15
+    },
+    {
+      "clause_code": "2-3-4",
+      "severity_tier": "A",
+      "ext_miit_freq": 4,
+      "total_db_freq": 10
+    },
+    {
+      "clause_code": "2-4-1",
+      "severity_tier": "D",
+      "ext_miit_freq": 0,
+      "total_db_freq": 1
+    },
+    {
+      "clause_code": "2-4-2",
+      "severity_tier": "B",
+      "ext_miit_freq": 2,
+      "total_db_freq": 5
+    },
+    {
+      "clause_code": "2-4-3",
+      "severity_tier": "A",
+      "ext_miit_freq": 3,
+      "total_db_freq": 6
+    },
+    {
+      "clause_code": "2-4-4",
+      "severity_tier": "B",
+      "ext_miit_freq": 1,
+      "total_db_freq": 20
+    },
+    {
+      "clause_code": "2-5-1",
+      "severity_tier": "B",
+      "ext_miit_freq": 2,
+      "total_db_freq": 6
+    },
+    {
+      "clause_code": "2-5-2",
+      "severity_tier": "C",
+      "ext_miit_freq": 0,
+      "total_db_freq": 22
+    },
+    {
+      "clause_code": "2-5-3",
+      "severity_tier": "B",
+      "ext_miit_freq": 2,
+      "total_db_freq": 10
+    },
+    {
+      "clause_code": "2-5-4",
+      "severity_tier": "A",
+      "ext_miit_freq": 4,
+      "total_db_freq": 27
+    },
+    {
+      "clause_code": "2-5-5",
+      "severity_tier": "A",
+      "ext_miit_freq": 7,
+      "total_db_freq": 35
+    },
+    {
+      "clause_code": "2-5-6",
+      "severity_tier": "B",
+      "ext_miit_freq": 2,
+      "total_db_freq": 7
+    },
+    {
+      "clause_code": "2-5-7",
+      "severity_tier": "E",
+      "ext_miit_freq": 0,
+      "total_db_freq": 0
+    },
+    {
+      "clause_code": "3-1-1",
+      "severity_tier": "E",
+      "ext_miit_freq": 0,
+      "total_db_freq": 0
+    },
+    {
+      "clause_code": "3-2-1",
+      "severity_tier": "C",
+      "ext_miit_freq": 0,
+      "total_db_freq": 35
+    },
+    {
+      "clause_code": "3-2-2",
+      "severity_tier": "B",
+      "ext_miit_freq": 1,
+      "total_db_freq": 22
+    },
+    {
+      "clause_code": "3-2-3",
+      "severity_tier": "B",
+      "ext_miit_freq": 2,
+      "total_db_freq": 12
+    },
+    {
+      "clause_code": "3-2-4",
+      "severity_tier": "B",
+      "ext_miit_freq": 1,
+      "total_db_freq": 184
+    },
+    {
+      "clause_code": "3-2-5",
+      "severity_tier": "D",
+      "ext_miit_freq": 0,
+      "total_db_freq": 5
+    },
+    {
+      "clause_code": "3-2-6",
+      "severity_tier": "D",
+      "ext_miit_freq": 0,
+      "total_db_freq": 1
+    },
+    {
+      "clause_code": "3-2-7",
+      "severity_tier": "B",
+      "ext_miit_freq": 1,
+      "total_db_freq": 8
+    },
+    {
+      "clause_code": "3-2-8",
+      "severity_tier": "D",
+      "ext_miit_freq": 0,
+      "total_db_freq": 1
+    },
+    {
+      "clause_code": "3-2-9",
+      "severity_tier": "D",
+      "ext_miit_freq": 0,
+      "total_db_freq": 2
+    },
+    {
+      "clause_code": "3-2-10",
+      "severity_tier": "B",
+      "ext_miit_freq": 1,
+      "total_db_freq": 6
+    },
+    {
+      "clause_code": "3-3-1",
+      "severity_tier": "A",
+      "ext_miit_freq": 3,
+      "total_db_freq": 11
+    },
+    {
+      "clause_code": "3-3-2",
+      "severity_tier": "E",
+      "ext_miit_freq": 0,
+      "total_db_freq": 0
+    },
+    {
+      "clause_code": "3-3-3",
+      "severity_tier": "D",
+      "ext_miit_freq": 0,
+      "total_db_freq": 6
+    },
+    {
+      "clause_code": "3-3-4",
+      "severity_tier": "S",
+      "ext_miit_freq": 12,
+      "total_db_freq": 28
+    },
+    {
+      "clause_code": "3-3-5",
+      "severity_tier": "C",
+      "ext_miit_freq": 0,
+      "total_db_freq": 21
+    },
+    {
+      "clause_code": "3-4-1",
+      "severity_tier": "D",
+      "ext_miit_freq": 0,
+      "total_db_freq": 2
+    },
+    {
+      "clause_code": "3-4-2",
+      "severity_tier": "S",
+      "ext_miit_freq": 15,
+      "total_db_freq": 17
+    },
+    {
+      "clause_code": "3-4-3",
+      "severity_tier": "S",
+      "ext_miit_freq": 12,
+      "total_db_freq": 21
+    },
+    {
+      "clause_code": "3-4-4",
+      "severity_tier": "A",
+      "ext_miit_freq": 4,
+      "total_db_freq": 10
+    },
+    {
+      "clause_code": "3-4-5",
+      "severity_tier": "D",
+      "ext_miit_freq": 0,
+      "total_db_freq": 2
+    },
+    {
+      "clause_code": "3-4-6",
+      "severity_tier": "B",
+      "ext_miit_freq": 1,
+      "total_db_freq": 3
+    },
+    {
+      "clause_code": "3-4-7",
+      "severity_tier": "D",
+      "ext_miit_freq": 0,
+      "total_db_freq": 1
+    },
+    {
+      "clause_code": "3-4-8",
+      "severity_tier": "D",
+      "ext_miit_freq": 0,
+      "total_db_freq": 4
+    },
+    {
+      "clause_code": "3-4-9",
+      "severity_tier": "D",
+      "ext_miit_freq": 0,
+      "total_db_freq": 2
+    },
+    {
+      "clause_code": "3-4-10",
+      "severity_tier": "E",
+      "ext_miit_freq": 0,
+      "total_db_freq": 0
+    },
+    {
+      "clause_code": "3-4-11",
+      "severity_tier": "A",
+      "ext_miit_freq": 3,
+      "total_db_freq": 8
+    },
+    {
+      "clause_code": "3-4-12",
+      "severity_tier": "B",
+      "ext_miit_freq": 1,
+      "total_db_freq": 2
+    },
+    {
+      "clause_code": "3-5-1",
+      "severity_tier": "A",
+      "ext_miit_freq": 3,
+      "total_db_freq": 19
+    },
+    {
+      "clause_code": "3-5-2",
+      "severity_tier": "E",
+      "ext_miit_freq": 0,
+      "total_db_freq": 0
+    },
+    {
+      "clause_code": "3-6-1",
+      "severity_tier": "D",
+      "ext_miit_freq": 0,
+      "total_db_freq": 7
+    },
+    {
+      "clause_code": "3-6-2",
+      "severity_tier": "E",
+      "ext_miit_freq": 0,
+      "total_db_freq": 0
+    },
+    {
+      "clause_code": "3-7-1",
+      "severity_tier": "D",
+      "ext_miit_freq": 0,
+      "total_db_freq": 2
+    },
+    {
+      "clause_code": "3-7-2",
+      "severity_tier": "E",
+      "ext_miit_freq": 0,
+      "total_db_freq": 0
+    },
+    {
+      "clause_code": "3-8-1",
+      "severity_tier": "D",
+      "ext_miit_freq": 0,
+      "total_db_freq": 4
+    },
+    {
+      "clause_code": "3-8-2",
+      "severity_tier": "B",
+      "ext_miit_freq": 1,
+      "total_db_freq": 1
+    },
+    {
+      "clause_code": "3-8-3",
+      "severity_tier": "D",
+      "ext_miit_freq": 0,
+      "total_db_freq": 3
+    },
+    {
+      "clause_code": "3-8-4",
+      "severity_tier": "E",
+      "ext_miit_freq": 0,
+      "total_db_freq": 0
+    },
+    {
+      "clause_code": "3-8-5",
+      "severity_tier": "D",
+      "ext_miit_freq": 0,
+      "total_db_freq": 5
+    },
+    {
+      "clause_code": "3-8-6",
+      "severity_tier": "E",
+      "ext_miit_freq": 0,
+      "total_db_freq": 0
+    },
+    {
+      "clause_code": "3-8-7",
+      "severity_tier": "D",
+      "ext_miit_freq": 0,
+      "total_db_freq": 2
+    },
+    {
+      "clause_code": "3-8-8",
+      "severity_tier": "E",
+      "ext_miit_freq": 0,
+      "total_db_freq": 0
+    },
+    {
+      "clause_code": "3-8-9",
+      "severity_tier": "E",
+      "ext_miit_freq": 0,
+      "total_db_freq": 0
+    },
+    {
+      "clause_code": "3-8-10",
+      "severity_tier": "E",
+      "ext_miit_freq": 0,
+      "total_db_freq": 0
+    },
+    {
+      "clause_code": "3-8-11",
+      "severity_tier": "B",
+      "ext_miit_freq": 1,
+      "total_db_freq": 3
+    },
+    {
+      "clause_code": "3-8-12",
+      "severity_tier": "E",
+      "ext_miit_freq": 0,
+      "total_db_freq": 0
+    },
+    {
+      "clause_code": "3-8-13",
+      "severity_tier": "D",
+      "ext_miit_freq": 0,
+      "total_db_freq": 1
+    },
+    {
+      "clause_code": "3-8-14",
+      "severity_tier": "B",
+      "ext_miit_freq": 1,
+      "total_db_freq": 2
+    },
+    {
+      "clause_code": "3-8-15",
+      "severity_tier": "E",
+      "ext_miit_freq": 0,
+      "total_db_freq": 0
+    },
+    {
+      "clause_code": "3-8-16",
+      "severity_tier": "D",
+      "ext_miit_freq": 0,
+      "total_db_freq": 2
+    },
+    {
+      "clause_code": "3-8-17",
+      "severity_tier": "C",
+      "ext_miit_freq": 0,
+      "total_db_freq": 12
+    },
+    {
+      "clause_code": "3-8-18",
+      "severity_tier": "D",
+      "ext_miit_freq": 0,
+      "total_db_freq": 1
+    },
+    {
+      "clause_code": "3-8-19",
+      "severity_tier": "E",
+      "ext_miit_freq": 0,
+      "total_db_freq": 0
+    },
+    {
+      "clause_code": "3-8-20",
+      "severity_tier": "E",
+      "ext_miit_freq": 0,
+      "total_db_freq": 0
+    },
+    {
+      "clause_code": "3-8-21",
+      "severity_tier": "D",
+      "ext_miit_freq": 0,
+      "total_db_freq": 1
+    },
+    {
+      "clause_code": "3-9-1",
+      "severity_tier": "D",
+      "ext_miit_freq": 0,
+      "total_db_freq": 4
+    },
+    {
+      "clause_code": "3-9-2",
+      "severity_tier": "B",
+      "ext_miit_freq": 1,
+      "total_db_freq": 7
+    },
+    {
+      "clause_code": "3-10-1",
+      "severity_tier": "E",
+      "ext_miit_freq": 0,
+      "total_db_freq": 0
+    },
+    {
+      "clause_code": "3-10-2",
+      "severity_tier": "D",
+      "ext_miit_freq": 0,
+      "total_db_freq": 4
+    },
+    {
+      "clause_code": "3-10-3",
+      "severity_tier": "E",
+      "ext_miit_freq": 0,
+      "total_db_freq": 0
+    },
+    {
+      "clause_code": "3-10-4",
+      "severity_tier": "D",
+      "ext_miit_freq": 0,
+      "total_db_freq": 2
+    },
+    {
+      "clause_code": "3-10-5",
+      "severity_tier": "D",
+      "ext_miit_freq": 0,
+      "total_db_freq": 1
+    },
+    {
+      "clause_code": "3-10-6",
+      "severity_tier": "D",
+      "ext_miit_freq": 0,
+      "total_db_freq": 1
+    },
+    {
+      "clause_code": "4-1-1",
+      "severity_tier": "S",
+      "ext_miit_freq": 37,
+      "total_db_freq": 258
+    },
+    {
+      "clause_code": "4-1-2",
+      "severity_tier": "S",
+      "ext_miit_freq": 12,
+      "total_db_freq": 132
+    },
+    {
+      "clause_code": "4-1-3",
+      "severity_tier": "B",
+      "ext_miit_freq": 2,
+      "total_db_freq": 2
+    },
+    {
+      "clause_code": "4-2-1",
+      "severity_tier": "A",
+      "ext_miit_freq": 3,
+      "total_db_freq": 12
+    },
+    {
+      "clause_code": "4-2-2",
+      "severity_tier": "B",
+      "ext_miit_freq": 2,
+      "total_db_freq": 12
+    },
+    {
+      "clause_code": "4-3-1",
+      "severity_tier": "B",
+      "ext_miit_freq": 2,
+      "total_db_freq": 287
+    },
+    {
+      "clause_code": "4-3-2",
+      "severity_tier": "A",
+      "ext_miit_freq": 4,
+      "total_db_freq": 21
+    },
+    {
+      "clause_code": "4-3-3",
+      "severity_tier": "A",
+      "ext_miit_freq": 4,
+      "total_db_freq": 27
+    },
+    {
+      "clause_code": "4-4-1",
+      "severity_tier": "A",
+      "ext_miit_freq": 4,
+      "total_db_freq": 14
+    },
+    {
+      "clause_code": "4-4-2",
+      "severity_tier": "B",
+      "ext_miit_freq": 2,
+      "total_db_freq": 12
+    },
+    {
+      "clause_code": "4-4-3",
+      "severity_tier": "B",
+      "ext_miit_freq": 2,
+      "total_db_freq": 4
+    },
+    {
+      "clause_code": "4-4-4",
+      "severity_tier": "B",
+      "ext_miit_freq": 2,
+      "total_db_freq": 3
+    },
+    {
+      "clause_code": "4-4-5",
+      "severity_tier": "B",
+      "ext_miit_freq": 2,
+      "total_db_freq": 5
+    },
+    {
+      "clause_code": "4-4-6",
+      "severity_tier": "D",
+      "ext_miit_freq": 0,
+      "total_db_freq": 3
+    },
+    {
+      "clause_code": "4-4-7",
+      "severity_tier": "D",
+      "ext_miit_freq": 0,
+      "total_db_freq": 3
+    },
+    {
+      "clause_code": "4-4-8",
+      "severity_tier": "B",
+      "ext_miit_freq": 1,
+      "total_db_freq": 1
+    },
+    {
+      "clause_code": "4-4-9",
+      "severity_tier": "B",
+      "ext_miit_freq": 1,
+      "total_db_freq": 3
+    },
+    {
+      "clause_code": "4-4-10",
+      "severity_tier": "D",
+      "ext_miit_freq": 0,
+      "total_db_freq": 1
+    },
+    {
+      "clause_code": "4-4-11",
+      "severity_tier": "D",
+      "ext_miit_freq": 0,
+      "total_db_freq": 2
+    },
+    {
+      "clause_code": "4-4-12",
+      "severity_tier": "D",
+      "ext_miit_freq": 0,
+      "total_db_freq": 5
+    },
+    {
+      "clause_code": "5-1-1",
+      "severity_tier": "S",
+      "ext_miit_freq": 18,
+      "total_db_freq": 175
+    },
+    {
+      "clause_code": "5-1-2",
+      "severity_tier": "S",
+      "ext_miit_freq": 15,
+      "total_db_freq": 67
+    },
+    {
+      "clause_code": "5-1-3",
+      "severity_tier": "A",
+      "ext_miit_freq": 3,
+      "total_db_freq": 12
+    },
+    {
+      "clause_code": "5-1-4",
+      "severity_tier": "B",
+      "ext_miit_freq": 1,
+      "total_db_freq": 6
+    },
+    {
+      "clause_code": "5-1-5",
+      "severity_tier": "D",
+      "ext_miit_freq": 0,
+      "total_db_freq": 4
+    },
+    {
+      "clause_code": "5-2-1",
+      "severity_tier": "D",
+      "ext_miit_freq": 0,
+      "total_db_freq": 1
+    }
+  ],
+  "recall_channels": {
+    "channel_0": [
+      {
+        "row_id": "0-1",
+        "clause_codes": [
+          "2-3-1"
+        ],
+        "severity_tier": "S",
+        "check_content": "争议所涉每一项业务，办理成功后是否发送告知短信；短信是否含企业和业务名称、资费标准、办理时间及渠道、生效及失效时间、退订方式",
+        "missing_verdict_literal": "未发送 = 有责；要素缺任一项 = 有责",
+        "override_policy_refs": [
+          "POLICY-40",
+          "POLICY-38"
+        ]
+      },
+      {
+        "row_id": "0-2",
+        "clause_codes": [
+          "4-1-1"
+        ],
+        "severity_tier": "S",
+        "check_content": "争议所涉业务的服务协议，是否在协议有效期及续存时限内保存并提供（续存时限＝协议有效期结束起第 5 个月，规则31）",
+        "missing_verdict_literal": "提供不出 = 无法证明用户知情 = 有责",
+        "override_policy_refs": []
+      },
+      {
+        "row_id": "0-3",
+        "clause_codes": [
+          "4-1-2"
+        ],
+        "severity_tier": "S",
+        "check_content": "非书面形式订立的，是否留存能证明协议成立的凭证（确认方式字段≠确认证据全文；缺验证码全文/送达日志→风险待核，v2 T2/P12）",
+        "missing_verdict_literal": "凭证提供不出=有责；仅有确认方式字段、缺证据全文=风险待核",
+        "override_policy_refs": []
+      },
+      {
+        "row_id": "0-4",
+        "clause_codes": [
+          "2-2-2",
+          "2-2-3"
+        ],
+        "severity_tier": "S",
+        "check_content": "每一项业务（含免费赠送、营销活动、权益、变更）是否有三种确认方式之一的凭证；业务开通（含手机代扣费）场景另落 2-2-3；确认方式字段≠确认证据全文，缺全文→风险待核（v2 T2/P12）",
+        "missing_verdict_literal": "缺 = 有责",
+        "override_policy_refs": []
+      },
+      {
+        "row_id": "0-5",
+        "clause_codes": [
+          "2-3-2"
+        ],
+        "severity_tier": "S",
+        "check_content": "2025-05-01 后新办业务的告知短信，是否在综合管理平台可查且内容一致",
+        "missing_verdict_literal": "查不到或不一致 = 有责",
+        "override_policy_refs": [
+          "POLICY-33"
+        ]
+      }
+    ],
+    "channel_a": [
+      {
+        "row_id": "A-1",
+        "trigger_scene": "用户质疑收费／扣费／多收",
+        "required_evidence": "近 5 个月账单（即使企业完全否认申诉内容仍须提供，规则23；召回无条件，成立态见口径37 两维判定，v2 T1/D9）；争议月份的计费依据",
+        "clause_codes": [
+          "3-3-4",
+          "3-5-1"
+        ],
+        "clause_mapping_raw": "3-3-4、3-5-1",
+        "severity_tier": "S/A",
+        "always_execute": false
+      },
+      {
+        "row_id": "A-2",
+        "trigger_scene": "用户提出终止／退订／销户 或变更套餐",
+        "required_evidence": "受理凭证＋处理时限记录；若限制退订，须有明确约定＋用户知情同意凭证＋违约责任约定；变更套餐是否提供与升档同样的办理方式；变更是否经三种确认方式；线上办理的业务能否线上解除；实体厅与网厅是否均提供停机／销号渠道；销户次月出账期结束后余额是否及时退还；服务期间是否提供便捷的随时退订方式",
+        "clause_codes": [
+          "5-1-1",
+          "5-1-2",
+          "2-1-5",
+          "2-1-10",
+          "2-4-1",
+          "2-4-2",
+          "2-4-4",
+          "5-1-3",
+          "5-1-4",
+          "5-1-5"
+        ],
+        "clause_mapping_raw": "5-1-1、5-1-2、2-1-5、2-1-10、2-4-1、2-4-2、2-4-4、5-1-3、5-1-4、5-1-5",
+        "severity_tier": "S/A",
+        "always_execute": false
+      },
+      {
+        "row_id": "A-3",
+        "trigger_scene": "套餐含流量且争议涉流量费／断网／超套 或国际漫游费",
+        "required_evidence": "逐月接近限量提醒记录（近6个月内每月分别核对）；达到限量通知＋套外收费标准及查询方式；巨额费用（超前三月平均5倍）是否及时通知",
+        "clause_codes": [
+          "3-4-2",
+          "3-4-3",
+          "3-4-6"
+        ],
+        "clause_mapping_raw": "3-4-2、3-4-3、3-4-6",
+        "severity_tier": "S",
+        "always_execute": false
+      },
+      {
+        "row_id": "A-4",
+        "trigger_scene": "2025-07-01 后流量超出套餐／套外达封顶阈值",
+        "required_evidence": "短信＋电话双记录：通话记录＋录音，未接通提供拨打记录（规则20）",
+        "clause_codes": [
+          "3-4-11",
+          "3-4-12"
+        ],
+        "clause_mapping_raw": "3-4-11、3-4-12",
+        "severity_tier": "A/D",
+        "always_execute": false
+      },
+      {
+        "row_id": "A-5",
+        "trigger_scene": "用户主张「符合条件却办不了 X」（业务／套餐／活动／补卡副卡／过户／异地办理）",
+        "required_evidence": "办理时告知凭证链：办理录音／确认短信／受理单载明可选项。举证责任在企业；公示≠告知，仅提供政策公示不够",
+        "clause_codes": [
+          "2-1-6",
+          "3-9-2"
+        ],
+        "clause_mapping_raw": "2-1-6、3-9-2",
+        "severity_tier": "A/B",
+        "always_execute": false
+      },
+      {
+        "row_id": "A-6",
+        "trigger_scene": "存在自动续订／自动续费约定（含按月收费未约定>1月合约期，规则61；含\"到期后如双方均无异议，默认延续\"等自动延续条款）",
+        "required_evidence": "提前 ≥5 日提醒记录（2025-07-01 后须短信＋电话）；提醒短信 7 要素；续订成功告知短信；合约到期后是否按约定续约（未约定而擅自续约／约定而未续约均须查）",
+        "clause_codes": [
+          "2-5-4",
+          "2-5-5",
+          "2-5-6",
+          "2-5-1",
+          "2-5-2"
+        ],
+        "clause_mapping_raw": "2-5-4、2-5-5、2-5-6、2-5-1、2-5-2",
+        "severity_tier": "A",
+        "always_execute": false
+      },
+      {
+        "row_id": "A-7",
+        "trigger_scene": "电话渠道办理／电话营销涉及办理或变更",
+        "required_evidence": "业务平台下发的请求确认短信＋用户上行回复记录＋通话录音",
+        "clause_codes": [
+          "2-2-1",
+          "2-4-3"
+        ],
+        "clause_mapping_raw": "2-2-1、2-4-3",
+        "severity_tier": "A",
+        "always_execute": false
+      },
+      {
+        "row_id": "A-8",
+        "trigger_scene": "争议涉及在售资费方案本身 或企业承诺的赠送/优惠/返费未兑现 或企业推介了未经公示的资费方案",
+        "required_evidence": "网厅／APP 资费公示专区集中公示截图；公示要素完整性；承诺事项是否实际履行；推介的方案是否经公示",
+        "clause_codes": [
+          "1-2-3",
+          "1-2-6",
+          "3-2-1",
+          "1-1-6"
+        ],
+        "clause_mapping_raw": "1-2-3、1-2-6、3-2-1、1-1-6",
+        "severity_tier": "A/D",
+        "always_execute": false
+      },
+      {
+        "row_id": "A-9",
+        "trigger_scene": "套餐／优惠活动有效期届满",
+        "required_evidence": "届满前合理提前时段的到期提醒：到期日＋终止或延续方式＋相应收费标准（打折活动到期恢复原资费也须提醒，规则72）",
+        "clause_codes": [
+          "3-4-4"
+        ],
+        "clause_mapping_raw": "3-4-4",
+        "severity_tier": "A",
+        "always_execute": false
+      },
+      {
+        "row_id": "A-10",
+        "trigger_scene": "陈述交叉核验（每案必做）",
+        "required_evidence": "三向比对：① 企业报告陈述（时间／金额／用户表态／处理动作／业务状态）vs ② 企业自提附件 vs ③ 用户提供的凭证（截图／录音／短信）；并确认用户全部申诉问题是否逐项举证。发现 doc 陈述与录音/附件内容矛盾时，必须召回 4-3-2",
+        "clause_codes": [
+          "4-3-1",
+          "4-3-2",
+          "4-3-3"
+        ],
+        "clause_mapping_raw": "矛盾根因为系统缺陷或人员操作 → 4-3-1；根因为隐瞒、弄虚作假 → 4-3-2；遗漏申诉问题 → 4-3-3",
+        "severity_tier": "B/A",
+        "always_execute": true
+      },
+      {
+        "row_id": "A-11",
+        "trigger_scene": "涉及金融关联类业务（分期购机、终端合约等）",
+        "required_evidence": "下列每项为一个独立检查项，禁止合并判定：① 集团／省公司审批记录；② 业务办理告知书（内容含分期金额、分期商品、还款方式、违约责任）；③ 用户手写知悉告知书内容并签字；④ 持机拍照/录像；⑤ 上述拍照录像已上传系统；⑥ 受理门店设置「金融业务专席」（须有专席标识牌/专区标牌/窗口标识照片）；⑦ 统一陈列业务告知书；⑧ 业务办理渠道商已签订营销承诺书；⑨ 业务内容与资费方案集中公示；⑩ 公示/宣传与实际办理内容一致；⑪ 销售对象满 22 周岁未满 65 周岁；⑫ 为用户本人办理（需身份核验凭证，不得默认）；⑬ 捆绑终端在限定设备范围内；⑭ 终端已入库；⑮ 终端已录入串码；⑯ 金融协议单独展示；⑰ 金融协议单独签字；⑱ 关键信息（用户责任/限制性条款/金额）粗体圈示等突出显示；⑲ 履行「7 天无理由退订」；⑳ 投诉答复时限：工单受理时间 vs 首次实质回复时间，间隔是否超 48 小时（v2 增，召回 4-4-12）",
+        "clause_codes": [
+          "4-4-1",
+          "4-4-6",
+          "4-4-7",
+          "4-4-9",
+          "4-4-2",
+          "4-4-3",
+          "4-4-4",
+          "4-4-5",
+          "4-4-11",
+          "4-4-12"
+        ],
+        "clause_mapping_raw": "4-4-1（①）、4-4-6（②③）、4-4-7（④⑤）、4-4-9（⑥⑦⑧）、4-4-2（⑨⑩）、4-4-3（⑪⑫）、4-4-4（⑬⑭⑮）、4-4-5（⑯⑰⑱）、4-4-11（⑲）、4-4-12（⑳）",
+        "severity_tier": "A/B/D",
+        "always_execute": false
+      },
+      {
+        "row_id": "A-12",
+        "trigger_scene": "涉及最低消费／靓号低消",
+        "required_evidence": "协议中最低消费具体资费构成与违约责任的告知；限制性条款突出明示（加粗／着重号／标红／自带下划线，规则32）；靓号协议是否有用户签字确认",
+        "clause_codes": [
+          "4-2-2",
+          "4-2-1",
+          "3-2-10"
+        ],
+        "clause_mapping_raw": "4-2-2、4-2-1、3-2-10",
+        "severity_tier": "D/A",
+        "always_execute": false
+      },
+      {
+        "row_id": "A-13",
+        "trigger_scene": "国际及港澳台漫游费争议",
+        "required_evidence": "落地提醒短信（不因已提供账单而免除，规则25）",
+        "clause_codes": [
+          "3-4-9"
+        ],
+        "clause_mapping_raw": "3-4-9",
+        "severity_tier": "D",
+        "always_execute": false
+      },
+      {
+        "row_id": "A-14",
+        "trigger_scene": "涉诈／风险模型关停",
+        "required_evidence": "停卡平台查询结果；地市级以上公安部门来函；模型报备文件＋触发记录",
+        "clause_codes": [
+          "3-10-1",
+          "3-10-2"
+        ],
+        "clause_mapping_raw": "3-10-1、3-10-2",
+        "severity_tier": "E/D",
+        "always_execute": false
+      },
+      {
+        "row_id": "A-15",
+        "trigger_scene": "携号转网受阻／携出余额未退",
+        "required_evidence": "携转条件查询与告知记录；次月出账期结束后的余额退还记录",
+        "clause_codes": [
+          "3-8-1",
+          "3-8-17"
+        ],
+        "clause_mapping_raw": "3-8-1、3-8-17",
+        "severity_tier": "D",
+        "always_execute": false
+      },
+      {
+        "row_id": "A-16",
+        "trigger_scene": "企业单方行为与系统问题审查（每案必做）",
+        "required_evidence": "企业是否擅自实施下列行为：① 改变／提前终止有效期内的承诺事项；② 无正当理由中止／拒绝提供服务；③ 未经变更协议擅自撤消功能／降低服务质量／增加收费项目／提高资费标准／改变收费方式；④ 系统实际状态与协议/承诺不一致、系统配置导致已办功能停止、页面状态与业务状态矛盾或企业自身系统漏洞导致服务中止；⑤ 客服已作出承诺（如「不违约」「可办理」）后改口/不履行（v2 增，召回 3-2-3）",
+        "clause_codes": [
+          "3-2-3",
+          "3-2-7",
+          "3-3-1",
+          "4-3-1"
+        ],
+        "clause_mapping_raw": "3-2-3、3-2-7、3-3-1、4-3-1（系统问题并行归口）",
+        "severity_tier": "D/B",
+        "always_execute": true
+      },
+      {
+        "row_id": "A-17",
+        "trigger_scene": "免费赠送业务（用户实际无支出即可享受：无条件赠送／承诺低消赠送／存费赠送／收费减免）",
+        "required_evidence": "是否附加在网期限等限制性条件；是否附加最低消费限制。即使用户签字确认亦不得附加（规则1）；套餐或同一资费方案内包含的免费赠送不适用本行",
+        "clause_codes": [
+          "2-1-1",
+          "2-1-2"
+        ],
+        "clause_mapping_raw": "2-1-1、2-1-2",
+        "severity_tier": "B/D",
+        "always_execute": false
+      }
+    ],
+    "channel_b": [
+      {
+        "row_id": "B-01",
+        "evidence_type": "业务受理单／服务协议",
+        "clause_codes": [
+          "2-3-4"
+        ],
+        "severity_tier": "A",
+        "check_points": "资费名称后是否标注方案编号（2025-07-01 起）"
+      },
+      {
+        "row_id": "B-02",
+        "evidence_type": "业务受理单／服务协议",
+        "clause_codes": [
+          "2-3-3"
+        ],
+        "severity_tier": "A",
+        "check_points": "资费方案要素是否与资费报送库／公示信息一致（外部数据源，缺失标「需补充核查」）"
+      },
+      {
+        "row_id": "B-03",
+        "evidence_type": "业务受理单／服务协议",
+        "clause_codes": [
+          "4-2-1"
+        ],
+        "severity_tier": "A",
+        "check_points": "用户责任及限制性条款是否突出明示（至少含违约责任，规则32）"
+      },
+      {
+        "row_id": "B-04",
+        "evidence_type": "业务受理单／服务协议",
+        "clause_codes": [
+          "4-2-2"
+        ],
+        "severity_tier": "D",
+        "check_points": "最低消费构成、违约责任是否告知清晰"
+      },
+      {
+        "row_id": "B-05",
+        "evidence_type": "办理成功告知短信",
+        "clause_codes": [
+          "2-3-1"
+        ],
+        "severity_tier": "S",
+        "check_points": "五类要素齐全；失效时间不得「长期有效」（规则15）；无资费标准但名称含资费档位＝有责（规则16）；含「退订」或同义引导（规则55）"
+      },
+      {
+        "row_id": "B-06",
+        "evidence_type": "办理成功告知短信",
+        "clause_codes": [
+          "2-3-2"
+        ],
+        "severity_tier": "S",
+        "check_points": "综合管理平台可查且一致（规则58）"
+      },
+      {
+        "row_id": "B-07",
+        "evidence_type": "验证码短信／请求确认短信",
+        "clause_codes": [
+          "2-1-12"
+        ],
+        "severity_tier": "D",
+        "check_points": "业务名称与办理页面／资费公示／告知短信一致"
+      },
+      {
+        "row_id": "B-08",
+        "evidence_type": "验证码短信／请求确认短信",
+        "clause_codes": [
+          "2-1-13"
+        ],
+        "severity_tier": "A",
+        "check_points": "办理说明 6 要素：企业名称、业务名称及方案编号、资费标准、生效时间、合约期限、合约期内退订/销户/携转是否承担违约责任（无违约责任也不得省略，规则3）"
+      },
+      {
+        "row_id": "B-09",
+        "evidence_type": "验证码短信／请求确认短信",
+        "clause_codes": [
+          "2-2-2"
+        ],
+        "severity_tier": "S",
+        "check_points": "一个验证码办多个方案时，每个方案须各自完整办理说明（规则52）"
+      },
+      {
+        "row_id": "B-10",
+        "evidence_type": "电话／短信营销平台短信",
+        "clause_codes": [
+          "2-1-14"
+        ],
+        "severity_tier": "A",
+        "check_points": "必要信息 6 要素（同 2-1-13）；合约期限不得「长期有效」（规则14）；短信内容与办理录音／实际业务是否一致"
+      },
+      {
+        "row_id": "B-11",
+        "evidence_type": "续订／自动续订提醒短信",
+        "clause_codes": [
+          "2-5-6"
+        ],
+        "severity_tier": "D",
+        "check_points": "提醒短信 7 要素"
+      },
+      {
+        "row_id": "B-12",
+        "evidence_type": "办理录音（电话渠道）",
+        "clause_codes": [
+          "1-1-5"
+        ],
+        "severity_tier": "A",
+        "check_points": "电话渠道办理时，客服必须在回复确认前口头告知限制性条件（合约期限、违约责任、退订规则等），短信确认不能替代口头告知；客服未口头提及限制性条件即构成 1-1-5，即使后续短信完整载明"
+      },
+      {
+        "row_id": "B-13",
+        "evidence_type": "前期投诉／接触记录",
+        "clause_codes": [
+          "4-3-3"
+        ],
+        "severity_tier": "A",
+        "check_points": "企业主张「申诉前无投诉」须提供至少申诉前 1 个月接触凭证；仅文字表达＝有责（规则34）"
+      },
+      {
+        "row_id": "B-14",
+        "evidence_type": "门店现场照片／陈列凭证（专席照片、柜台陈列、公示牌）",
+        "clause_codes": [
+          "4-4-9"
+        ],
+        "severity_tier": "B",
+        "check_points": "三要素分列核验：① 画面内是否有写明「金融业务专席」或同义字样的标识牌/专区/窗口标识；② 是否可见业务告知书实物陈列；③ 渠道商营销承诺书是否提供。识别结果未记载某要素的，不得默认判满足（口径 27）；需按 SKILL.md 第 0.5 节定向复核或判「风险待核」"
+      },
+      {
+        "row_id": "B-15",
+        "evidence_type": "门店现场照片／陈列凭证（专席照片、柜台陈列、公示牌）",
+        "clause_codes": [
+          "4-4-7"
+        ],
+        "severity_tier": "D",
+        "check_points": "手持终端与告知书拍照/录像——「有照片」与「已上传系统」是两项，需分别核验"
+      },
+      {
+        "row_id": "B-16",
+        "evidence_type": "金融类协议／告知书",
+        "clause_codes": [
+          "4-4-5"
+        ],
+        "severity_tier": "B",
+        "check_points": "三要素分列：① 单独展示；② 单独签字；③ 关键信息突出显示。缺任一即有责"
+      },
+      {
+        "row_id": "B-17",
+        "evidence_type": "金融类协议／告知书",
+        "clause_codes": [
+          "4-4-6"
+        ],
+        "severity_tier": "D",
+        "check_points": "告知书四项内容（分期金额、分期商品、还款方式、违约责任）逐项核＋用户手写知悉签字；只查「有告知书」不查「内容齐全」＝漏判"
+      },
+      {
+        "row_id": "B-18",
+        "evidence_type": "业务受理单／服务协议（补）",
+        "clause_codes": [
+          "4-2-1"
+        ],
+        "severity_tier": "A",
+        "check_points": "两动作分列：① 限制性条款是否突出明示（加粗/着重号/标红/下划线，规则32）；② 是否主动提醒用户注意。只查加粗会漏②"
+      },
+      {
+        "row_id": "B-19",
+        "evidence_type": "宣传页面／营销材料（补）",
+        "clause_codes": [
+          "1-1-1"
+        ],
+        "severity_tier": "A",
+        "check_points": "同页明示 8 项重点事项逐项核：资费标准、服务内容、适用范围、使用规则、优惠政策、在网期限、退订方式、违约责任。只查「有无宣传页」＝漏判"
+      },
+      {
+        "row_id": "B-20",
+        "evidence_type": "携转告知记录（补）",
+        "clause_codes": [
+          "3-8-14"
+        ],
+        "severity_tier": "B",
+        "check_points": "三信息一次性告知逐项核：不满足原因、受影响业务、咨询途径。只查「有无告知」会漏"
+      },
+      {
+        "row_id": "B-21",
+        "evidence_type": "携转告知记录（补）",
+        "clause_codes": [
+          "3-8-1"
+        ],
+        "severity_tier": "D",
+        "check_points": "三行为分列：拒绝／阻止／拖延，命中任一即有责"
+      }
+    ],
+    "channel_c": [
+      {
+        "row_id": "C-01",
+        "category_l1_l2": "服务/服务退停",
+        "category_l3": "无法停机或销号",
+        "external_sample_cases": 96,
+        "prior_clauses": [
+          {
+            "clause_code": "5-1-1",
+            "ext_count": 32
+          },
+          {
+            "clause_code": "2-3-1",
+            "ext_count": 12
+          },
+          {
+            "clause_code": "5-1-2",
+            "ext_count": 11
+          },
+          {
+            "clause_code": "1-1-5",
+            "ext_count": 7
+          },
+          {
+            "clause_code": "4-1-1",
+            "ext_count": 5
+          },
+          {
+            "clause_code": "1-1-1",
+            "ext_count": 4
+          }
+        ],
+        "raw_distribution": "5-1-1(32)、2-3-1(12)、5-1-2(11)、1-1-5(7)、4-1-1(5)、1-1-1(4)"
+      },
+      {
+        "row_id": "C-02",
+        "category_l1_l2": "收费/收费差错",
+        "category_l3": "错收多收乱收费",
+        "external_sample_cases": 58,
+        "prior_clauses": [
+          {
+            "clause_code": "4-1-1",
+            "ext_count": 9
+          },
+          {
+            "clause_code": "3-3-4",
+            "ext_count": 7
+          },
+          {
+            "clause_code": "2-3-1",
+            "ext_count": 6
+          },
+          {
+            "clause_code": "1-1-1",
+            "ext_count": 4
+          },
+          {
+            "clause_code": "3-4-3",
+            "ext_count": 4
+          },
+          {
+            "clause_code": "3-4-2",
+            "ext_count": 4
+          }
+        ],
+        "raw_distribution": "4-1-1(9)、3-3-4(7)、2-3-1(6)、1-1-1(4)、3-4-3(4)、3-4-2(4)"
+      },
+      {
+        "row_id": "C-03",
+        "category_l1_l2": "资费/资费套餐",
+        "category_l3": "限制用户更改套餐",
+        "external_sample_cases": 48,
+        "prior_clauses": [
+          {
+            "clause_code": "2-3-1",
+            "ext_count": 8
+          },
+          {
+            "clause_code": "4-1-1",
+            "ext_count": 6
+          },
+          {
+            "clause_code": "2-2-1",
+            "ext_count": 5
+          },
+          {
+            "clause_code": "1-1-5",
+            "ext_count": 4
+          },
+          {
+            "clause_code": "2-2-2",
+            "ext_count": 4
+          },
+          {
+            "clause_code": "5-1-1",
+            "ext_count": 3
+          }
+        ],
+        "raw_distribution": "2-3-1(8)、4-1-1(6)、2-2-1(5)、1-1-5(4)、2-2-2(4)、5-1-1(3)"
+      },
+      {
+        "row_id": "C-04",
+        "category_l1_l2": "营销/虚假宣传",
+        "category_l3": "隐瞒模糊夸大宣传",
+        "external_sample_cases": 44,
+        "prior_clauses": [
+          {
+            "clause_code": "2-3-1",
+            "ext_count": 10
+          },
+          {
+            "clause_code": "2-2-2",
+            "ext_count": 4
+          },
+          {
+            "clause_code": "2-3-2",
+            "ext_count": 4
+          },
+          {
+            "clause_code": "1-1-7",
+            "ext_count": 3
+          },
+          {
+            "clause_code": "4-1-2",
+            "ext_count": 2
+          },
+          {
+            "clause_code": "2-1-6",
+            "ext_count": 2
+          }
+        ],
+        "raw_distribution": "2-3-1(10)、2-2-2(4)、2-3-2(4)、1-1-7(3)、4-1-2(2)、2-1-6(2)"
+      },
+      {
+        "row_id": "C-05",
+        "category_l1_l2": "服务/服务退停",
+        "category_l3": "业务无法退订",
+        "external_sample_cases": 26,
+        "prior_clauses": [
+          {
+            "clause_code": "5-1-2",
+            "ext_count": 5
+          },
+          {
+            "clause_code": "1-1-5",
+            "ext_count": 5
+          },
+          {
+            "clause_code": "2-3-1",
+            "ext_count": 3
+          },
+          {
+            "clause_code": "5-1-1",
+            "ext_count": 2
+          },
+          {
+            "clause_code": "4-1-2",
+            "ext_count": 2
+          }
+        ],
+        "raw_distribution": "5-1-2(5)、1-1-5(5)、2-3-1(3)、5-1-1(2)、4-1-2(2)"
+      },
+      {
+        "row_id": "C-06",
+        "category_l1_l2": "收费/不明扣费",
+        "category_l3": "不明增值业务",
+        "external_sample_cases": 24,
+        "prior_clauses": [
+          {
+            "clause_code": "2-3-1",
+            "ext_count": 6
+          },
+          {
+            "clause_code": "4-1-1",
+            "ext_count": 5
+          },
+          {
+            "clause_code": "2-2-2",
+            "ext_count": 5
+          },
+          {
+            "clause_code": "4-1-2",
+            "ext_count": 3
+          },
+          {
+            "clause_code": "2-5-5",
+            "ext_count": 3
+          },
+          {
+            "clause_code": "4-3-2",
+            "ext_count": 2
+          }
+        ],
+        "raw_distribution": "2-3-1(6)、4-1-1(5)、2-2-2(5)、4-1-2(3)、2-5-5(3)、4-3-2(2)"
+      },
+      {
+        "row_id": "C-07",
+        "category_l1_l2": "营销/强制服务",
+        "category_l3": "强制增加业务",
+        "external_sample_cases": 22,
+        "prior_clauses": [
+          {
+            "clause_code": "2-3-1",
+            "ext_count": 6
+          },
+          {
+            "clause_code": "2-2-2",
+            "ext_count": 4
+          },
+          {
+            "clause_code": "5-1-2",
+            "ext_count": 2
+          },
+          {
+            "clause_code": "4-1-1",
+            "ext_count": 2
+          },
+          {
+            "clause_code": "4-1-2",
+            "ext_count": 2
+          },
+          {
+            "clause_code": "2-1-1",
+            "ext_count": 2
+          }
+        ],
+        "raw_distribution": "2-3-1(6)、2-2-2(4)、5-1-2(2)、4-1-1(2)、4-1-2(2)、2-1-1(2)"
+      },
+      {
+        "row_id": "C-08",
+        "category_l1_l2": "资费/资费套餐",
+        "category_l3": "超套餐费用",
+        "external_sample_cases": 17,
+        "prior_clauses": [
+          {
+            "clause_code": "3-4-3",
+            "ext_count": 9
+          },
+          {
+            "clause_code": "3-4-2",
+            "ext_count": 5
+          },
+          {
+            "clause_code": "4-1-1",
+            "ext_count": 3
+          },
+          {
+            "clause_code": "4-1-2",
+            "ext_count": 2
+          },
+          {
+            "clause_code": "3-3-4",
+            "ext_count": 2
+          },
+          {
+            "clause_code": "3-4-11",
+            "ext_count": 2
+          }
+        ],
+        "raw_distribution": "3-4-3(9)、3-4-2(5)、4-1-1(3)、4-1-2(2)、3-3-4(2)、3-4-11(2)"
+      },
+      {
+        "row_id": "C-09",
+        "category_l1_l2": "资费/资费套餐",
+        "category_l3": "最低消费",
+        "external_sample_cases": 14,
+        "prior_clauses": [
+          {
+            "clause_code": "5-1-2",
+            "ext_count": 3
+          },
+          {
+            "clause_code": "4-2-2",
+            "ext_count": 2
+          },
+          {
+            "clause_code": "2-1-5",
+            "ext_count": 2
+          },
+          {
+            "clause_code": "2-2-2",
+            "ext_count": 2
+          },
+          {
+            "clause_code": "2-3-1",
+            "ext_count": 2
+          }
+        ],
+        "raw_distribution": "5-1-2(3)、4-2-2(2)、2-1-5(2)、2-2-2(2)、2-3-1(2)"
+      },
+      {
+        "row_id": "C-10",
+        "category_l1_l2": "资费/资费套餐",
+        "category_l3": "套餐到期后争议",
+        "external_sample_cases": 11,
+        "prior_clauses": [
+          {
+            "clause_code": "3-4-4",
+            "ext_count": 3
+          },
+          {
+            "clause_code": "4-1-1",
+            "ext_count": 2
+          },
+          {
+            "clause_code": "2-1-6",
+            "ext_count": 1
+          },
+          {
+            "clause_code": "2-5-4",
+            "ext_count": 1
+          },
+          {
+            "clause_code": "2-5-3",
+            "ext_count": 1
+          },
+          {
+            "clause_code": "2-1-5",
+            "ext_count": 1
+          }
+        ],
+        "raw_distribution": "3-4-4(3)、4-1-1(2)、2-1-6(1)、2-5-4(1)、2-5-3(1)、2-1-5(1)"
+      },
+      {
+        "row_id": "C-11",
+        "category_l1_l2": "资费/资费套餐",
+        "category_l3": "擅自改变套餐收费",
+        "external_sample_cases": 11,
+        "prior_clauses": [
+          {
+            "clause_code": "4-1-1",
+            "ext_count": 3
+          },
+          {
+            "clause_code": "2-3-1",
+            "ext_count": 3
+          },
+          {
+            "clause_code": "3-3-1",
+            "ext_count": 1
+          },
+          {
+            "clause_code": "2-2-2",
+            "ext_count": 1
+          },
+          {
+            "clause_code": "2-1-13",
+            "ext_count": 1
+          }
+        ],
+        "raw_distribution": "4-1-1(3)、2-3-1(3)、3-3-1(1)、2-2-2(1)、2-1-13(1)"
+      },
+      {
+        "row_id": "C-12",
+        "category_l1_l2": "收费/计费差错",
+        "category_l3": "计时计量争议",
+        "external_sample_cases": 9,
+        "prior_clauses": [
+          {
+            "clause_code": "3-3-4",
+            "ext_count": 3
+          },
+          {
+            "clause_code": "4-1-3",
+            "ext_count": 1
+          },
+          {
+            "clause_code": "3-4-2",
+            "ext_count": 1
+          },
+          {
+            "clause_code": "2-3-2",
+            "ext_count": 1
+          },
+          {
+            "clause_code": "4-3-2",
+            "ext_count": 1
+          }
+        ],
+        "raw_distribution": "3-3-4(3)、4-1-3(1)、3-4-2(1)、2-3-2(1)、4-3-2(1)"
+      },
+      {
+        "row_id": "C-13",
+        "category_l1_l2": "服务/携号转网",
+        "category_l3": "携出方阻挠携出",
+        "external_sample_cases": 7,
+        "prior_clauses": [
+          {
+            "clause_code": "3-8-11",
+            "ext_count": 1
+          },
+          {
+            "clause_code": "3-8-2",
+            "ext_count": 1
+          },
+          {
+            "clause_code": "3-8-14",
+            "ext_count": 1
+          },
+          {
+            "clause_code": "5-1-2",
+            "ext_count": 1
+          },
+          {
+            "clause_code": "4-2-1",
+            "ext_count": 1
+          },
+          {
+            "clause_code": "1-1-1",
+            "ext_count": 1
+          }
+        ],
+        "raw_distribution": "3-8-11、3-8-2、3-8-14、5-1-2、4-2-1、1-1-1（各1）"
+      },
+      {
+        "row_id": "C-14",
+        "category_l1_l2": "服务/服务退停",
+        "category_l3": "业务被关停",
+        "external_sample_cases": 5,
+        "prior_clauses": [
+          {
+            "clause_code": "4-3-1",
+            "ext_count": 2
+          },
+          {
+            "clause_code": "3-8-16",
+            "ext_count": 1
+          },
+          {
+            "clause_code": "3-2-7",
+            "ext_count": 1
+          },
+          {
+            "clause_code": "4-3-2",
+            "ext_count": 1
+          }
+        ],
+        "raw_distribution": "4-3-1(2)、3-8-16(1)、3-2-7(1)、4-3-2(1)"
+      },
+      {
+        "row_id": "C-15",
+        "category_l1_l2": "服务/业务办理",
+        "category_l3": "退订／变更后业务状态与系统不符",
+        "external_sample_cases": null,
+        "prior_clauses": [
+          {
+            "clause_code": "4-3-1",
+            "ext_count": 1
+          }
+        ],
+        "raw_distribution": "4-3-1（系统差错）——无对应分类码，靠 A-10 交叉核验召回"
+      },
+      {
+        "row_id": "C-16",
+        "category_l1_l2": "收费/计费差错",
+        "category_l3": "流量清零与扣费顺序",
+        "external_sample_cases": 3,
+        "prior_clauses": [
+          {
+            "clause_code": "4-2-1",
+            "ext_count": 1
+          },
+          {
+            "clause_code": "1-1-10",
+            "ext_count": 1
+          },
+          {
+            "clause_code": "3-3-1",
+            "ext_count": 1
+          },
+          {
+            "clause_code": "3-4-2",
+            "ext_count": 1
+          }
+        ],
+        "raw_distribution": "4-2-1、1-1-10、3-3-1、3-4-2（各1）"
+      },
+      {
+        "row_id": "C-17",
+        "category_l1_l2": "服务/业务办理",
+        "category_l3": "无法办理过户",
+        "external_sample_cases": 3,
+        "prior_clauses": [
+          {
+            "clause_code": "2-1-6",
+            "ext_count": 2
+          },
+          {
+            "clause_code": "3-2-2",
+            "ext_count": 1
+          },
+          {
+            "clause_code": "4-3-1",
+            "ext_count": 1
+          }
+        ],
+        "raw_distribution": "2-1-6(2)、3-2-2(1)、4-3-1(1)"
+      },
+      {
+        "row_id": "C-18",
+        "category_l1_l2": "服务/业务办理",
+        "category_l3": "无法办理补卡副卡",
+        "external_sample_cases": 2,
+        "prior_clauses": [
+          {
+            "clause_code": "4-4-8",
+            "ext_count": 1
+          },
+          {
+            "clause_code": "2-1-6",
+            "ext_count": 1
+          }
+        ],
+        "raw_distribution": "4-4-8(1) → 另见 A-5（2-1-6 外延含补卡副卡）"
+      },
+      {
+        "row_id": "C-19",
+        "category_l1_l2": "服务/服务时限",
+        "category_l3": "装移修超时限",
+        "external_sample_cases": 2,
+        "prior_clauses": [
+          {
+            "clause_code": "3-6-1",
+            "ext_count": 1
+          },
+          {
+            "clause_code": "3-2-5",
+            "ext_count": 1
+          }
+        ],
+        "raw_distribution": "3-6-1(1)、3-2-5(1)"
+      },
+      {
+        "row_id": "C-20",
+        "category_l1_l2": "服务/服务态度",
+        "category_l3": "投诉后不处理",
+        "external_sample_cases": 2,
+        "prior_clauses": [
+          {
+            "clause_code": "3-2-4",
+            "ext_count": 2
+          },
+          {
+            "clause_code": "3-2-1",
+            "ext_count": 1
+          }
+        ],
+        "raw_distribution": "3-2-4(2)、3-2-1(1)"
+      },
+      {
+        "row_id": "C-21",
+        "category_l1_l2": "服务/服务违约",
+        "category_l3": "违反服务协议和承诺",
+        "external_sample_cases": 3,
+        "prior_clauses": [
+          {
+            "clause_code": "4-1-1",
+            "ext_count": 1
+          },
+          {
+            "clause_code": "2-3-1",
+            "ext_count": 1
+          },
+          {
+            "clause_code": "2-2-2",
+            "ext_count": 1
+          },
+          {
+            "clause_code": "3-2-3",
+            "ext_count": 1
+          }
+        ],
+        "raw_distribution": "4-1-1、2-3-1、2-2-2、3-2-3（各1）"
+      }
+    ]
+  },
+  "policies": [
+    {
+      "policy_id": "POLICY-01",
+      "policy_no": 1,
+      "title": "抓手有个案差异",
+      "content": "同类问题案例 A 抓、案例 B 不抓；检查必须穷尽，不能假设「上次抓的这次还会抓」",
+      "confidence_level": "CONFIRMED",
+      "confidence_raw": "【确定】",
+      "affected_clauses": [
+        "ALL"
+      ],
+      "affected_clauses_raw": "全部",
+      "source_anchor": "案例 1 抓短信缺赔付规则，案例 2 未提",
+      "status": "active",
+      "supersedes": []
+    },
+    {
+      "policy_id": "POLICY-02",
+      "policy_no": 2,
+      "title": "同一业务可从不同角度切入",
+      "content": "同一爱家豆业务，我方审规则 1（赠送附合约期），工信部抓 4-3-1（政企资格）",
+      "confidence_level": "CONFIRMED",
+      "confidence_raw": "【确定】",
+      "affected_clauses": [
+        "ALL"
+      ],
+      "affected_clauses_raw": "全部",
+      "source_anchor": "案例 2",
+      "status": "active",
+      "supersedes": []
+    },
+    {
+      "policy_id": "POLICY-03",
+      "policy_no": 3,
+      "title": "「瑕疵」与「有责」边界严于字面规则",
+      "content": "短信要素缺失、与公示不一致等按有责执行",
+      "confidence_level": "CONFIRMED",
+      "confidence_raw": "【确定】",
+      "affected_clauses": [
+        "2-3-1",
+        "2-3-3"
+      ],
+      "affected_clauses_raw": "2-3-1、2-3-3",
+      "source_anchor": "案例 1+2 终判",
+      "status": "active",
+      "supersedes": []
+    },
+    {
+      "policy_id": "POLICY-04",
+      "policy_no": 4,
+      "title": "告知短信中合约期与违约责任属必要要素，缺失按有责处理",
+      "content": "告知短信中合约期与违约责任属必要要素，缺失按有责处理",
+      "confidence_level": "INFERRED",
+      "confidence_raw": "【推断】",
+      "affected_clauses": [
+        "2-3-1"
+      ],
+      "affected_clauses_raw": "2-3-1",
+      "source_anchor": "案例 1 终判仅在「有责问题」描述提及（「订购短信无违约责任和合约时间」），正式引用条款只有 2-3-4",
+      "status": "active",
+      "supersedes": []
+    },
+    {
+      "policy_id": "POLICY-05",
+      "policy_no": 5,
+      "title": "3-4-12「封顶阈值」含流量数量封顶（如 200GB），不限于条文默认的 600 元费用封顶",
+      "content": "3-4-12「封顶阈值」含流量数量封顶（如 200GB），不限于条文默认的 600 元费用封顶",
+      "confidence_level": "CONFIRMED",
+      "confidence_raw": "【确定】",
+      "affected_clauses": [
+        "3-4-12"
+      ],
+      "affected_clauses_raw": "3-4-12",
+      "source_anchor": "案例 3（部-2026022402012400）终判",
+      "status": "active",
+      "supersedes": []
+    },
+    {
+      "policy_id": "POLICY-06",
+      "policy_no": 6,
+      "title": "3-4-11 与 3-4-12 是独立条款，须分别审视",
+      "content": "3-4-11 查「超出套餐（=达到套餐限量，规则24）」，3-4-12 查「套外流量达封顶阈值」",
+      "confidence_level": "CONFIRMED",
+      "confidence_raw": "【确定】",
+      "affected_clauses": [
+        "3-4-11",
+        "3-4-12"
+      ],
+      "affected_clauses_raw": "3-4-11、3-4-12",
+      "source_anchor": "案例 3 只抓 3-4-12",
+      "status": "active",
+      "supersedes": []
+    },
+    {
+      "policy_id": "POLICY-07",
+      "policy_no": 7,
+      "title": "提醒类凭证须逐月核对",
+      "content": "不是「有提醒记录」即通过，而是近 6 个月内每月分别核对",
+      "confidence_level": "CONFIRMED",
+      "confidence_raw": "【确定】",
+      "affected_clauses": [
+        "3-4-2",
+        "3-4-3"
+      ],
+      "affected_clauses_raw": "3-4-2、3-4-3",
+      "source_anchor": "工信部有责问题原话「缺少9、10、11、12月份流量使用接近限量提醒短信」",
+      "status": "active",
+      "supersedes": []
+    },
+    {
+      "policy_id": "POLICY-08",
+      "policy_no": 8,
+      "title": "公示 ≠ 告知",
+      "content": "政策公示只能证明「有该政策」，不能证明「办理时已告知用户」",
+      "confidence_level": "CONFIRMED",
+      "confidence_raw": "【确定】",
+      "affected_clauses": [
+        "2-1-6"
+      ],
+      "affected_clauses_raw": "2-1-6",
+      "source_anchor": "案例 4（部-2026040502005201）终判",
+      "status": "active",
+      "supersedes": []
+    },
+    {
+      "policy_id": "POLICY-09",
+      "policy_no": 9,
+      "title": "免赔付活动 + 退订/销户/变更受限 = 5-1-2",
+      "content": "活动约定「提前终止无需赔付」即「无违约责任」的直接证据；申诉后和解/客户撤诉不影响判责（规则86）",
+      "confidence_level": "CONFIRMED",
+      "confidence_raw": "【确定】",
+      "affected_clauses": [
+        "5-1-2"
+      ],
+      "affected_clauses_raw": "5-1-2",
+      "source_anchor": "案②（部-2026010902004474）终判",
+      "status": "active",
+      "supersedes": []
+    },
+    {
+      "policy_id": "POLICY-10",
+      "policy_no": 10,
+      "title": "投诉处理流程类问题（一次未接通即结案等）暂非抓手",
+      "content": "投诉处理流程类问题（一次未接通即结案等）暂非抓手",
+      "confidence_level": "OBSERVED",
+      "confidence_raw": "【观察】",
+      "affected_clauses": [],
+      "affected_clauses_raw": "—",
+      "source_anchor": "案①终判未抓，反向观察",
+      "status": "active",
+      "supersedes": []
+    },
+    {
+      "policy_id": "POLICY-11",
+      "policy_no": 11,
+      "title": "2-1-3 与 2-1-6 举证责任分配不同",
+      "content": "2-1-3 查「限制选择」客观事实（企业举证可自证也可自陷，办理录音可能反向定责）；2-1-6 条文明文「电信业务经营者未能举证，有责」，举证责任在企业",
+      "confidence_level": "CONFIRMED",
+      "confidence_raw": "【确定】",
+      "affected_clauses": [
+        "2-1-3",
+        "2-1-6"
+      ],
+      "affected_clauses_raw": "2-1-3、2-1-6",
+      "source_anchor": "案例 4 终判；2-1-3 实判见 2026 库 L525-543",
+      "status": "active",
+      "supersedes": []
+    },
+    {
+      "policy_id": "POLICY-12",
+      "policy_no": 12,
+      "title": "2-1-6 的适用外延远宽于「只有一种选择」",
+      "content": "V1.0 的编号20（无法参加活动）、124（无法办理套餐）、92（无法办理补卡副卡）、95（无法过户）在 V2.0 均归并入 2-1-6。凡用户主张「符合条件却办不了 X」均落本条",
+      "confidence_level": "INFERRED",
+      "confidence_raw": "【推断】",
+      "affected_clauses": [
+        "2-1-6"
+      ],
+      "affected_clauses_raw": "2-1-6",
+      "source_anchor": "旧编号原文归并推出，非终判直接表述",
+      "status": "active",
+      "supersedes": []
+    },
+    {
+      "policy_id": "POLICY-13",
+      "policy_no": 13,
+      "title": "4-1-1 独立于规则 12/13 的豁免",
+      "content": "规则 12/13 豁免的是告知/提醒短信举证，不是协议保存义务；也不豁免账单（规则23）",
+      "confidence_level": "CONFIRMED",
+      "confidence_raw": "【确定】",
+      "affected_clauses": [
+        "4-1-1",
+        "4-1-2"
+      ],
+      "affected_clauses_raw": "4-1-1、4-1-2",
+      "source_anchor": "案例 3 终判",
+      "status": "active",
+      "supersedes": []
+    },
+    {
+      "policy_id": "POLICY-14",
+      "policy_no": 14,
+      "title": "2-3-3 需要外部数据源",
+      "content": "资费报送库／公示信息；材料缺失时须标注「需补充核查」，不得跳过或假装通过",
+      "confidence_level": "CONFIRMED",
+      "confidence_raw": "【确定】",
+      "affected_clauses": [
+        "2-3-3"
+      ],
+      "affected_clauses_raw": "2-3-3",
+      "source_anchor": "案例 2 终判使用「资费报送库」对照",
+      "status": "active",
+      "supersedes": []
+    },
+    {
+      "policy_id": "POLICY-15",
+      "policy_no": 15,
+      "title": "收费争议的账单义务不因企业否认而免除",
+      "content": "企业完全否认申诉内容时，仍必须提供近 5 个月账单（规则23）",
+      "confidence_level": "CONFIRMED",
+      "confidence_raw": "【确定】",
+      "affected_clauses": [
+        "3-3-4",
+        "3-5-1"
+      ],
+      "affected_clauses_raw": "3-3-4、3-5-1",
+      "source_anchor": "工信部有责问题原话「企业未提供号码近5个月账单，无法证明没有出现多扣费的情况」",
+      "status": "active",
+      "supersedes": []
+    },
+    {
+      "policy_id": "POLICY-16",
+      "policy_no": 16,
+      "title": "「有责情形」（正式引用条款）与「有责问题」（问题描述）可以不一一对应",
+      "content": "描述可列多个问题，正式引用条款可能只有一条。模拟判责引用条款以白皮书条款为准，额外问题标注置信级",
+      "confidence_level": "CONFIRMED",
+      "confidence_raw": "【确定】",
+      "affected_clauses": [
+        "ALL"
+      ],
+      "affected_clauses_raw": "全部",
+      "source_anchor": "案例 1 终判：问题描述写两点，正式条款只引 2-3-4",
+      "status": "active",
+      "supersedes": []
+    },
+    {
+      "policy_id": "POLICY-17",
+      "policy_no": 17,
+      "title": "报告与凭证矛盾的归口取决于根因",
+      "content": "根因为系统缺陷或人员操作 → 4-3-1；根因为隐瞒、弄虚作假 → 4-3-2；遗漏申诉问题 → 4-3-3。企业自提凭证反证企业报告是 4-3-1 高频形态，不另引 4-3-2",
+      "confidence_level": "CONFIRMED",
+      "confidence_raw": "【确定】",
+      "affected_clauses": [
+        "4-3-1",
+        "4-3-2",
+        "4-3-3"
+      ],
+      "affected_clauses_raw": "4-3-1、4-3-2、4-3-3",
+      "source_anchor": "案①（部-2026040402012627）终判「有责分类=系统差错」，归 4-3-1",
+      "status": "active",
+      "supersedes": []
+    },
+    {
+      "policy_id": "POLICY-18",
+      "policy_no": 18,
+      "title": "87 条分类表规则不可作为定责依据",
+      "content": "三年 2885 案的「有责情形」字段引用「规则N」次数为 0。规则只能作为条款的判定说明挂载",
+      "confidence_level": "CONFIRMED",
+      "confidence_raw": "【确定】",
+      "affected_clauses": [
+        "ALL"
+      ],
+      "affected_clauses_raw": "全部",
+      "source_anchor": "案例库全量检索",
+      "status": "active",
+      "supersedes": []
+    },
+    {
+      "policy_id": "POLICY-19",
+      "policy_no": 19,
+      "title": "规则 37/38/39 不挂条款，不能单独作为有责事由",
+      "content": "附件数量／名称／举证号码不一致，命中后归口 4-3-2 或 4-3-3。规则 40/41 不同（有条款，可直接引用）",
+      "confidence_level": "CONFIRMED",
+      "confidence_raw": "【确定】",
+      "affected_clauses": [
+        "4-3-2",
+        "4-3-3"
+      ],
+      "affected_clauses_raw": "4-3-2、4-3-3",
+      "source_anchor": "《判责规则与认责标准关联表》标注为「独立解释/流程举证」",
+      "status": "active",
+      "supersedes": []
+    },
+    {
+      "policy_id": "POLICY-20",
+      "policy_no": 20,
+      "title": "同一条规则对不同条款可能是相反关系",
+      "content": "如规则 60 对 2-1-5／2-4-1 是「直接对应」（命中即有责），对 2-3-1 是「例外/无责边界」（命中即不成立）。规则 56、57、67 同样存在多关系",
+      "confidence_level": "CONFIRMED",
+      "confidence_raw": "【确定】",
+      "affected_clauses": [
+        "2-1-5",
+        "2-3-1",
+        "2-4-1"
+      ],
+      "affected_clauses_raw": "2-1-5、2-3-1、2-4-1 等",
+      "source_anchor": "关联表 117 对关系解析，见条款主表附录一",
+      "status": "active",
+      "supersedes": []
+    },
+    {
+      "policy_id": "POLICY-21",
+      "policy_no": 21,
+      "title": "频次总体必须取外部判责样本，不能取全库",
+      "content": "全库 2885 案中 83% 为省内自判，自判与外部判责的条款结构存在稳定系统性差异。检查强度分级以三年工信部直接判责 267 案为准",
+      "confidence_level": "CONFIRMED",
+      "confidence_raw": "【确定】",
+      "affected_clauses": [
+        "ALL"
+      ],
+      "affected_clauses_raw": "全部（决定强度分级）",
+      "source_anchor": "三年判责来源拆分：4-3-1 全库 287 次 vs 工信部 2 次；2-3-1 全库 84 次 vs 工信部 53 次",
+      "status": "active",
+      "supersedes": []
+    },
+    {
+      "policy_id": "POLICY-22",
+      "policy_no": 22,
+      "title": "编号N 是跨版本稳定主键，x-y-z 是版本相关展示码",
+      "content": "V1.0 用四段码，条款存在合并/拆分/重排，仅「编号」可跨版本对齐",
+      "confidence_level": "CONFIRMED",
+      "confidence_raw": "【确定】",
+      "affected_clauses": [
+        "ALL"
+      ],
+      "affected_clauses_raw": "全部",
+      "source_anchor": "138 个编号锚点核验，仅编号29 重号（4-4-6/4-4-7）",
+      "status": "active",
+      "supersedes": []
+    },
+    {
+      "policy_id": "POLICY-23",
+      "policy_no": 23,
+      "title": "4-3-1 存在口径扩大",
+      "content": "V1.0 编号15 要求「差错导致符合条件用户未成功办理」，V2.0 4-3-1 改为「存在工作差错或系统存在问题」即有责——因果要件被取消",
+      "confidence_level": "CONFIRMED",
+      "confidence_raw": "【确定】",
+      "affected_clauses": [
+        "4-3-1"
+      ],
+      "affected_clauses_raw": "4-3-1",
+      "source_anchor": "V1.0 编号15 条文原文 vs V2.0 编号173",
+      "status": "active",
+      "supersedes": []
+    },
+    {
+      "policy_id": "POLICY-24",
+      "policy_no": 24,
+      "title": "V2.0 取消「其他」兜底项",
+      "content": "V1.0 编号156「其他：有责」在 2024 年被用了 290 次（约占该年 20%），V2.0 无此项——每个有责问题都必须挂具体条款",
+      "confidence_level": "CONFIRMED",
+      "confidence_raw": "【确定】",
+      "affected_clauses": [
+        "ALL"
+      ],
+      "affected_clauses_raw": "全部",
+      "source_anchor": "旧编号统计",
+      "status": "active",
+      "supersedes": []
+    },
+    {
+      "policy_id": "POLICY-25",
+      "policy_no": 25,
+      "title": "召回条款不得因证据缺口从最终报告消失",
+      "content": "条款已触发但缺外部数据源、关键凭证识别失败或归口竞争时，应进入「风险条款」而非直接判不成立或静默省略；每条召回必须收口到成立/风险待核/不成立/不适用/豁免五态之一",
+      "confidence_level": "CONFIRMED",
+      "confidence_raw": "【确定】",
+      "affected_clauses": [
+        "ALL"
+      ],
+      "affected_clauses_raw": "全部",
+      "source_anchor": "盲测案例部-2026012302003696：2-3-3 已召回但因缺公示数据未进入确定条款；观察池非收口态见口径33",
+      "status": "active",
+      "supersedes": []
+    },
+    {
+      "policy_id": "POLICY-26",
+      "policy_no": 26,
+      "title": "系统问题须并行审视 4-3-1",
+      "content": "系统实际状态与协议/承诺不一致、系统配置导致已办功能停止、页面状态与业务状态矛盾或企业自身系统漏洞导致服务中止时，即使已命中 3-2-3/3-3-1 等更具体条款，也须并行召回 4-3-1；根因明确则列确定条款，未闭合则列风险条款",
+      "confidence_level": "CONFIRMED",
+      "confidence_raw": "【确定】",
+      "affected_clauses": [
+        "4-3-1",
+        "3-2-3",
+        "3-3-1"
+      ],
+      "affected_clauses_raw": "4-3-1、3-2-3、3-3-1",
+      "source_anchor": "盲测案例部-2026040302006520：事实已识别但未归口 4-3-1",
+      "status": "active",
+      "supersedes": []
+    },
+    {
+      "policy_id": "POLICY-27",
+      "policy_no": 27,
+      "title": "复合条款必须逐要素分解核验",
+      "content": "条款全文含顿号／「或」／分号分隔的并列要素时，须拆解为独立子要素逐一核验，无论强度级别：① 顿号并列＝缺任一要素即不合规；② 「或」＝命中任一即有责；③ 「三种方式之一」＝反向，满足任一即合规（但须查全三种凭证有无）。查到部分要素满足不得判整条满足；识别结果对某要素未记载时（既未肯定也未否定）不得默认判满足，须定向复核（SKILL.md 0.5 节）或判「风险待核」",
+      "confidence_level": "INFERRED",
+      "confidence_raw": "【推断】",
+      "affected_clauses": [
+        "4-4-9",
+        "4-4-1",
+        "4-4-3",
+        "4-4-4",
+        "4-4-5",
+        "4-4-6",
+        "4-4-7",
+        "4-2-1",
+        "3-3-1",
+        "3-8-1",
+        "3-8-14",
+        "1-1-1",
+        "1-2-6",
+        "1-2-7",
+        "2-1-5",
+        "3-2-7"
+      ],
+      "affected_clauses_raw": "4-4-9、4-4-1、4-4-3、4-4-4、4-4-5、4-4-6、4-4-7、4-2-1、3-3-1、3-8-1、3-8-14、1-1-1、1-2-6、1-2-7、2-1-5、3-2-7",
+      "source_anchor": "盲测案例部-2026061402003003：4-4-9 三要素中附件6 仅证明「统一陈列告知书」，图中无金融业务专席标识，因触发器捆绑两要素而漏判；4-4-9 等特殊举证例外见口径29",
+      "status": "active",
+      "supersedes": []
+    },
+    {
+      "policy_id": "POLICY-28",
+      "policy_no": 28,
+      "title": "告知短信类举证缺口默认风险待核（v2 变更 C1/P1①）",
+      "content": "成功告知短信未见≠未发送；除非企业自认未发送或平台日志证实，否则不进确定有责。部分被口径 40 取代：附件清单里根本没有该短信＝举证不能＝有责；仅「短信存在但读不了／看不清」仍按本条判风险",
+      "confidence_level": "CONFIRMED",
+      "confidence_raw": "【确定】",
+      "affected_clauses": [
+        "2-3-1"
+      ],
+      "affected_clauses_raw": "2-3-1",
+      "source_anchor": "部-2026061402003003（B3）",
+      "status": "active",
+      "supersedes": []
+    },
+    {
+      "policy_id": "POLICY-29",
+      "policy_no": 29,
+      "title": "举证责任倒置条款",
+      "content": "企业未提供=未完成举证=有责（口径27 的显式例外）（v2 变更 C2/P3，按性质非条款号）：凡条文为「企业应提供 X 凭证」的举证责任倒置条款，企业未提供相应凭证=未完成举证=有责；一般条款（如 4-4-1 实际审批事实）材料未见=风险待核。适用范围（窄）：仅 4-4 节金融关联「企业应提供门店/告知/上传凭证」类——4-4-9（专席/陈列/承诺书）、4-4-6（告知书+手写知悉签字）、4-4-7（手持终端+告知书拍照上传）、4-4-10（订单数据CRM留存）；4-1 凭证保存类（4-1-1/4-1-2/4-1-3）不纳入本条，其「提供不出=有责」由各自规则独立覆盖。限定：仅『未见』或附件不存在=未完成举证；『无法判断』仍风险待核。通用边界：材料未见≠事实不存在",
+      "confidence_level": "CONFIRMED",
+      "confidence_raw": "【确定】",
+      "affected_clauses": [
+        "4-4-9",
+        "4-4-6",
+        "4-4-7",
+        "4-4-10",
+        "4-4-1"
+      ],
+      "affected_clauses_raw": "4-4-9、4-4-6、4-4-7、4-4-10（倒置）；4-4-1（一般对照）",
+      "source_anchor": "部-2026061402003003；与口径27 互指",
+      "status": "active",
+      "supersedes": []
+    },
+    {
+      "policy_id": "POLICY-30",
+      "policy_no": 30,
+      "title": "1-1-5 依据=确认前限制告知缺失（v2 变更 C3/P7）",
+      "content": "确认（回复/签字）前未口头/书面说明限制性条件即成立；事后答复（如附件12 00:08:48）归 4-3-1 答复差错审查，不作 1-1-5 依据",
+      "confidence_level": "CONFIRMED",
+      "confidence_raw": "【确定】",
+      "affected_clauses": [
+        "1-1-5",
+        "4-3-1"
+      ],
+      "affected_clauses_raw": "1-1-5、4-3-1",
+      "source_anchor": "部-2026061402003003 附件12",
+      "status": "active",
+      "supersedes": []
+    },
+    {
+      "policy_id": "POLICY-31",
+      "policy_no": 31,
+      "title": "平台名称不同=风险待核＋外部查询路径（v2 变更 C4/P9）",
+      "content": "快速投诉管理平台≠综合管理平台，不能自动等同也不能自动合规；须列外部查询路径",
+      "confidence_level": "CONFIRMED",
+      "confidence_raw": "【确定】",
+      "affected_clauses": [
+        "2-3-2"
+      ],
+      "affected_clauses_raw": "2-3-2",
+      "source_anchor": "部-2026061402003003",
+      "status": "active",
+      "supersedes": []
+    },
+    {
+      "policy_id": "POLICY-32",
+      "policy_no": 32,
+      "title": "缺失关键凭证=风险待核＋列补证数据（v2 变更 C5/P10）",
+      "content": "关键凭证（如营业厅经理外呼录音）缺失不能判不成立亦不能判成立；禁止无据断言",
+      "confidence_level": "CONFIRMED",
+      "confidence_raw": "【确定】",
+      "affected_clauses": [
+        "5-1-1",
+        "5-1-2"
+      ],
+      "affected_clauses_raw": "5-1-1、5-1-2",
+      "source_anchor": "部-2026061402003003",
+      "status": "active",
+      "supersedes": []
+    },
+    {
+      "policy_id": "POLICY-33",
+      "policy_no": 33,
+      "title": "风险准入与观察池（v2 变更 C6/P13/D2/D8/D19）",
+      "content": "风险待核须有正向触发事实或举证责任未尽；观察池=未进召回集的非条款级弱线索；硬约束：凡进通道0/A/B/C 召回集的条款不得入观察池；护栏=静态清单《已被外部实判条款清单》（离线，判责时不读）；tie-break：凭证企业持有/可调取→举证责任未尽(风险)优先；2-3-2 三分支：未验证/企业未提供查询结果→风险待核；企业侧平台已查确认无记录或不一致→成立；查得且一致→不成立（确认依据=企业提交平台查询截图/结果）",
+      "confidence_level": "CONFIRMED",
+      "confidence_raw": "【确定】",
+      "affected_clauses": [
+        "ALL"
+      ],
+      "affected_clauses_raw": "全部",
+      "source_anchor": "口径25 互指；部-2026061402003003",
+      "status": "active",
+      "supersedes": [
+        "CHANNEL_0:0-5"
+      ]
+    },
+    {
+      "policy_id": "POLICY-34",
+      "policy_no": 34,
+      "title": "签名依赖条款只进风险表（v2 变更 C7/P4）",
+      "content": "手写/脱敏/遮挡/裁切/无签名区/识别失败的签名，身份不可核验，一律风险待核＋提示人工审核；不得据此认定本人/代签/伪造",
+      "confidence_level": "CONFIRMED",
+      "confidence_raw": "【确定】",
+      "affected_clauses": [
+        "4-4-3",
+        "4-4-5",
+        "4-4-6"
+      ],
+      "affected_clauses_raw": "4-4-3、4-4-5、4-4-6",
+      "source_anchor": "讨论记录§4",
+      "status": "active",
+      "supersedes": []
+    },
+    {
+      "policy_id": "POLICY-35",
+      "policy_no": 35,
+      "title": "争议对象识别六分支（v2 变更 C8/P16）",
+      "content": "费用/告知/流程/举证/服务/身份；每分支标注根节点与依赖；费用分支中费用性质为根节点，实际错收依赖它，客服解释/告知义务独立但引用费用性质作上下文",
+      "confidence_level": "CONFIRMED",
+      "confidence_raw": "【确定】",
+      "affected_clauses": [
+        "ALL"
+      ],
+      "affected_clauses_raw": "全部",
+      "source_anchor": "讨论记录§7.3",
+      "status": "active",
+      "supersedes": []
+    },
+    {
+      "policy_id": "POLICY-36",
+      "policy_no": 36,
+      "title": "金额差额未闭合=风险待核＋列补证（v2 变更 C9/P8）",
+      "content": "代收额 vs 保理/协议应还额差额案内无解释时进风险待核并列补证；不得据差额直判 3-3-4/3-5-1 成立。部分被口径 40 取代：近 5 个月账单完全未提供＝举证不能＝有责；「已提供但差额未闭合」仍按本条判风险",
+      "confidence_level": "CONFIRMED",
+      "confidence_raw": "【确定】",
+      "affected_clauses": [
+        "3-3-4",
+        "3-5-1"
+      ],
+      "affected_clauses_raw": "3-3-4、3-5-1",
+      "source_anchor": "部-2026061402003003（43 vs 42.07）",
+      "status": "active",
+      "supersedes": []
+    },
+    {
+      "policy_id": "POLICY-37",
+      "policy_no": 37,
+      "title": "收费争议两维判定（对口径15 补充/取代）（v2 变更 C10/P2/D9）",
+      "content": "先识别争议粒度（全部/特定业务/特定月份/特定金额）×企业答复类型（完全否认/局部确认/已提供依据）；仅第46项第一情形启动完整5个月账单；特定业务/期间已有依据不查无关月份。非豁免，系举证范围界定；规则12/13 豁免边界不变；只影响成立态、不影响 A-1 召回",
+      "confidence_level": "CONFIRMED",
+      "confidence_raw": "【确定】",
+      "affected_clauses": [
+        "3-3-4",
+        "3-5-1"
+      ],
+      "affected_clauses_raw": "3-3-4、3-5-1",
+      "source_anchor": "讨论记录§2；第46项",
+      "status": "active",
+      "supersedes": [
+        "POLICY-15"
+      ]
+    },
+    {
+      "policy_id": "POLICY-38",
+      "policy_no": 38,
+      "title": "「有记录」不等于「内容达标」",
+      "content": "提醒/告知类条款必须逐要素核对内容（口径28 的反向缺口——28 只约束「没看到→不得判有责」，本条约束「看到了→不得直接判达标」）：2-3-1 告知短信须逐项确认①企业名称②业务名称③资费标准④办理时间及渠道⑤生效及失效时间⑥退订方式；3-4-2 提醒须同时含①本计费周期已使用量②套餐限量；3-4-3 须含①超套收费标准②收费查询方式。只要有一个要素在证据中「未记载」（既未肯定也未否定），该条款不得据此排除，须判风险待核或定向复核；不得以「已发过提醒／已告知」作为整体满足的依据",
+      "confidence_level": "CONFIRMED",
+      "confidence_raw": "【确定】",
+      "affected_clauses": [
+        "2-3-1",
+        "2-3-2",
+        "2-3-3",
+        "3-4-2",
+        "3-4-3"
+      ],
+      "affected_clauses_raw": "2-3-1、2-3-2、2-3-3、3-4-2、3-4-3",
+      "source_anchor": "部-2026031402010567：报告以「短信＋未接通回访短信，提醒链条完整」排除 3-4-2，工信部终判 3-4-2 有责；部-2026030402001248：工信部终判 2-3-1，我方报告未出现该条款",
+      "status": "active",
+      "supersedes": []
+    },
+    {
+      "policy_id": "POLICY-39",
+      "policy_no": 39,
+      "title": "形式类条款不得与实质条款并列定责（4-2-1 降级）",
+      "content": "同案已存在「实质缺失型」条款（未告知、未提醒、未征得同意、人员工作差错、系统问题等）成立时，4-2-1 及同类「未以突出形式明示」的形式瑕疵条款不得单独进入有责列表，应记入检查过程为「不成立」（既不进有责列表，也不得进观察池、不作补充说明）；仅当实质层面全部不成立、且该形式瑕疵本身足以影响用户知情时，才以 4-2-1 定责。另：判定「是否加粗／标红／着重号」只认识别模型对渲染画面的观察（附件识别记录的「排版强调」节及其 突出明示结论 三选一，证据层字段 typography）；不得解析 PDF 文本层属性，也不得因文本层读不到就认定「未突出明示」——PDF 生成方式不受控（系统打印、整页图片化、Pattern 填充、伪粗体等），文本层属性既可能漏报也可能误报，与用户实际看到的版式不是一回事。正文里写「重要提示：」这类文字标签不构成排版强调",
+      "confidence_level": "CONFIRMED",
+      "confidence_raw": "【确定】",
+      "affected_clauses": [
+        "4-2-1"
+      ],
+      "affected_clauses_raw": "4-2-1",
+      "source_anchor": "山东案例库 7 案工信部终判（3-4-2×2、2-2-2、3-5-1、2-3-3、4-3-3、2-3-1、4-3-1）中 4-2-1 出现 0 次；我方报告两案均误判 4-2-1 有责；2026-10-29 起代码侧的 PDF 文本层排版提取全部下线（实测大面积漏报/误报）",
+      "status": "active",
+      "supersedes": []
+    },
+    {
+      "policy_id": "POLICY-40",
+      "policy_no": 40,
+      "title": "举证不能与事实不清分开定性（向工信部举证责任口径靠拢）",
+      "content": "同样叫「缺失」，性质不同——举证不能（附件清单里根本没有这份凭证，企业该有却没有）→ 有责；事实不清（凭证在，但读不了／看不清／解析失败）→ 风险待核；要素未记载（凭证在、能读，但没写该要素）→ 告知／提醒类按口径 38 判，其余视条款。适用范围（六条）：2-3-1 未发送告知短信；3-4-2 未按周期提醒（逐月核）；3-4-3 达量未通知或未告知收费标准；3-3-4／3-5-1 近 5 个月账单完全未提供；4-2-2 协议必要信息未告知或不清晰。边界：3-3-4／3-5-1 只在「完全没有账单」时有责，账单已提供但差额未闭合仍按口径 36 判风险；2-3-1 短信存在但要素未记载仍按口径 38 判风险。判据落地（按此顺序判，禁止只看附件名称）：证据层每个附件都带 status（已识别／识别失败／不存在）、contentType（协议／办理凭证／告知短信截图／账单／录音／现场照片／表格／其他）与 content（识别全文），据此四步判「有没有该凭证」：① status=不存在（报告声明了但归档缺失）→ 举证不能 → 有责；② contentType 命中该凭证类型、但 status=识别失败 → 事实不清 → 风险待核；③ 类型与名称都不命中，但任一附件的 content 里出现该凭证的内容（金额、账单期、短信要素、协议条款等）→ 既不算缺失、也不算已提供：属事实不清 → 风险待核，并写明「疑似出现在附件N，但该附件类型不符，需人工确认」；④ 类型与内容都检索不到 → 举证不能 → 有责。禁止仅凭附件名或类型不匹配就判「清单里没有」；判举证不能时，必须在依据里写明检索过哪些附件的 contentType 与 content。本条部分取代口径 28、36 的缺省取向",
+      "confidence_level": "CONFIRMED",
+      "confidence_raw": "【确定】",
+      "affected_clauses": [
+        "2-3-1",
+        "3-4-2",
+        "3-4-3",
+        "3-3-4",
+        "3-5-1",
+        "4-2-2"
+      ],
+      "affected_clauses_raw": "2-3-1、3-4-2、3-4-3、3-3-4、3-5-1、4-2-2",
+      "source_anchor": "业务口径确认（2026-10-29）；工信部三年判责频次 2-3-1 53 次、3-4-2 15 次（见条款主表 §二）",
+      "status": "active",
+      "supersedes": [
+        "POLICY-28",
+        "POLICY-36"
+      ]
+    },
+    {
+      "policy_id": "POLICY-41",
+      "policy_no": 41,
+      "title": "4-2-1 按识别模型的三档结论定性，不再一律推入风险列表",
+      "content": "① 突出明示结论：已突出明示 → 4-2-1 不成立，记入检查过程（写明「限制性条款已加粗／标红，见附件N 第X页」），不进观察池；② 未突出明示（画面清晰、协议全文可穷举，限制性条款与正文同样式）→ 4-2-1 成立，但仍受口径 39 约束：同案已有实质条款成立时记「不成立」并注明受口径 39 降级（不进观察池），仅在实质条款全部不成立、且该形式瑕疵本身足以影响用户知情时才可进有责列表；③ 无法判断（图片模糊、翻拍、页面缺失、条款页未拍到）→ 风险列表，依据写「现有附件无法确认是否突出明示，需人工核对协议原件」，不得判有责、也不得判不成立。协议／受理单类附件若未产出「排版强调」节，按 ③ 处理。禁止把「识别结果没提加粗」直接推定成 未突出明示——没写多属漏看，不是反向证据。另：本条只解决「是否突出明示」，4-2-1 的「是否主动提醒用户注意」仍须单独取证，二者不得互相替代",
+      "confidence_level": "CONFIRMED",
+      "confidence_raw": "【确定】",
+      "affected_clauses": [
+        "4-2-1",
+        "4-2-2"
+      ],
+      "affected_clauses_raw": "4-2-1、4-2-2",
+      "source_anchor": "业务口径确认（2026-10-29）：4-2-1 不得一律按风险待核，须依识别结论分档",
+      "status": "active",
+      "supersedes": []
+    }
+  ],
+  "hotwords": [
+    "爱家豆",
+    "5G智享套餐",
+    "达量降速",
+    "套外封顶",
+    "低消靓号",
+    "携号转网",
+    "综合管理平台",
+    "快速投诉管理平台",
+    "信用购",
+    "金融业务专席"
+  ]
+}

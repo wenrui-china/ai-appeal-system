@@ -1,0 +1,2939 @@
+[
+  {
+    "seq": 1,
+    "clause_no_n": 1,
+    "clause_sub_key": "A",
+    "clause_code": "1-1-1",
+    "l1_category": "1宣传",
+    "l2_category": "1-1营销宣传",
+    "clause_text": "营销宣传未清晰、易懂、醒目地在同一页面明示业务的资费标准、服务内容、适用范围、使用规则、优惠政策、在网期限、退订方式、违约责任等重点事项",
+    "is_burden_reversed": false,
+    "is_compound_clause": true,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 2,
+    "clause_no_n": 2,
+    "clause_sub_key": "A",
+    "clause_code": "1-1-2",
+    "l1_category": "1宣传",
+    "l2_category": "1-1营销宣传",
+    "clause_text": "将营销宣传未予明示的重点事项作为限制性条件",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 3,
+    "clause_no_n": 3,
+    "clause_sub_key": "A",
+    "clause_code": "1-1-3",
+    "l1_category": "1宣传",
+    "l2_category": "1-1营销宣传",
+    "clause_text": "使用名不副实的“0元”“免费”“不限量”“永久”等易引发用户误解的表述进行宣传",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 4,
+    "clause_no_n": 6,
+    "clause_sub_key": "A",
+    "clause_code": "1-1-4",
+    "l1_category": "1宣传",
+    "l2_category": "1-1营销宣传",
+    "clause_text": "通过折叠、隐蔽、模糊等形式隐瞒或淡化限制性条件",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 5,
+    "clause_no_n": 13,
+    "clause_sub_key": "A",
+    "clause_code": "1-1-5",
+    "l1_category": "1宣传",
+    "l2_category": "1-1营销宣传",
+    "clause_text": "电话和短信介绍营销内容不全面准确，未明确限制性条件，隐瞒、模糊或淡化资费标准、适用场景、有效期限等关键信息",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "43(直接对应)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "seq": 6,
+    "clause_no_n": 14,
+    "clause_sub_key": "A",
+    "clause_code": "1-1-6",
+    "l1_category": "1宣传",
+    "l2_category": "1-1营销宣传",
+    "clause_text": "向用户推介未经公示的资费方案",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 7,
+    "clause_no_n": 18,
+    "clause_sub_key": "A",
+    "clause_code": "1-1-7",
+    "l1_category": "1宣传",
+    "l2_category": "1-1营销宣传",
+    "clause_text": "网络直播、营销短视频等内容不健康，渠道营销宣传信息和业务办理信息不准确、不一致，渠道擅自更改宣传口径、业务规则和营销方案",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 8,
+    "clause_no_n": 36,
+    "clause_sub_key": "A",
+    "clause_code": "1-1-8",
+    "l1_category": "1宣传",
+    "l2_category": "1-1营销宣传",
+    "clause_text": "在合同外通过书面形式或大众媒体方式公开做出的服务承诺(自动成为电信服务协议的组成部分)，作出对用户不公平、不合理的规定，或者减轻、免除其损害用户合法权益应当承担的民事责任",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 9,
+    "clause_no_n": 40,
+    "clause_sub_key": "A",
+    "clause_code": "1-1-9",
+    "l1_category": "1宣传",
+    "l2_category": "1-1营销宣传",
+    "clause_text": "未客观真实宣传5G业务及资费，公示全量在售套餐情况；片面夸大5G优势或优惠项目，隐瞒或淡化限制性条件",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 10,
+    "clause_no_n": 146,
+    "clause_sub_key": "A",
+    "clause_code": "1-1-10",
+    "l1_category": "1宣传",
+    "l2_category": "1-1营销宣传",
+    "clause_text": "营销宣传未清晰、易懂地明示流量清零与扣费顺序具体规则，表述引发用户误解",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 11,
+    "clause_no_n": 16,
+    "clause_sub_key": "A",
+    "clause_code": "1-2-1",
+    "l1_category": "1宣传",
+    "l2_category": "1-2资费公示",
+    "clause_text": "已停售资费方案的公示内容存档不足1年备查",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "2(举证要求)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "seq": 12,
+    "clause_no_n": 17,
+    "clause_sub_key": "A",
+    "clause_code": "1-2-2",
+    "l1_category": "1宣传",
+    "l2_category": "1-2资费公示",
+    "clause_text": "宣传内容与其资费公示方案未保持一致",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 13,
+    "clause_no_n": 157,
+    "clause_sub_key": "A",
+    "clause_code": "1-2-3",
+    "l1_category": "1宣传",
+    "l2_category": "1-2资费公示",
+    "clause_text": "2025年5月1日起，面向公众用户推出的通信类在售资费方案，包括但不限于集团和省级企业推出的各类通信套餐(含移动、宽带、固移融合等独立或组合套餐)、加装包(含流量包、语音包、短彩信包等)和营销活动(不与套餐和加装包组合的业务赠送、充值活动、设备优惠等)，未在企业网厅和APP资费公示专区集中公示",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": true,
+      "mode": "EFFECTIVE_FROM",
+      "effective_from": "2025-05-01",
+      "raw": "2025-05-01"
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 14,
+    "clause_no_n": 158,
+    "clause_sub_key": "A",
+    "clause_code": "1-2-4",
+    "l1_category": "1宣传",
+    "l2_category": "1-2资费公示",
+    "clause_text": "2025年5月1日起，公示的资费方案未按照用户可购买办理的销售品形态进行公示",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": true,
+      "mode": "EFFECTIVE_FROM",
+      "effective_from": "2025-05-01",
+      "raw": "2025-05-01"
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 15,
+    "clause_no_n": 159,
+    "clause_sub_key": "A",
+    "clause_code": "1-2-5",
+    "l1_category": "1宣传",
+    "l2_category": "1-2资费公示",
+    "clause_text": "2025年5月1日起，为用户提供的资费标准、服务内容、销售渠道、在网要求、退订方式、违约责任等与公示不一致",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": true,
+      "mode": "EFFECTIVE_FROM",
+      "effective_from": "2025-05-01",
+      "raw": "2025-05-01"
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "41(举证要求)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "seq": 16,
+    "clause_no_n": 160,
+    "clause_sub_key": "A",
+    "clause_code": "1-2-6",
+    "l1_category": "1宣传",
+    "l2_category": "1-2资费公示",
+    "clause_text": "2025年5月1日起，资费方案公示要素(包括但不限于方案编号、资费名称、资费标准、服务内容、适用范围、有效期限、销售渠道、上下线时间、在网要求、退订方式、违约责任等)不完整",
+    "is_burden_reversed": false,
+    "is_compound_clause": true,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": true,
+      "mode": "EFFECTIVE_FROM",
+      "effective_from": "2025-05-01",
+      "raw": "2025-05-01"
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 17,
+    "clause_no_n": 161,
+    "clause_sub_key": "A",
+    "clause_code": "1-2-7",
+    "l1_category": "1宣传",
+    "l2_category": "1-2资费公示",
+    "clause_text": "2025年5月1日起，资费方案公示要素(包括但不限于方案编号、资费名称、资费标准、服务内容、适用范围、有效期限、销售渠道、上下线时间、在网要求、退订方式、违约责任等)未在同一页面清晰、易懂、醒目地予以明示，或者隐瞒、淡化限制性条件",
+    "is_burden_reversed": false,
+    "is_compound_clause": true,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": true,
+      "mode": "EFFECTIVE_FROM",
+      "effective_from": "2025-05-01",
+      "raw": "2025-05-01"
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 18,
+    "clause_no_n": 4,
+    "clause_sub_key": "A",
+    "clause_code": "2-1-1",
+    "l1_category": "2销售",
+    "l2_category": "2-1办理",
+    "clause_text": "免费赠送业务附加在网期限等限制性条件",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "1(直接对应)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "seq": 19,
+    "clause_no_n": 140,
+    "clause_sub_key": "A",
+    "clause_code": "2-1-2",
+    "l1_category": "2销售",
+    "l2_category": "2-1办理",
+    "clause_text": "免费赠送业务附加最低消费限制性条件",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 20,
+    "clause_no_n": 5,
+    "clause_sub_key": "A",
+    "clause_code": "2-1-3",
+    "l1_category": "2销售",
+    "l2_category": "2-1办理",
+    "clause_text": "开展优惠活动时未同时提供或限制用户办理无在网期限等限制的产品方案",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 21,
+    "clause_no_n": 7,
+    "clause_sub_key": "A",
+    "clause_code": "2-1-4",
+    "l1_category": "2销售",
+    "l2_category": "2-1办理",
+    "clause_text": "在同一本地网营业区(或业务区)内，未保证具有同等交易条件的同类用户对资费方案具有同等的选择权利",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 22,
+    "clause_no_n": 12,
+    "clause_sub_key": "A",
+    "clause_code": "2-1-5",
+    "l1_category": "2销售",
+    "l2_category": "2-1办理",
+    "clause_text": "对于无协议约定的用户在同等条件下选择在售业务或套餐进行限制，未为套餐降档与升档提供同样的办理方式",
+    "is_burden_reversed": false,
+    "is_compound_clause": true,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "17(直接对应)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "60(直接对应)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "seq": 23,
+    "clause_no_n": 98,
+    "clause_sub_key": "A",
+    "clause_code": "2-1-6",
+    "l1_category": "2销售",
+    "l2_category": "2-1办理",
+    "clause_text": "用户无法办理相关业务，电信业务经营者未能举证",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "2(举证要求)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "29(例外/无责边界)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "33(举证要求)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "seq": 24,
+    "clause_no_n": 43,
+    "clause_sub_key": "A",
+    "clause_code": "2-1-7",
+    "l1_category": "2销售",
+    "l2_category": "2-1办理",
+    "clause_text": "未实现在售的高中低档4G与5G套餐在线上线下渠道均承载销售，4G套餐查询、办理入口隐蔽设置",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 25,
+    "clause_no_n": 44,
+    "clause_sub_key": "A",
+    "clause_code": "2-1-8",
+    "l1_category": "2销售",
+    "l2_category": "2-1办理",
+    "clause_text": "对涉及用户基本通信需求的固定语音、移动语音、短信息、宽带等业务进行打包销售时，未另外提供包内单项业务单独的资费方案",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 26,
+    "clause_no_n": 45,
+    "clause_sub_key": "A",
+    "clause_code": "2-1-9",
+    "l1_category": "2销售",
+    "l2_category": "2-1办理",
+    "clause_text": "限定用户购买其指定的电信终端设备或者拒绝用户使用自备的已经取得入网许可的电信终端设备",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "44(例外/无责边界)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "seq": 27,
+    "clause_no_n": 68,
+    "clause_sub_key": "A",
+    "clause_code": "2-1-10",
+    "l1_category": "2销售",
+    "l2_category": "2-1办理",
+    "clause_text": "企业自有实体营业厅和网上营业厅未提供停机或销号的办理渠道",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "35(直接对应)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "seq": 28,
+    "clause_no_n": 89,
+    "clause_sub_key": "A",
+    "clause_code": "2-1-11",
+    "l1_category": "2销售",
+    "l2_category": "2-1办理",
+    "clause_text": "拒绝与符合条件的电信用户订立服务协议或拒绝按照承诺让符合条件的电信用户参与活动",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 29,
+    "clause_no_n": 167,
+    "clause_sub_key": "A",
+    "clause_code": "2-1-12",
+    "l1_category": "2销售",
+    "l2_category": "2-1办理",
+    "clause_text": "2025年7月1日起，为用户办理业务的手机验证码短信中的业务名称，和办理页面展示的、资费公示的以及办理成功告知短信中的业务名称不一致",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": true,
+      "mode": "EFFECTIVE_FROM",
+      "effective_from": "2025-07-01",
+      "raw": "2025-07-01"
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 30,
+    "clause_no_n": 168,
+    "clause_sub_key": "A",
+    "clause_code": "2-1-13",
+    "l1_category": "2销售",
+    "l2_category": "2-1办理",
+    "clause_text": "2025年7月1日起，为用户办理业务的手机验证码短信中的“办理说明”中缺少企业名称(中国电信/中国移动/中国联通/中国广电)、业务名称及其方案编号、资费标准、生效时间(可以使用:*年*月*日、“立即生效”或“次月生效”等形式)、合约期限、合约期内退订/销户/携转等是否需承担违约责任",
+    "is_burden_reversed": false,
+    "is_compound_clause": true,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": true,
+      "mode": "EFFECTIVE_FROM",
+      "effective_from": "2025-07-01",
+      "raw": "2025-07-01"
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "3(直接对应)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "14(直接对应)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "52(适用解释)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "seq": 31,
+    "clause_no_n": 169,
+    "clause_sub_key": "A",
+    "clause_code": "2-1-14",
+    "l1_category": "2销售",
+    "l2_category": "2-1办理",
+    "clause_text": "2025年7月1日起，电话和短信营销的平台短信中的“必要信息”缺少企业名称(中国电信/中国移动/中国联通/中国广电)、业务名称及其方案编号、资费标准、生效时间、合约期限、合约期内退订/销户/携转等是否需承担违约责任",
+    "is_burden_reversed": false,
+    "is_compound_clause": true,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": true,
+      "mode": "EFFECTIVE_FROM",
+      "effective_from": "2025-07-01",
+      "raw": "2025-07-01"
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "14(直接对应)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "seq": 32,
+    "clause_no_n": 19,
+    "clause_sub_key": "A",
+    "clause_code": "2-2-1",
+    "l1_category": "2销售",
+    "l2_category": "2-2确认",
+    "clause_text": "电话营销涉及业务办理的，未通过业务平台向用户发送请求确认的短信，说明业务的必要信息，用户短信回复确认后办理",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "6(直接对应)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "42(直接对应)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "45(时间适用)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "46(适用解释)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "seq": 33,
+    "clause_no_n": 47,
+    "clause_sub_key": "A",
+    "clause_code": "2-2-2",
+    "l1_category": "2销售",
+    "l2_category": "2-2确认",
+    "clause_text": "办理所有各类业务(含免费赠送业务及营销活动)时，未通过短信回复、含办理说明的手机验证码、签字确认三种方式之一,征得用户明确同意",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "5(适用解释)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "7(适用解释)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "8(举证要求)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "9(直接对应)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "10(举证要求)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "11(直接对应)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "45(时间适用)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "46(适用解释)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "47(例外/无责边界)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "48(直接对应)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "49(直接对应)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "50(适用解释)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "51(例外/无责边界)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "52(适用解释)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "seq": 34,
+    "clause_no_n": 178,
+    "clause_sub_key": "A",
+    "clause_code": "2-2-3",
+    "l1_category": "2销售",
+    "l2_category": "2-2确认",
+    "clause_text": "业务开通(含手机代扣费)未通过短信回复、含办理说明的手机验证码、签字确认三种方式之一征得用户明确同意",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 35,
+    "clause_no_n": 50,
+    "clause_sub_key": "A",
+    "clause_code": "2-2-4",
+    "l1_category": "2销售",
+    "l2_category": "2-2确认",
+    "clause_text": "网络直播、营销短视频等涉及业务办理的，未通过三种方式之一由用户二次确认",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 36,
+    "clause_no_n": 49,
+    "clause_sub_key": "A",
+    "clause_code": "2-3-1",
+    "l1_category": "2销售",
+    "l2_category": "2-3告知",
+    "clause_text": "办理成功后，未向用户发送告知短信；或办理成功后，向用户发送的告知短信内容未包括企业和业务名称、资费标准、办理时间及渠道、生效及失效时间、退订方式等必要信息",
+    "is_burden_reversed": false,
+    "is_compound_clause": true,
+    "policy_40_applicable": true,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "8(举证要求)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "12(例外/无责边界)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "13(举证要求)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "15(直接对应)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "16(直接对应)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "22(适用解释)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "51(例外/无责边界)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "53(举证要求)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "55(适用解释)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "56(例外/无责边界)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "57(例外/无责边界)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "60(例外/无责边界)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "seq": 37,
+    "clause_no_n": 166,
+    "clause_sub_key": "A",
+    "clause_code": "2-3-2",
+    "l1_category": "2销售",
+    "l2_category": "2-3告知",
+    "clause_text": "2025年5月1日起，企业提供的办理成功后告知短信未在综合管理平台中查询到",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": true,
+      "mode": "EFFECTIVE_FROM",
+      "effective_from": "2025-05-01",
+      "raw": "2025-05-01"
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "58(直接对应)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "seq": 38,
+    "clause_no_n": 162,
+    "clause_sub_key": "A",
+    "clause_code": "2-3-3",
+    "l1_category": "2销售",
+    "l2_category": "2-3告知",
+    "clause_text": "2025年7月1日起，办理凭证(含业务受理单、告知短信等)中资费方案相关要素与公示信息不一致",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": true,
+      "mode": "EFFECTIVE_FROM",
+      "effective_from": "2025-07-01",
+      "raw": "2025-07-01"
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "41(举证要求)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "seq": 39,
+    "clause_no_n": 163,
+    "clause_sub_key": "A",
+    "clause_code": "2-3-4",
+    "l1_category": "2销售",
+    "l2_category": "2-3告知",
+    "clause_text": "2025年7月1日起，办理凭证(含业务受理单、告知短信等)中资费名称后未标注方案编号",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": true,
+      "mode": "EFFECTIVE_FROM",
+      "effective_from": "2025-07-01",
+      "raw": "2025-07-01"
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "41(举证要求)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "seq": 40,
+    "clause_no_n": 42,
+    "clause_sub_key": "A",
+    "clause_code": "2-4-1",
+    "l1_category": "2销售",
+    "l2_category": "2-4变更",
+    "clause_text": "无协议约定限制5G套餐用户更改其他在售套餐",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "17(直接对应)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "60(直接对应)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "seq": 41,
+    "clause_no_n": 128,
+    "clause_sub_key": "A",
+    "clause_code": "2-4-2",
+    "l1_category": "2销售",
+    "l2_category": "2-4变更",
+    "clause_text": "变更套餐时，未通过短信回复、含办理说明的手机验证码、签字确认三种方式之一，征得用户明确同意",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "59(适用解释)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "seq": 42,
+    "clause_no_n": 129,
+    "clause_sub_key": "A",
+    "clause_code": "2-4-3",
+    "l1_category": "2销售",
+    "l2_category": "2-4变更",
+    "clause_text": "电话营销涉及套餐变更的，未通过业务平台向用户发送请求确认的短信，说明业务的必要信息，用户短信回复确认后办理",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 43,
+    "clause_no_n": 131,
+    "clause_sub_key": "A",
+    "clause_code": "2-4-4",
+    "l1_category": "2销售",
+    "l2_category": "2-4变更",
+    "clause_text": "用户提出终止被擅自变更的套餐时，无故拖延、阻扰和拒绝",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 44,
+    "clause_no_n": 87,
+    "clause_sub_key": "A",
+    "clause_code": "2-5-1",
+    "l1_category": "2销售",
+    "l2_category": "2-5续订",
+    "clause_text": "与用户约定采取自动续订、自动续费方式提供服务的，在合约到期后，未按约定续约",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 45,
+    "clause_no_n": 88,
+    "clause_sub_key": "A",
+    "clause_code": "2-5-2",
+    "l1_category": "2销售",
+    "l2_category": "2-5续订",
+    "clause_text": "未与用户约定采取自动续订、自动续费方式提供服务的，在合约到期后，擅自为用户续约",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 46,
+    "clause_no_n": 132,
+    "clause_sub_key": "A",
+    "clause_code": "2-5-3",
+    "l1_category": "2销售",
+    "l2_category": "2-5续订",
+    "clause_text": "免费体验或优惠活动到期的，在无协议约定的情况下未再次征得用户同意即自动续订、自动续费",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 47,
+    "clause_no_n": 61,
+    "clause_sub_key": "A",
+    "clause_code": "2-5-4",
+    "l1_category": "2销售",
+    "l2_category": "2-5续订",
+    "clause_text": "与用户约定采取自动续订、自动续费方式提供服务的，未至少在自动续订、自动续费日期前5日，以短信等方式提醒用户,早于自动续费日期前24小时扣费",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "18(适用解释)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "19(适用解释)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "seq": 48,
+    "clause_no_n": 170,
+    "clause_sub_key": "A",
+    "clause_code": "2-5-5",
+    "l1_category": "2销售",
+    "l2_category": "2-5续订",
+    "clause_text": "2025年7月1日起，与用户约定采取自动续订、自动续费方式提供服务的，未至少提前5天以短信和电话等方式提醒用户",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": true,
+      "mode": "EFFECTIVE_FROM",
+      "effective_from": "2025-07-01",
+      "raw": "2025-07-01"
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "18(适用解释)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "19(适用解释)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "20(直接对应)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "61(适用解释)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "seq": 49,
+    "clause_no_n": 171,
+    "clause_sub_key": "A",
+    "clause_code": "2-5-6",
+    "l1_category": "2销售",
+    "l2_category": "2-5续订",
+    "clause_text": "2025年7月1日起，与用户约定采取自动续订、自动续费方式提供服务的，向用户发送的提醒短信中未包含产品的企业名称(中国电信/中国移动/中国联通/中国广电)、业务名称及其方案编号、资费标准、服务内容、续约期限、合约期内退订/销户/携转是否需承担违约责任、用户如果不续约应如何处理",
+    "is_burden_reversed": false,
+    "is_compound_clause": true,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": true,
+      "mode": "EFFECTIVE_FROM",
+      "effective_from": "2025-07-01",
+      "raw": "2025-07-01"
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "61(适用解释)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "seq": 50,
+    "clause_no_n": 172,
+    "clause_sub_key": "A",
+    "clause_code": "2-5-7",
+    "l1_category": "2销售",
+    "l2_category": "2-5续订",
+    "clause_text": "2025年7月1日起，与用户约定采取自动续订、自动续费方式提供服务的，企业不再续约时，未提前30日与用户协商，说明理由，并经用户同意或依用户请求向其推荐在售的资费方案供用户选择",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": true,
+      "mode": "EFFECTIVE_FROM",
+      "effective_from": "2025-07-01",
+      "raw": "2025-07-01"
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 51,
+    "clause_no_n": 155,
+    "clause_sub_key": "A",
+    "clause_code": "3-1-1",
+    "l1_category": "3使用",
+    "l2_category": "3-1充值",
+    "clause_text": "通过充值卡、现金、网络等自有充值渠道充值未按承诺时间到账",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 52,
+    "clause_no_n": 8,
+    "clause_sub_key": "A",
+    "clause_code": "3-2-1",
+    "l1_category": "3使用",
+    "l2_category": "3-2履约",
+    "clause_text": "宣传或承诺的赠送体验、优惠打折、减免返费等事项未切实履行",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 53,
+    "clause_no_n": 9,
+    "clause_sub_key": "A",
+    "clause_code": "3-2-2",
+    "l1_category": "3使用",
+    "l2_category": "3-2履约",
+    "clause_text": "对宣传承诺的事项，擅自增设办理、使用的条件",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 54,
+    "clause_no_n": 10,
+    "clause_sub_key": "A",
+    "clause_code": "3-2-3",
+    "l1_category": "3使用",
+    "l2_category": "3-2履约",
+    "clause_text": "擅自改变或无理由提前终止处于有效期内的承诺事项",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 55,
+    "clause_no_n": 11,
+    "clause_sub_key": "A",
+    "clause_code": "3-2-4",
+    "l1_category": "3使用",
+    "l2_category": "3-2履约",
+    "clause_text": "降低承诺事项的服务质量",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 56,
+    "clause_no_n": 51,
+    "clause_sub_key": "A",
+    "clause_code": "3-2-5",
+    "l1_category": "3使用",
+    "l2_category": "3-2履约",
+    "clause_text": "用户申请安装、移装电信终端设备的，电信业务经营者未在其公布的时限/承诺的时限/约定的时限内保证装机开通",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 57,
+    "clause_no_n": 52,
+    "clause_sub_key": "A",
+    "clause_code": "3-2-6",
+    "l1_category": "3使用",
+    "l2_category": "3-2履约",
+    "clause_text": "由于电信业务经营者的原因逾期未能装机开通的，未每日按照收取的安装费、移装费或者其他费用数额百分之一的比例，向电信用户支付违约金",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 58,
+    "clause_no_n": 74,
+    "clause_sub_key": "A",
+    "clause_code": "3-2-7",
+    "l1_category": "3使用",
+    "l2_category": "3-2履约",
+    "clause_text": "无正当理由中止或者拒绝提供电信服务的",
+    "is_burden_reversed": false,
+    "is_compound_clause": true,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "64(适用解释)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "87(例外/无责边界)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "seq": 59,
+    "clause_no_n": 83,
+    "clause_sub_key": "A",
+    "clause_code": "3-2-8",
+    "l1_category": "3使用",
+    "l2_category": "3-2履约",
+    "clause_text": "号码被无理由注销",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 60,
+    "clause_no_n": 143,
+    "clause_sub_key": "A",
+    "clause_code": "3-2-9",
+    "l1_category": "3使用",
+    "l2_category": "3-2履约",
+    "clause_text": "用户按电信服务协议约定交纳违约后，仍然无法解除合约",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 61,
+    "clause_no_n": 144,
+    "clause_sub_key": "A",
+    "clause_code": "3-2-10",
+    "l1_category": "3使用",
+    "l2_category": "3-2履约",
+    "clause_text": "未约定违约责任的，限制用户提前解约",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "63(适用解释)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "seq": 62,
+    "clause_no_n": 38,
+    "clause_sub_key": "A",
+    "clause_code": "3-3-1",
+    "l1_category": "3使用",
+    "l2_category": "3-3收费",
+    "clause_text": "在电信服务协议有效期间，未经与用户变更协议，擅自撤消任何服务功能或降低服务质量，擅自增加收费项目或提高资费标准，擅自改变与用户约定的电信业务收费办式(用户因违反相关法律法规的除外)",
+    "is_burden_reversed": false,
+    "is_compound_clause": true,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "64(适用解释)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "68(直接对应)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "seq": 63,
+    "clause_no_n": 122,
+    "clause_sub_key": "A",
+    "clause_code": "3-3-2",
+    "l1_category": "3使用",
+    "l2_category": "3-3收费",
+    "clause_text": "收取手机国内长途和漫游费",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 64,
+    "clause_no_n": 125,
+    "clause_sub_key": "A",
+    "clause_code": "3-3-3",
+    "l1_category": "3使用",
+    "l2_category": "3-3收费",
+    "clause_text": "用户在超出套餐外继续使用业务，电信业务经营者实际收取的费用与协议约定或承诺的超出套餐外收费标准不一致",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 65,
+    "clause_no_n": 145,
+    "clause_sub_key": "A",
+    "clause_code": "3-3-4",
+    "l1_category": "3使用",
+    "l2_category": "3-3收费",
+    "clause_text": "在电信服务协议有效期间，未按照电信服务协议约定或承诺的资费标准计费",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": true,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "23(举证要求)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "67(适用解释)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "68(直接对应)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "seq": 66,
+    "clause_no_n": 147,
+    "clause_sub_key": "A",
+    "clause_code": "3-3-5",
+    "l1_category": "3使用",
+    "l2_category": "3-3收费",
+    "clause_text": "在电信服务协议有效期间，未按照电信服务协议约定或承诺的流量清零规则与扣费顺序执行",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 67,
+    "clause_no_n": 55,
+    "clause_sub_key": "A",
+    "clause_code": "3-4-1",
+    "l1_category": "3使用",
+    "l2_category": "3-4提醒",
+    "clause_text": "电信业务经营者因工程施工、网络建设等原因，影响或者可能影响正常电信服务的，未按照规定的时限及时告知用户，并向省、自治区、直辖市电信管理机构报告",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 68,
+    "clause_no_n": 56,
+    "clause_sub_key": "A",
+    "clause_code": "3-4-2",
+    "l1_category": "3使用",
+    "l2_category": "3-4提醒",
+    "clause_text": "对电信用户套餐内语音通信、短信、多媒体信息和互联网上网服务，实际使用量接近套餐限量前，电信业务经营者未通过知信、语音、页面窗口等方式，提醒用户本计费周期内该业务已使用量、套餐限量等信息",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": true,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "21(适用解释)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "69(例外/无责边界)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "70(例外/无责边界)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "seq": 69,
+    "clause_no_n": 57,
+    "clause_sub_key": "A",
+    "clause_code": "3-4-3",
+    "l1_category": "3使用",
+    "l2_category": "3-4提醒",
+    "clause_text": "实际使用量达到套餐限量，电信业务经营者未及时通知用户，并告知用户超出套餐外继续使用该业务的收费标准和收费查询方式",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": true,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "21(适用解释)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "seq": 70,
+    "clause_no_n": 58,
+    "clause_sub_key": "A",
+    "clause_code": "3-4-4",
+    "l1_category": "3使用",
+    "l2_category": "3-4提醒",
+    "clause_text": "对选择套餐方式计费的电信用户，在套餐有效期满前一个合理提前时段内，电信业务经营者未提醒用户现行套餐到期日，并告知用户套餐到期后终止或延续服务的方式，以及相应的收费标准",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "71(适用解释)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "72(适用解释)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "seq": 71,
+    "clause_no_n": 59,
+    "clause_sub_key": "A",
+    "clause_code": "3-4-5",
+    "l1_category": "3使用",
+    "l2_category": "3-4提醒",
+    "clause_text": "因用户账号余额不足等原因，可能导致暂停服务的，电信业务经营者未在一个合理的提前时段内，提醒用户及时交纳通信费用，影响其正常使用电信服务",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 72,
+    "clause_no_n": 60,
+    "clause_sub_key": "A",
+    "clause_code": "3-4-6",
+    "l1_category": "3使用",
+    "l2_category": "3-4提醒",
+    "clause_text": "用户出现异常的巨额电信费用(超过该用户此前三个月平均电信费用5倍以上的费用)时，电信业务经营者未及时通知用户",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 73,
+    "clause_no_n": 62,
+    "clause_sub_key": "A",
+    "clause_code": "3-4-7",
+    "l1_category": "3使用",
+    "l2_category": "3-4提醒",
+    "clause_text": "用户使用按条点播类移动信息服务业务(包括短信、彩信、彩E、WAP等)时，基础电信企业未向用户发送收费提醒信息，告知用户业务名称和收费标准等信息；用户在同一天内反复使用的同一移动信息服务业务，基础电信企业未在用户当天首次使用该业务时，向用户发送收费提醒信息",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 74,
+    "clause_no_n": 63,
+    "clause_sub_key": "A",
+    "clause_code": "3-4-8",
+    "l1_category": "3使用",
+    "l2_category": "3-4提醒",
+    "clause_text": "用户要求定期提供移动信息服务业务收费提醒信息的，基础电信企业未在每月向用户发送收费提醒短信，明确告知用户上月已使用的移动信息服务业务费用总额，以及退订和清单查询方式等信息",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 75,
+    "clause_no_n": 64,
+    "clause_sub_key": "A",
+    "clause_code": "3-4-9",
+    "l1_category": "3使用",
+    "l2_category": "3-4提醒",
+    "clause_text": "对漫游至国际及港澳台地区的移动电话用户，电信业务经营者未主动、及时提醒用户当地漫游通话、短信、移动数据流量等业务的收费标准及其他有关注意事项",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "25(直接对应)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "seq": 76,
+    "clause_no_n": 80,
+    "clause_sub_key": "A",
+    "clause_code": "3-4-10",
+    "l1_category": "3使用",
+    "l2_category": "3-4提醒",
+    "clause_text": "因用户账号余额不足等原因，可能导致暂停服务的，电信业务经营者未提醒用户导致号码被注销",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 77,
+    "clause_no_n": 179,
+    "clause_sub_key": "A",
+    "clause_code": "3-4-11",
+    "l1_category": "3使用",
+    "l2_category": "3-4提醒",
+    "clause_text": "2025年7月1日起，用户使用流量超出套餐时，企业未短信和电话通知的",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": true,
+      "mode": "EFFECTIVE_FROM",
+      "effective_from": "2025-07-01",
+      "raw": "2025-07-01"
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "20(直接对应)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "21(适用解释)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "24(适用解释)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "seq": 78,
+    "clause_no_n": 180,
+    "clause_sub_key": "A",
+    "clause_code": "3-4-12",
+    "l1_category": "3使用",
+    "l2_category": "3-4提醒",
+    "clause_text": "2025年7月1日起，用户使用套外流量达到封项阈值(默认600元)时，企业未暂停用户上网功能并短信和电话通知的",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": true,
+      "mode": "EFFECTIVE_FROM",
+      "effective_from": "2025-07-01",
+      "raw": "2025-07-01"
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "20(直接对应)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "21(适用解释)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "seq": 79,
+    "clause_no_n": 148,
+    "clause_sub_key": "A",
+    "clause_code": "3-5-1",
+    "l1_category": "3使用",
+    "l2_category": "3-5账单",
+    "clause_text": "账单内容与实际不符、信息展示错误",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": true,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "23(举证要求)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "40(举证要求)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "66(例外/无责边界)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "seq": 80,
+    "clause_no_n": 149,
+    "clause_sub_key": "A",
+    "clause_code": "3-5-2",
+    "l1_category": "3使用",
+    "l2_category": "3-5账单",
+    "clause_text": "用户要求提供月度通信消费账单的，电信业务经营者未通过短信、语音、页面窗口、信函或电子邮件等方式，向用户发送月度通信消费账单信息",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 81,
+    "clause_no_n": 53,
+    "clause_sub_key": "A",
+    "clause_code": "3-6-1",
+    "l1_category": "3使用",
+    "l2_category": "3-6修障",
+    "clause_text": "用户申告电信服务障碍的，电信业务经营者自接到申告之日起，城镇48小时、农村72小时内未修复或者调通",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 82,
+    "clause_no_n": 54,
+    "clause_sub_key": "A",
+    "clause_code": "3-6-2",
+    "l1_category": "3使用",
+    "l2_category": "3-6修障",
+    "clause_text": "不能按期修复或者调通的，未及时通知用户，并未免收障碍期间的月租费用(属于电信终设备的原因造成电信服务障碍的除外)",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 83,
+    "clause_no_n": 79,
+    "clause_sub_key": "A",
+    "clause_code": "3-7-1",
+    "l1_category": "3使用",
+    "l2_category": "3-7停机",
+    "clause_text": "用户在收费约定期限90日内补交电信费用和违约金的情况下，电信业务经营者仍然终止提供服务(注销号码)，有责(与用户另有约定的除外)",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 84,
+    "clause_no_n": 81,
+    "clause_sub_key": "A",
+    "clause_code": "3-7-2",
+    "l1_category": "3使用",
+    "l2_category": "3-7停机",
+    "clause_text": "电话号码冻结时限不满90日重新启用的(原机主复机的除外)",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 85,
+    "clause_no_n": 99,
+    "clause_sub_key": "A",
+    "clause_code": "3-8-1",
+    "l1_category": "3使用",
+    "l2_category": "3-8携转",
+    "clause_text": "无正当理由拒绝、阻止、拖延向用户提供携号转网服务",
+    "is_burden_reversed": false,
+    "is_compound_clause": true,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "73(举证要求)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "74(直接对应)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "83(例外/无责边界)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "seq": 86,
+    "clause_no_n": 100,
+    "clause_sub_key": "A",
+    "clause_code": "3-8-2",
+    "l1_category": "3使用",
+    "l2_category": "3-8携转",
+    "clause_text": "免费赠送业务附加在网期限等限制性条件，限制或阻碍用户携号转网",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 87,
+    "clause_no_n": 101,
+    "clause_sub_key": "A",
+    "clause_code": "3-8-3",
+    "l1_category": "3使用",
+    "l2_category": "3-8携转",
+    "clause_text": "将无在网期限限制的协议有效期、营销活动期、优惠期等默认为在网约定期限，影响携号转网",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 88,
+    "clause_no_n": 102,
+    "clause_sub_key": "A",
+    "clause_code": "3-8-4",
+    "l1_category": "3使用",
+    "l2_category": "3-8携转",
+    "clause_text": "通过擅自开通业务、添加合约等方式增设限制性条件，影响携号转网",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 89,
+    "clause_no_n": 103,
+    "clause_sub_key": "A",
+    "clause_code": "3-8-5",
+    "l1_category": "3使用",
+    "l2_category": "3-8携转",
+    "clause_text": "集团网、代扣代缴话费、副卡等业务影响携号转网",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 90,
+    "clause_no_n": 104,
+    "clause_sub_key": "A",
+    "clause_code": "3-8-6",
+    "l1_category": "3使用",
+    "l2_category": "3-8携转",
+    "clause_text": "通过反复挽留、夸大风险等方式干扰用户自由选择",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 91,
+    "clause_no_n": 105,
+    "clause_sub_key": "A",
+    "clause_code": "3-8-7",
+    "l1_category": "3使用",
+    "l2_category": "3-8携转",
+    "clause_text": "可办理携出服务的营业厅以需要审批、预约办理、权限不足、系统故障等为由，阻碍、拖延提供携号转网服务",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 92,
+    "clause_no_n": 106,
+    "clause_sub_key": "A",
+    "clause_code": "3-8-8",
+    "l1_category": "3使用",
+    "l2_category": "3-8携转",
+    "clause_text": "在网站、手机APP未以明显方式全量公示可办理携出服务的实体渠道地址、营业时间等信息，或未支持客服热线查询",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 93,
+    "clause_no_n": 107,
+    "clause_sub_key": "A",
+    "clause_code": "3-8-9",
+    "l1_category": "3使用",
+    "l2_category": "3-8携转",
+    "clause_text": "公示的营业厅在营业时间内未能办理携出服务",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 94,
+    "clause_no_n": 108,
+    "clause_sub_key": "A",
+    "clause_code": "3-8-10",
+    "l1_category": "3使用",
+    "l2_category": "3-8携转",
+    "clause_text": "有服务渠道的乡镇没有一家营业厅同时提供携出和携入服务",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 95,
+    "clause_no_n": 109,
+    "clause_sub_key": "A",
+    "clause_code": "3-8-11",
+    "l1_category": "3使用",
+    "l2_category": "3-8携转",
+    "clause_text": "用户申请办理在网期限限制解除服务并满足解除条件时，电信业务经营者未在24小时内允许用户携号转网",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 96,
+    "clause_no_n": 110,
+    "clause_sub_key": "A",
+    "clause_code": "3-8-12",
+    "l1_category": "3使用",
+    "l2_category": "3-8携转",
+    "clause_text": "用户存在携号转网受影响业务的，用户办理解除携出限制服务后，电信业务经营者未即刻允许用户携号转网",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 97,
+    "clause_no_n": 111,
+    "clause_sub_key": "A",
+    "clause_code": "3-8-13",
+    "l1_category": "3使用",
+    "l2_category": "3-8携转",
+    "clause_text": "用户查询号码是否满足携转条件，电信业务经营者反馈结果不真实准确",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 98,
+    "clause_no_n": 112,
+    "clause_sub_key": "A",
+    "clause_code": "3-8-14",
+    "l1_category": "3使用",
+    "l2_category": "3-8携转",
+    "clause_text": "用户查询号码是否满足携转条件，电信业务经营者未一次性明确告知用户不满足条件的原因、携号转网后受影响的业务以及咨询途径的",
+    "is_burden_reversed": false,
+    "is_compound_clause": true,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 99,
+    "clause_no_n": 113,
+    "clause_sub_key": "A",
+    "clause_code": "3-8-15",
+    "l1_category": "3使用",
+    "l2_category": "3-8携转",
+    "clause_text": "无明确约定或无用户知情同意凭证，以低消等条件限制用户携号转网",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "75(例外/无责边界)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "seq": 100,
+    "clause_no_n": 115,
+    "clause_sub_key": "A",
+    "clause_code": "3-8-16",
+    "l1_category": "3使用",
+    "l2_category": "3-8携转",
+    "clause_text": "非用户原因致用户携出条件查询结果或携出授权码申请结果短信接收失败或延迟影响用户携转的",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 101,
+    "clause_no_n": 116,
+    "clause_sub_key": "A",
+    "clause_code": "3-8-17",
+    "l1_category": "3使用",
+    "l2_category": "3-8携转",
+    "clause_text": "在携出次月出账期结束后未及时提供余额退还服务(除国际和港澳台漫游费用未出账等特殊情况外)",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "26(直接对应)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "seq": 102,
+    "clause_no_n": 118,
+    "clause_sub_key": "A",
+    "clause_code": "3-8-18",
+    "l1_category": "3使用",
+    "l2_category": "3-8携转",
+    "clause_text": "采取拦截、限制等技术手段影响携号转网用户的通信服务质量",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 103,
+    "clause_no_n": 119,
+    "clause_sub_key": "A",
+    "clause_code": "3-8-19",
+    "l1_category": "3使用",
+    "l2_category": "3-8携转",
+    "clause_text": "利用恶意代客办理携号转网、恶意代客申诉等各种方式，妨碍、破坏其他电信业务经营者携号转网服务正常运行",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 104,
+    "clause_no_n": 120,
+    "clause_sub_key": "A",
+    "clause_code": "3-8-20",
+    "l1_category": "3使用",
+    "l2_category": "3-8携转",
+    "clause_text": "在携号转网服务以及相关资费方案的宣传中进行比较宣传，提及其他电信业务经营者名称(包括简称、标识)和资费方案名称等；编造、传播携号转网虚假信息或者误导性信息，隐瞒或淡化限制条件、夸大优惠事项或携号转网影响、欺骗误导用户,诋毁其他电信业务经营者",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 105,
+    "clause_no_n": 121,
+    "clause_sub_key": "A",
+    "clause_code": "3-8-21",
+    "l1_category": "3使用",
+    "l2_category": "3-8携转",
+    "clause_text": "用户退网后继续占用该携入号码",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 106,
+    "clause_no_n": 93,
+    "clause_sub_key": "A",
+    "clause_code": "3-9-1",
+    "l1_category": "3使用",
+    "l2_category": "3-9异地办理",
+    "clause_text": "异地办理用户无法享受本地用户同等质量的服务或被额外加收费用",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 107,
+    "clause_no_n": 97,
+    "clause_sub_key": "A",
+    "clause_code": "3-9-2",
+    "l1_category": "3使用",
+    "l2_category": "3-9异地办理",
+    "clause_text": "2024年起无法异地办理常用电信业务",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": true,
+      "mode": "EFFECTIVE_FROM",
+      "effective_from": "2024-01-01",
+      "raw": "2024-01-01"
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 108,
+    "clause_no_n": 75,
+    "clause_sub_key": "A",
+    "clause_code": "3-10-1",
+    "l1_category": "3使用",
+    "l2_category": "3-10关停",
+    "clause_text": "公安机关明确来函要求断卡关停处置，无法提供含用户号码的地市级以上公安部门书面文件",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "76(直接对应)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "seq": 109,
+    "clause_no_n": 76,
+    "clause_sub_key": "A",
+    "clause_code": "3-10-2",
+    "l1_category": "3使用",
+    "l2_category": "3-10关停",
+    "clause_text": "触发电信企业风险监测模型的，无法提供模型的报备文件以及触发模型相关记录凭证，或者相关数据库比对无记录的",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": true,
+      "mode": "EFFECTIVE_BEFORE",
+      "cutoff_date": "2025-03-01",
+      "raw": "—｜适用 2025-03-01 前"
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "77(举证要求)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "seq": 110,
+    "clause_no_n": 77,
+    "clause_sub_key": "A",
+    "clause_code": "3-10-3",
+    "l1_category": "3使用",
+    "l2_category": "3-10关停",
+    "clause_text": "根据用户投诉处置的，无法提供被用户投诉涉诈的核实凭证",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "79(适用解释)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "seq": 111,
+    "clause_no_n": 78,
+    "clause_sub_key": "A",
+    "clause_code": "3-10-4",
+    "l1_category": "3使用",
+    "l2_category": "3-10关停",
+    "clause_text": "企业自行监测识别处置的(包括触发非经公安机关背书的风险模型或者接到用户投诉涉诈的)，处置前未通过短信、电话等形式进行告知提醒",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": true,
+      "mode": "EFFECTIVE_BEFORE",
+      "cutoff_date": "2025-03-01",
+      "raw": "—｜适用 2025-03-01 前"
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "80(例外/无责边界)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "81(例外/无责边界)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "82(例外/无责边界)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "seq": 112,
+    "clause_no_n": 176,
+    "clause_sub_key": "A",
+    "clause_code": "3-10-5",
+    "l1_category": "3使用",
+    "l2_category": "3-10关停",
+    "clause_text": "不符合断卡要求",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 113,
+    "clause_no_n": 177,
+    "clause_sub_key": "A",
+    "clause_code": "3-10-6",
+    "l1_category": "3使用",
+    "l2_category": "3-10关停",
+    "clause_text": "因反诈模型原因关停且查无记录的",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 114,
+    "clause_no_n": 21,
+    "clause_sub_key": "A",
+    "clause_code": "4-1-1",
+    "l1_category": "4管理",
+    "l2_category": "4-1凭证留存",
+    "clause_text": "电信服务协议有效期及续存时限内，未保存所订立的服务协议",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "27(直接对应)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "28(举证要求)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "30(举证要求)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "31(适用解释)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "62(举证要求)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "65(举证要求)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "85(例外/无责边界)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "seq": 115,
+    "clause_no_n": 22,
+    "clause_sub_key": "A",
+    "clause_code": "4-1-2",
+    "l1_category": "4管理",
+    "l2_category": "4-1凭证留存",
+    "clause_text": "与用户约定以非书面形式订立服务协议的，未在协议有效期及续存时限内留存能够证明双方订立服务协议或者成立服务协议关系的凭证",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "31(适用解释)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "62(举证要求)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "65(举证要求)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "85(例外/无责边界)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "seq": 116,
+    "clause_no_n": 65,
+    "clause_sub_key": "A",
+    "clause_code": "4-1-3",
+    "l1_category": "4管理",
+    "l2_category": "4-1凭证留存",
+    "clause_text": "电信业务经营者向电信用户提供的消费提醒服务，该消费提醒记录未保留五个月",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "13(举证要求)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "53(举证要求)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "65(举证要求)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "seq": 117,
+    "clause_no_n": 35,
+    "clause_sub_key": "A",
+    "clause_code": "4-2-1",
+    "l1_category": "4管理",
+    "l2_category": "4-2协议规范",
+    "clause_text": "协议中未以加粗字体、添加着重号等突出形式明示用户责任及限制性条款并主动提醒用户注意",
+    "is_burden_reversed": false,
+    "is_compound_clause": true,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "32(适用解释)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "seq": 118,
+    "clause_no_n": 141,
+    "clause_sub_key": "A",
+    "clause_code": "4-2-2",
+    "l1_category": "4管理",
+    "l2_category": "4-2协议规范",
+    "clause_text": "协议对最低消费具体资费构成、违约责任等必要信息未告知或告知不清晰",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": true,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "56(举证要求)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "67(举证要求)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "seq": 119,
+    "clause_no_n": 173,
+    "clause_sub_key": "A",
+    "clause_code": "4-3-1",
+    "l1_category": "4管理",
+    "l2_category": "4-3人员服务",
+    "clause_text": "电信业务经营者工作人员存在工作差错(解释差错、错误引导、答复错误、操作错误等)或系统存在问题",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 120,
+    "clause_no_n": 174,
+    "clause_sub_key": "A",
+    "clause_code": "4-3-2",
+    "l1_category": "4管理",
+    "l2_category": "4-3人员服务",
+    "clause_text": "企业回复报告违反诚信报告原则，存在故意隐瞒、弄虚作假等情形",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 121,
+    "clause_no_n": 175,
+    "clause_sub_key": "A",
+    "clause_code": "4-3-3",
+    "l1_category": "4管理",
+    "l2_category": "4-3人员服务",
+    "clause_text": "未针对用户所有申诉问题撰写报告",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "33(举证要求)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "34(举证要求)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "54(举证要求)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "seq": 122,
+    "clause_no_n": 23,
+    "clause_sub_key": "A",
+    "clause_code": "4-4-1",
+    "l1_category": "4管理",
+    "l2_category": "4-4金融关联",
+    "clause_text": "涉及金融关联类业务的，业务未按规定由集团或省公司进行审批，无审批记录，或不符合“不得影响用户个人征信”的要求",
+    "is_burden_reversed": false,
+    "is_compound_clause": true,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 123,
+    "clause_no_n": 24,
+    "clause_sub_key": "A",
+    "clause_code": "4-4-2",
+    "l1_category": "4管理",
+    "l2_category": "4-4金融关联",
+    "clause_text": "涉及金融关联类业务的，业务内容、资费方案等未进行集中公示，或用户办理的业务内容与公示、宣传不一致",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 124,
+    "clause_no_n": 25,
+    "clause_sub_key": "A",
+    "clause_code": "4-4-3",
+    "l1_category": "4管理",
+    "l2_category": "4-4金融关联",
+    "clause_text": "涉及金融关联类业务的，销售的对象不符合“年龄已满22周岁、未满65周岁”的要求，或非用户本人办理",
+    "is_burden_reversed": false,
+    "is_compound_clause": true,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 125,
+    "clause_no_n": 26,
+    "clause_sub_key": "A",
+    "clause_code": "4-4-4",
+    "l1_category": "4管理",
+    "l2_category": "4-4金融关联",
+    "clause_text": "涉及金融关联类业务的，捆绑销售的终端设备“未限定在智能手机、路由器等通信终端和智能手表、云电脑、vR等智能家居产品”，或虽符合上述要求，但未入库，未录入串码",
+    "is_burden_reversed": false,
+    "is_compound_clause": true,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 126,
+    "clause_no_n": 27,
+    "clause_sub_key": "A",
+    "clause_code": "4-4-5",
+    "l1_category": "4管理",
+    "l2_category": "4-4金融关联",
+    "clause_text": "涉及金融关联类业务的，金融关联类业务协议未单独展示和用户签字，或涉及用户责任、限制性条款、金额等关键信息未以粗体、圈示等突出显示",
+    "is_burden_reversed": false,
+    "is_compound_clause": true,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 127,
+    "clause_no_n": 29,
+    "clause_sub_key": "A",
+    "clause_code": "4-4-6",
+    "l1_category": "4管理",
+    "l2_category": "4-4金融关联",
+    "clause_text": "涉及金融关联类业务的，未提供业务办理告知书(内容涵盖分期金额、分期商品、还款方式、违约责任等关键事项)，或无用户手写知悉告知书内容并签字确认的凭证",
+    "is_burden_reversed": true,
+    "is_compound_clause": true,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 128,
+    "clause_no_n": 29,
+    "clause_sub_key": "B",
+    "clause_code": "4-4-7",
+    "l1_category": "4管理",
+    "l2_category": "4-4金融关联",
+    "clause_text": "涉及金融关联类业务的，无用户手持终端设备和业务告知书拍照或录像并上传系统的记录",
+    "is_burden_reversed": true,
+    "is_compound_clause": true,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 129,
+    "clause_no_n": 30,
+    "clause_sub_key": "A",
+    "clause_code": "4-4-8",
+    "l1_category": "4管理",
+    "l2_category": "4-4金融关联",
+    "clause_text": "涉及金融关联类业务的，业务办理人员未获得企业金融关联业务办理的统一资格认证",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 130,
+    "clause_no_n": 31,
+    "clause_sub_key": "A",
+    "clause_code": "4-4-9",
+    "l1_category": "4管理",
+    "l2_category": "4-4金融关联",
+    "clause_text": "涉及金融关联类业务的，受理门店未设置金融业务专席、统一陈列业务告知书，业务办理渠道商未签订营销承诺书",
+    "is_burden_reversed": true,
+    "is_compound_clause": true,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 131,
+    "clause_no_n": 32,
+    "clause_sub_key": "A",
+    "clause_code": "4-4-10",
+    "l1_category": "4管理",
+    "l2_category": "4-4金融关联",
+    "clause_text": "涉及金融关联类业务的，相关业务订单数据（合约标识、办理记录）在CRM系统中未全量留存",
+    "is_burden_reversed": true,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 132,
+    "clause_no_n": 33,
+    "clause_sub_key": "A",
+    "clause_code": "4-4-11",
+    "l1_category": "4管理",
+    "l2_category": "4-4金融关联",
+    "clause_text": "涉及金融关联类业务的，未履行企业承诺的“7天无理由退订”",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 133,
+    "clause_no_n": 34,
+    "clause_sub_key": "A",
+    "clause_code": "4-4-12",
+    "l1_category": "4管理",
+    "l2_category": "4-4金融关联",
+    "clause_text": "涉及金融关联类业务的，对用户投诉未及时在48小时内答复处理",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 134,
+    "clause_no_n": 66,
+    "clause_sub_key": "A",
+    "clause_code": "5-1-1",
+    "l1_category": "5退出",
+    "l2_category": "5-1销户退订",
+    "clause_text": "用户提出终止电信业务时，无故拖延、阻扰和拒绝",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "35(直接对应)",
+        "relation_type": "未解析关系"
+      },
+      {
+        "rule_ref": "57(举证要求)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "seq": 135,
+    "clause_no_n": 67,
+    "clause_sub_key": "A",
+    "clause_code": "5-1-2",
+    "l1_category": "5退出",
+    "l2_category": "5-1销户退订",
+    "clause_text": "对于无明确约定、无用户知情同意凭证，或无违约责任的，限制用户退订业务、销户",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "63(适用解释)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "seq": 136,
+    "clause_no_n": 69,
+    "clause_sub_key": "A",
+    "clause_code": "5-1-3",
+    "l1_category": "5退出",
+    "l2_category": "5-1销户退订",
+    "clause_text": "不涉及实物退还的，线上办理的业务无法通过线上解除",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "35(直接对应)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "seq": 137,
+    "clause_no_n": 72,
+    "clause_sub_key": "A",
+    "clause_code": "5-1-4",
+    "l1_category": "5退出",
+    "l2_category": "5-1销户退订",
+    "clause_text": "销户次月出账期结束后未及时提供余额退还服务(除国际和港澳台漫游费用)",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 138,
+    "clause_no_n": 135,
+    "clause_sub_key": "A",
+    "clause_code": "5-1-5",
+    "l1_category": "5退出",
+    "l2_category": "5-1销户退订",
+    "clause_text": "服务期间内未提供便捷的随时退订办式",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [],
+    "enabled": true
+  },
+  {
+    "seq": 139,
+    "clause_no_n": 117,
+    "clause_sub_key": "A",
+    "clause_code": "5-2-1",
+    "l1_category": "5退出",
+    "l2_category": "5-2退余额",
+    "clause_text": "强制用户将余额转至网内其他账户",
+    "is_burden_reversed": false,
+    "is_compound_clause": false,
+    "policy_40_applicable": false,
+    "time_threshold": {
+      "has_threshold": false
+    },
+    "mounted_rules": [
+      {
+        "rule_ref": "36(直接对应)",
+        "relation_type": "未解析关系"
+      }
+    ],
+    "enabled": true
+  }
+]

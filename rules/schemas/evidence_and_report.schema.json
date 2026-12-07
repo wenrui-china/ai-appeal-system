@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://xingniu.ai/schemas/appeal-audit/evidence-and-report.v1.schema.json",
+  "title": "EvidenceAndLiabilityContract",
+  "description": "统一多模态证据抽取契约 (M1) 与 工信部模拟判责强约束报告契约 (M3)",
+  "$defs": {
+    "EvidenceArtifact": {
+      "type": "object",
+      "required": [
+        "artifact_id",
+        "logical_index",
+        "declared_name",
+        "status",
+        "recognition_mode",
+        "model_name",
+        "content_types",
+        "typography",
+        "signature_state",
+        "full_verbatim_text"
+      ],
+      "properties": {
+        "artifact_id": { "type": "string" },
+        "logical_index": { "type": "integer", "minimum": 1 },
+        "declared_name": { "type": "string" },
+        "status": { "type": "string", "enum": ["RECOGNIZED", "RECOG_FAILED", "NOT_EXIST"] },
+        "recognition_mode": { "type": "string", "enum": ["MODE_A_PIPELINE", "MODE_B_DIRECT"] },
+        "model_name": { "type": "string", "minLength": 1 },
+        "content_types": { "type": "array", "items": { "type": "string" } },
+        "typography": { "type": "string", "enum": ["PROMINENT", "NOT_PROMINENT", "INDETERMINABLE", "NOT_APPLICABLE"] },
+        "signature_state": {
+          "type": "string",
+          "enum": ["clear_handwriting", "masked", "occluded", "cropped", "no_area", "failed", "NOT_APPLICABLE"]
+        },
+        "red_box_notes": { "type": "array" },
+        "claimed_vs_visible": { "type": "array" },
+        "uncertain_digits": { "type": "array" },
+        "full_verbatim_text": { "type": "string" }
+      }
+    },
+    "LiabilityReport": {
+      "type": "object",
+      "required": [
+        "case_id",
+        "rev_no",
+        "rule_package_version",
+        "audit_mode",
+        "liable_list",
+        "risk_list",
+        "observe_pool",
+        "overall_summary_line"
+      ],
+      "properties": {
+        "case_id": { "type": "string" },
+        "rev_no": { "type": "integer", "minimum": 1 },
+        "rule_package_version": { "type": "string" },
+        "audit_mode": { "type": "string", "enum": ["MIIT_EXTERNAL", "PROV_SELF_CHECK"] },
+        "liable_list": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["clause_code", "clause_text", "trigger_point"],
+            "properties": {
+              "clause_code": { "type": "string", "pattern": "^[1-5]-\\d{1,2}-\\d{1,2}$" },
+              "clause_text": { "type": "string" },
+              "trigger_point": { "type": "string" }
+            }
+          }
+        },
+        "risk_list": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["clause_code", "clause_text", "trigger_fact", "current_gap"],
+            "properties": {
+              "clause_code": { "type": "string", "pattern": "^[1-5]-\\d{1,2}-\\d{1,2}$" },
+              "clause_text": { "type": "string" },
+              "trigger_fact": { "type": "string" },
+              "current_gap": { "type": "string" },
+              "external_query_path": { "type": "string" }
+            }
+          }
+        },
+        "observe_pool": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["item", "weak_clue", "reason_not_in_risk"],
+            "properties": {
+              "item": { "type": "string" },
+              "weak_clue": { "type": "string" },
+              "reason_not_in_risk": { "type": "string" }
+            }
+          }
+        },
+        "overall_summary_line": { "type": "string" }
+      }
+    }
+  }
+}

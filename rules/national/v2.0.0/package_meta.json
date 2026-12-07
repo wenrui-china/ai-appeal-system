@@ -1,0 +1,22 @@
+{
+  "schema_version": "1.0.0",
+  "package_id": "pkg-national-v2.0.0",
+  "province_code": "NATIONAL",
+  "version": "v2.0.0",
+  "status": "ACTIVE",
+  "generated_at": "2026-12-07T14:39:34Z",
+  "sources": [
+    "工信申综〔2025〕40号《对用户申诉责任认定若干认责场景的解释说明V2.0》",
+    "江西移动工信部申诉判责处理白皮书v1.0.xlsx (认责2.0)",
+    "稽核规则表_v5_11_2.xlsx",
+    "判责规则-山东-基线_11_2.xlsx (豁免边界/识别契约/报告契约通用层)"
+  ],
+  "stats": {
+    "clauses_count": 139,
+    "audit_rules_total": 200,
+    "audit_rules_l1_national": 188,
+    "audit_rules_l2_custom_flagged": 12,
+    "exemptions_count": 21,
+    "checklist_count": 27
+  }
+}
