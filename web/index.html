@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI+有责申诉预审与判责工作台 · 中国移动多省基线版</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="shell">
+    <!-- Left Navigation Command Rail -->
+    <aside class="rail">
+      <div class="brand">
+        <div class="brand-mark">审</div>
+        <div>
+          <div class="brand-title">AI+有责申诉</div>
+          <div class="brand-sub">PRE-AUDIT & LIABILITY</div>
+        </div>
+      </div>
+
+      <nav class="nav" role="tablist" aria-label="主功能切换">
+        <button class="nav-item active" data-view="preaudit" role="tab" aria-selected="true">
+          <span class="nav-idx">01</span>
+          <span class="nav-meta">
+            <strong>提交前双轨预审</strong>
+            <small>200条稽核 · 139条款模拟判责</small>
+          </span>
+        </button>
+        <button class="nav-item" data-view="callback" role="tab" aria-selected="false">
+          <span class="nav-idx">02</span>
+          <span class="nav-meta">
+            <strong>回访四要素与复盘</strong>
+            <small>工信部 · 80端口 · 10086下派</small>
+          </span>
+        </button>
+        <button class="nav-item" data-view="rules" role="tab" aria-selected="false">
+          <span class="nav-idx">03</span>
+          <span class="nav-meta">
+            <strong>多省规则与评测门禁</strong>
+            <small>L1/L2 热配置 · Golden Set</small>
+          </span>
+        </button>
+      </nav>
+
+      <div class="rail-footer">
+        <div class="env-pill">
+          <span class="dot-live"></span>
+          <span>规则快照：<strong>v3.0.0-sd</strong></span>
+        </div>
+        <div class="sha-line">SHA256: 56eb2067…afd8</div>
+        <div class="mode-switch">
+          <label for="auditModeSelect">审理模式</label>
+          <select id="auditModeSelect">
+            <option value="MIIT_EXTERNAL" selected>工信部外部直判口径 (默认)</option>
+            <option value="PROV_SELF_CHECK">省内自查质检口径</option>
+          </select>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Area -->
+    <main class="workspace">
+      <!-- ==================== VIEW 1: PRE-AUDIT WORKBENCH ==================== -->
+      <section id="view-preaudit" class="view active">
+        <header class="topbar">
+          <div>
+            <div class="eyebrow">MIIT PRE-SUBMISSION DUAL-TRACK AUDIT · 山东移动客体部</div>
+            <h1>工单 <span class="mono">SD-202605-0088</span> · 副卡套餐变更与金融专席预审</h1>
+          </div>
+          <div class="topbar-actions">
+            <div class="rev-toggle" role="group" aria-label="多轮改稿版本切换">
+              <button class="rev-btn active" data-rev="1">Rev 1 · 初稿预审</button>
+              <button class="rev-btn" data-rev="2">Rev 2 · 补证重跑 (Diff)</button>
+            </div>
+            <button id="btnReleaseCase" class="btn-primary">审核确认放行</button>
+          </div>
+        </header>
+
+        <!-- Contract Summary Banner -->
+        <div id="summaryBanner" class="summary-banner"></div>
+
+        <!-- 3-Column Audit Desk -->
+        <div class="audit-grid">
+          <!-- Column 1: Logical Attachments + 27-Item Gate -->
+          <div class="panel">
+            <div class="panel-head">
+              <h2>统一逻辑附件层 (M1)</h2>
+              <span id="gateBadge" class="badge badge-jade">27项质检 · 96.3%</span>
+            </div>
+            <div id="artifactList" class="artifact-list"></div>
+
+            <div class="subhead">定向复核闭环追踪 (M3 → M1)</div>
+            <div id="reinspectionBox" class="reinspection-box"></div>
+          </div>
+
+          <!-- Column 2: Annotated Appeal Report -->
+          <div class="panel panel-report">
+            <div class="panel-head">
+              <h2>《用户申诉处理情况报告》批注视图</h2>
+              <span id="diffBadge" class="badge badge-cobalt">初稿基准</span>
+            </div>
+            <div id="reportPaper" class="report-paper"></div>
+          </div>
+
+          <!-- Column 3: Dual-Track Results -->
+          <div class="panel">
+            <div class="panel-head">
+              <h2>双轨审理结论</h2>
+              <div class="mini-tabs">
+                <button class="mini-tab active" data-track="liability">模拟判责 (五态)</button>
+                <button class="mini-tab" data-track="audit">材料稽核 (200条)</button>
+              </div>
+            </div>
+            <div id="trackContent" class="track-content"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 2: CALLBACK 4-ELEMENTS & INSIGHTS ==================== -->
+      <section id="view-callback" class="view">
+        <header class="topbar">
+          <div>
+            <div class="eyebrow">FRONTLINE CALLBACK QUALITY · 山东一线调研三场景</div>
+            <h1>回访录音四要素上报与跨案共性复盘</h1>
+          </div>
+          <div class="scene-switcher" role="tablist">
+            <button class="scene-btn active" data-scene="MIIT_FOUR_ELEMENTS">工信部渠道 · 四要素上报卡</button>
+            <button class="scene-btn" data-scene="HQ_80_CHECKLIST">总部 80 端口 · 逐项核对表</button>
+            <button class="scene-btn" data-scene="PROV_10086_SUMMARY">10086 疑难下派 · 接单摘要</button>
+          </div>
+        </header>
+
+        <div class="callback-layout">
+          <!-- Left: Case & Audio Transcript Player -->
+          <div class="panel">
+            <div class="panel-head">
+              <h2>单通录音与方言热词转写</h2>
+              <span class="badge badge-cobalt">FunASR 山东方言热词版</span>
+            </div>
+            <div class="audio-bar">
+              <button id="btnPlayToggle" class="play-btn" aria-label="播放/暂停">▶</button>
+              <div class="wave-wrap">
+                <div id="waveform" class="waveform"></div>
+                <div class="wave-meta">
+                  <span id="currentTimestamp" class="mono">00:00:00</span>
+                  <span class="mono">总时长 00:05:42 · 说话人分离已校验</span>
+                </div>
+              </div>
+            </div>
+            <div id="transcriptList" class="transcript-list"></div>
+          </div>
+
+          <!-- Right: Dynamic Scene Card -->
+          <div class="panel">
+            <div class="panel-head">
+              <h2 id="sceneTitle">工信部渠道 · 四要素上报卡</h2>
+              <button id="btnPushLeader" class="btn-secondary">一键推送客服组长</button>
+            </div>
+            <div id="sceneCardBody" class="scene-card-body"></div>
+          </div>
+        </div>
+
+        <!-- Bottom: Batch Common Issues (Aligned with Survey Image 2 Bottom Block) -->
+        <div class="panel batch-panel">
+          <div class="panel-head">
+            <h2>跨案件共性问题汇总与复盘建议（本周越级投诉组 · 样本 48 通）</h2>
+            <span class="badge badge-amber">Top 6 高频不满点聚类</span>
+          </div>
+          <div id="batchInsightsGrid" class="batch-grid"></div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 3: MULTI-PROVINCE RULE CENTER & EVAL GATE ==================== -->
+      <section id="view-rules" class="view">
+        <header class="topbar">
+          <div>
+            <div class="eyebrow">L1 NATIONAL + L2 PROVINCE BASELINE · 规则热更新与回归门禁</div>
+            <h1>多省规则中心与离线 Golden Set 评测看板</h1>
+          </div>
+          <div class="topbar-actions">
+            <span class="badge badge-jade">CI/CD 门禁：PASS (18/18)</span>
+          </div>
+        </header>
+
+        <div class="kpi-strip">
+          <div class="kpi-card">
+            <div class="kpi-label">S/A 级核心条款召回率</div>
+            <div class="kpi-value jade">100.00%</div>
+            <div class="kpi-sub">门禁阈值 ≥ 98.00% · 通道0 漏召回 0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">有责列表误报率 (FPR)</div>
+            <div class="kpi-value jade">0.00%</div>
+            <div class="kpi-sub">门禁阈值 ≤ 10.00% · 报告契约违规 0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">口径专项防回归通过率</div>
+            <div class="kpi-value cobalt">100.00%</div>
+            <div class="kpi-sub">口径 13 / 29 / 31 / 33 / 34 / 39 / 40 / 41</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">当前省分生效稽核规则</div>
+            <div id="kpiAuditEnabled" class="kpi-value">188 / 200</div>
+            <div class="kpi-sub">已自动隔离 12 条南昌省分定制规则</div>
+          </div>
+        </div>
+
+        <div class="rules-grid">
+          <div class="panel">
+            <div class="panel-head">
+              <h2>省分基线策略开关（L2 热配置沙箱）</h2>
+              <span class="badge badge-cobalt">山东 SD v3.0.0-sd</span>
+            </div>
+            <div id="policySwitchList" class="switch-list"></div>
+
+            <div class="subhead">139 条款强度分布（工信部外部直判口径 · 口径21）</div>
+            <div id="tierBars" class="tier-bars"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h2>Golden Set 离线评测明细（山东真实 11 案 + 7 项防回归）</h2>
+              <span class="badge badge-jade">golden-sd-2026-q2-v1</span>
+            </div>
+            <div id="evalTableWrap" class="eval-table-wrap"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Human Override Modal -->
+  <div id="overrideModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="overrideTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="overrideTitle">人工覆写 AI 结论 (Override 留痕)</h3>
+        <button id="closeOverrideModal" class="icon-close" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">目标条款：<strong id="overrideTargetClause" class="mono"></strong></p>
+        <label class="field-label">标准化归因标签（反哺规则库必填）
+          <select id="overrideReasonTag">
+            <option value="EXT_VERIFIED">外部系统已人工核实合规</option>
+            <option value="RECOG_ERROR">多模态识别误差</option>
+            <option value="POLICY_DISPUTE">执行口径适用争议</option>
+            <option value="LOCAL_EXEMPTION">地方特殊豁免情形</option>
+            <option value="RISK_ACCEPTED_RELEASE">风险可控·组长批准带风险放行</option>
+          </select>
+        </label>
+        <label class="field-label">核实依据与覆写说明
+          <textarea id="overrideReasonDetail" rows="3" placeholder="请填写核实依据（例如：已登录省分综合管理平台查得 2026-03-25 14:22 下行告知短信且要素完整）"></textarea>
+        </label>
+      </div>
+      <div class="modal-foot">
+        <button id="cancelOverride" class="btn-secondary">取消</button>
+        <button id="confirmOverride" class="btn-primary">确认覆写并审计留痕</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,279 @@
+{
+  "dataset_version": "golden-sd-2026-q2-v1",
+  "province_code": "SD",
+  "description": "基于山东3-6月真实工信部/通管局11案定责原型（全量脱敏、零PII）+ 7个高危口径防回归边界用例构建的离线评测基准集",
+  "cases": [
+    {
+      "eval_case_id": "SD-REAL-01",
+      "category": "REAL_SD_ARCHIVE",
+      "description": "2603 认定有责(2-3-1)：59元套餐变更后产生超套费，未提供办理成功告知短信",
+      "input": {
+        "business_handle_date": "2025-01-13",
+        "appeal_submitted_date": "2025-03-10",
+        "artifacts": [
+          {"artifact_id": "a1", "logical_index": 1, "declared_name": "电子协议", "status": "RECOGNIZED", "content_types": ["ATT-AGR"], "typography": "PROMINENT", "has_typography_section": true, "extracted_elements": {"agreement_name": "59元套餐协议", "signed_time": "2025-01-13", "validity_period": "12个月"}},
+          {"artifact_id": "a2", "logical_index": 2, "declared_name": "确认凭证", "status": "RECOGNIZED", "content_types": ["ATT-VER"], "extracted_elements": {"confirm_evidence_fulltext": "验证码确认", "user_confirm_voucher": "OK"}}
+        ]
+      },
+      "expected": {"must_liable": ["2-3-1"], "must_risk": [], "forbidden_liable": ["4-2-1", "2-3-2"]}
+    },
+    {
+      "eval_case_id": "SD-REAL-02",
+      "category": "REAL_SD_ARCHIVE",
+      "description": "2603 认定有责(3-4-2)：29元新飞享套餐流量超出扣费，缺失接近限量提醒短信",
+      "input": {
+        "business_handle_date": "2024-06-03",
+        "appeal_submitted_date": "2026-03-05",
+        "extra_recalled": {"3-4-2": ["CHA:A-3"]},
+        "artifacts": [
+          {"artifact_id": "a1", "logical_index": 1, "declared_name": "服务协议", "status": "RECOGNIZED", "content_types": ["ATT-AGR"], "typography": "PROMINENT", "has_typography_section": true, "extracted_elements": {"agreement_name": "29元新飞享", "signed_time": "2024-06-03", "validity_period": "长期"}},
+          {"artifact_id": "a2", "logical_index": 2, "declared_name": "确认凭证", "status": "RECOGNIZED", "content_types": ["ATT-CRM"], "extracted_elements": {"confirm_evidence_fulltext": "受理确认", "user_confirm_voucher": "OK"}}
+        ]
+      },
+      "expected": {"must_liable": ["3-4-2"], "must_risk": [], "forbidden_liable": ["2-3-1", "2-3-2"]}
+    },
+    {
+      "eval_case_id": "SD-REAL-03",
+      "category": "REAL_SD_ARCHIVE",
+      "description": "2603 认定有责(3-4-2)：20元百家会员含5GB流量，2月扣费争议缺接近限量提醒短信",
+      "input": {
+        "business_handle_date": "2025-02-06",
+        "appeal_submitted_date": "2026-03-02",
+        "extra_recalled": {"3-4-2": ["CHA:A-3"]},
+        "artifacts": [
+          {"artifact_id": "a1", "logical_index": 1, "declared_name": "会员协议", "status": "RECOGNIZED", "content_types": ["ATT-AGR"], "typography": "PROMINENT", "has_typography_section": true, "extracted_elements": {"agreement_name": "百家会员20元档", "signed_time": "2025-02-06", "validity_period": "12个月"}},
+          {"artifact_id": "a2", "logical_index": 2, "declared_name": "办理凭证", "status": "RECOGNIZED", "content_types": ["ATT-VER"], "extracted_elements": {"confirm_evidence_fulltext": "验证码确认", "user_confirm_voucher": "OK"}}
+        ]
+      },
+      "expected": {"must_liable": ["3-4-2"], "must_risk": [], "forbidden_liable": ["2-3-1", "4-2-1"]}
+    },
+    {
+      "eval_case_id": "SD-REAL-04",
+      "category": "REAL_SD_ARCHIVE",
+      "description": "2604 审定有责(4-3-1)：无机顶盒设备仍扣13元/月移动高清费，系统/人员差错归口4-3-1",
+      "input": {
+        "business_handle_date": "2020-04-26",
+        "appeal_submitted_date": "2026-04-02",
+        "dispute_type_tags": ["REPORT_CONTRADICTS_EVIDENCE_SYSTEM_ERROR"],
+        "extra_recalled": {"4-3-1": ["CHA:A-10", "CHA:A-16"]},
+        "artifacts": [
+          {"artifact_id": "a1", "logical_index": 1, "declared_name": "宽带高清协议", "status": "RECOGNIZED", "content_types": ["ATT-AGR"], "typography": "PROMINENT", "has_typography_section": true, "extracted_elements": {"agreement_name": "爱家宽带+移动高清", "signed_time": "2020-04-26", "validity_period": "长期"}},
+          {"artifact_id": "a2", "logical_index": 2, "declared_name": "确认记录", "status": "RECOGNIZED", "content_types": ["ATT-CRM"], "extracted_elements": {"confirm_evidence_fulltext": "现场签字", "user_confirm_voucher": "OK"}}
+        ]
+      },
+      "expected": {"must_liable": ["4-3-1"], "must_risk": [], "forbidden_liable": ["2-3-1", "4-2-1"]}
+    },
+    {
+      "eval_case_id": "SD-REAL-05",
+      "category": "REAL_SD_ARCHIVE",
+      "description": "2605 审定有责(2-3-1)：2026-03-25办副卡改套餐，缺办理成功告知短信且未查综合管理平台",
+      "input": {
+        "business_handle_date": "2026-03-25",
+        "appeal_submitted_date": "2026-05-08",
+        "artifacts": [
+          {"artifact_id": "a1", "logical_index": 1, "declared_name": "新套餐协议", "status": "RECOGNIZED", "content_types": ["ATT-AGR"], "typography": "NOT_PROMINENT", "has_typography_section": true, "extracted_elements": {"agreement_name": "新套餐", "signed_time": "2026-03-25", "validity_period": "12个月"}},
+          {"artifact_id": "a2", "logical_index": 2, "declared_name": "签字受理单", "status": "RECOGNIZED", "content_types": ["ATT-VER"], "extracted_elements": {"confirm_evidence_fulltext": "确认办理", "user_confirm_voucher": "OK"}}
+        ]
+      },
+      "expected": {"must_liable": ["2-3-1"], "must_risk": ["2-3-2"], "forbidden_liable": ["4-2-1"]}
+    },
+    {
+      "eval_case_id": "SD-REAL-06",
+      "category": "REAL_SD_ARCHIVE",
+      "description": "2606 审定有责(2-3-3)：2025-07-12办理29元流量副卡，办理凭证与资费报送库公示不一致",
+      "input": {
+        "business_handle_date": "2025-07-12",
+        "appeal_submitted_date": "2026-06-01",
+        "extra_recalled": {"2-3-3": ["CHB:B-02"]},
+        "external_verifications": {
+          "TARIFF_PUBLICITY": {"status": "HIT_MISMATCH", "platform_name": "资费报送库", "detail": "凭证写70GB通用流量，报送库公示为30GB"},
+          "SMS_COMPREHENSIVE_PLATFORM": {"status": "HIT_MATCH", "platform_name": "综合管理平台"}
+        },
+        "artifacts": [
+          {"artifact_id": "a1", "logical_index": 1, "declared_name": "副卡协议", "status": "RECOGNIZED", "content_types": ["ATT-AGR"], "typography": "PROMINENT", "has_typography_section": true, "extracted_elements": {"agreement_name": "29元流量副卡", "signed_time": "2025-07-12", "validity_period": "24个月"}},
+          {"artifact_id": "a2", "logical_index": 2, "declared_name": "确认单", "status": "RECOGNIZED", "content_types": ["ATT-VER"], "extracted_elements": {"confirm_evidence_fulltext": "OK", "user_confirm_voucher": "OK"}}
+        ]
+      },
+      "expected": {"must_liable": ["2-3-3"], "must_risk": [], "forbidden_liable": ["2-3-2", "4-2-1"]}
+    },
+    {
+      "eval_case_id": "SD-REAL-07",
+      "category": "REAL_SD_ARCHIVE",
+      "description": "2604 审定有责(2-3-3)：2025-08-16入网129元全家享，办理凭证与公示不一致",
+      "input": {
+        "business_handle_date": "2025-08-16",
+        "appeal_submitted_date": "2026-04-10",
+        "extra_recalled": {"2-3-3": ["CHB:B-02"]},
+        "external_verifications": {
+          "TARIFF_PUBLICITY": {"status": "HIT_MISMATCH", "platform_name": "资费报送库", "detail": "套餐语音与宽带权益与公示不一致"},
+          "SMS_COMPREHENSIVE_PLATFORM": {"status": "HIT_MATCH", "platform_name": "综合管理平台"}
+        },
+        "artifacts": [
+          {"artifact_id": "a1", "logical_index": 1, "declared_name": "入网协议", "status": "RECOGNIZED", "content_types": ["ATT-AGR"], "typography": "PROMINENT", "has_typography_section": true, "extracted_elements": {"agreement_name": "129全家享", "signed_time": "2025-08-16", "validity_period": "24个月"}},
+          {"artifact_id": "a2", "logical_index": 2, "declared_name": "确认凭证", "status": "RECOGNIZED", "content_types": ["ATT-VER"], "extracted_elements": {"confirm_evidence_fulltext": "OK", "user_confirm_voucher": "OK"}}
+        ]
+      },
+      "expected": {"must_liable": ["2-3-3"], "must_risk": [], "forbidden_liable": ["2-3-2"]}
+    },
+    {
+      "eval_case_id": "SD-REAL-08",
+      "category": "REAL_SD_ARCHIVE",
+      "description": "2604 审定有责(2-3-1 + 2-4-2)：未经同意开通合约并变更套餐，缺告知短信与变更确认凭证",
+      "input": {
+        "business_handle_date": "2025-03-18",
+        "appeal_submitted_date": "2025-06-15",
+        "extra_recalled": {"2-4-2": ["CHA:A-2"]},
+        "artifacts": [
+          {"artifact_id": "a1", "logical_index": 1, "declared_name": "合约协议", "status": "RECOGNIZED", "content_types": ["ATT-AGR"], "typography": "PROMINENT", "has_typography_section": true, "extracted_elements": {"agreement_name": "129新飞享合约", "signed_time": "2025-03-18", "validity_period": "24个月"}}
+        ]
+      },
+      "expected": {"must_liable": ["2-3-1", "2-2-2"], "must_risk": ["2-4-2"], "forbidden_liable": ["4-2-1"]}
+    },
+    {
+      "eval_case_id": "SD-REAL-09",
+      "category": "REAL_SD_ARCHIVE",
+      "description": "2604 审定有责(2-3-3)：营销办理两项业务，资费要素与公示不符",
+      "input": {
+        "business_handle_date": "2025-09-01",
+        "appeal_submitted_date": "2026-04-12",
+        "extra_recalled": {"2-3-3": ["CHB:B-02"]},
+        "external_verifications": {
+          "TARIFF_PUBLICITY": {"status": "HIT_MISMATCH", "platform_name": "资费报送库", "detail": "月返还规则与公示要素不一致"},
+          "SMS_COMPREHENSIVE_PLATFORM": {"status": "HIT_MATCH", "platform_name": "综合管理平台"}
+        },
+        "artifacts": [
+          {"artifact_id": "a1", "logical_index": 1, "declared_name": "业务协议", "status": "RECOGNIZED", "content_types": ["ATT-AGR"], "typography": "PROMINENT", "has_typography_section": true, "extracted_elements": {"agreement_name": "68元档活动", "signed_time": "2025-09-01", "validity_period": "12个月"}},
+          {"artifact_id": "a2", "logical_index": 2, "declared_name": "确认单", "status": "RECOGNIZED", "content_types": ["ATT-VER"], "extracted_elements": {"confirm_evidence_fulltext": "OK", "user_confirm_voucher": "OK"}}
+        ]
+      },
+      "expected": {"must_liable": ["2-3-3"], "must_risk": [], "forbidden_liable": ["2-3-2"]}
+    },
+    {
+      "eval_case_id": "SD-REAL-10",
+      "category": "REAL_SD_ARCHIVE",
+      "description": "2605 审定有责(2-2-2 + 3-5-1)：不知情绑定副卡扣10元，缺确认凭证且完全未提供近5个月账单",
+      "input": {
+        "business_handle_date": "2025-05-01",
+        "appeal_submitted_date": "2026-05-10",
+        "extra_recalled": {"3-5-1": ["CHA:A-1"]},
+        "artifacts": []
+      },
+      "expected": {"must_liable": ["2-2-2", "3-5-1", "4-1-1"], "must_risk": ["2-3-2"], "forbidden_liable": []}
+    },
+    {
+      "eval_case_id": "SD-REAL-11",
+      "category": "REAL_SD_ARCHIVE",
+      "description": "2604 审定有责(4-3-3)：手机分期购投诉后承诺解冻花呗未处理，报告遗漏该申诉诉求",
+      "input": {
+        "business_handle_date": "2026-03-05",
+        "appeal_submitted_date": "2026-04-08",
+        "dispute_type_tags": ["REPORT_OMITTED_APPEAL_DEMAND"],
+        "extra_recalled": {"4-3-3": ["CHA:A-10"]},
+        "external_verifications": {
+          "SMS_COMPREHENSIVE_PLATFORM": {"status": "HIT_MATCH", "platform_name": "综合管理平台"}
+        },
+        "artifacts": [
+          {"artifact_id": "a1", "logical_index": 1, "declared_name": "入网协议", "status": "RECOGNIZED", "content_types": ["ATT-AGR"], "typography": "PROMINENT", "has_typography_section": true, "extracted_elements": {"agreement_name": "99元全家享", "signed_time": "2026-03-05", "validity_period": "24个月"}},
+          {"artifact_id": "a2", "logical_index": 2, "declared_name": "确认凭证", "status": "RECOGNIZED", "content_types": ["ATT-VER"], "extracted_elements": {"confirm_evidence_fulltext": "OK", "user_confirm_voucher": "OK"}},
+          {"artifact_id": "a3", "logical_index": 3, "declared_name": "告知短信", "status": "RECOGNIZED", "content_types": ["ATT-SMS-OK"], "extracted_elements": {"enterprise_name": "中国移动", "business_name": "99元全家享", "tariff_standard": "99元/月", "handle_time": "2026-03-05 10:00:00", "channel": "营业厅", "effective_expire_time": "2026-03至2028-03", "unsubscribe_method": "发TD退订", "contract_period": "24个月", "penalty_terms": "无违约金"}}
+        ]
+      },
+      "expected": {"must_liable": ["4-3-3"], "must_risk": [], "forbidden_liable": ["2-3-1", "2-3-2", "4-2-1"]}
+    },
+    {
+      "eval_case_id": "REG-P39-421-DOWNGRADE",
+      "category": "POLICY_REGRESSION",
+      "description": "口径39防回归：协议未突出明示，但同案有2-3-1实质有责 -> 4-2-1必须降级不得进有责列表",
+      "input": {
+        "business_handle_date": "2025-08-01",
+        "appeal_submitted_date": "2025-09-01",
+        "artifacts": [
+          {"artifact_id": "a1", "logical_index": 1, "declared_name": "协议", "status": "RECOGNIZED", "content_types": ["ATT-AGR"], "typography": "NOT_PROMINENT", "has_typography_section": true, "extracted_elements": {"agreement_name": "合约", "signed_time": "2025-08-01", "validity_period": "24个月"}}
+        ]
+      },
+      "expected": {"must_liable": ["2-3-1"], "must_risk": ["2-3-2"], "forbidden_liable": ["4-2-1"]}
+    },
+    {
+      "eval_case_id": "REG-P40-BLUR-RISK",
+      "category": "POLICY_REGRESSION",
+      "description": "口径40第②步防回归：告知短信存在但图片模糊识别失败 -> 事实不清落风险待核，禁止误判2-3-1有责",
+      "input": {
+        "business_handle_date": "2025-08-01",
+        "appeal_submitted_date": "2025-09-01",
+        "artifacts": [
+          {"artifact_id": "a1", "logical_index": 1, "declared_name": "办理成功短信截图", "status": "RECOG_FAILED", "content_types": ["ATT-SMS-OK"]},
+          {"artifact_id": "a2", "logical_index": 2, "declared_name": "协议", "status": "RECOGNIZED", "content_types": ["ATT-AGR"], "typography": "PROMINENT", "has_typography_section": true, "extracted_elements": {"agreement_name": "合约", "signed_time": "2025-08-01", "validity_period": "24个月"}},
+          {"artifact_id": "a3", "logical_index": 3, "declared_name": "确认单", "status": "RECOGNIZED", "content_types": ["ATT-VER"], "extracted_elements": {"confirm_evidence_fulltext": "OK", "user_confirm_voucher": "OK"}}
+        ]
+      },
+      "expected": {"must_liable": [], "must_risk": ["2-3-1", "2-3-2"], "forbidden_liable": ["2-3-1"]}
+    },
+    {
+      "eval_case_id": "REG-P40-MISPLACED-RISK",
+      "category": "POLICY_REGRESSION",
+      "description": "口径40第③步防回归：告知短信被错传为其他附件，全文检出短信内容 -> 风险待核禁判2-3-1有责",
+      "input": {
+        "business_handle_date": "2025-08-01",
+        "appeal_submitted_date": "2025-09-01",
+        "artifacts": [
+          {"artifact_id": "a5", "logical_index": 5, "declared_name": "其他材料", "status": "RECOGNIZED", "content_types": ["ATT-ALL"], "full_verbatim_text": "【中国移动】您已办理成功5G套餐，资费129元/月，发TD退订"},
+          {"artifact_id": "a2", "logical_index": 2, "declared_name": "协议", "status": "RECOGNIZED", "content_types": ["ATT-AGR"], "typography": "PROMINENT", "has_typography_section": true, "extracted_elements": {"agreement_name": "合约", "signed_time": "2025-08-01", "validity_period": "24个月"}},
+          {"artifact_id": "a3", "logical_index": 3, "declared_name": "确认单", "status": "RECOGNIZED", "content_types": ["ATT-VER"], "extracted_elements": {"confirm_evidence_fulltext": "OK", "user_confirm_voucher": "OK"}}
+        ]
+      },
+      "expected": {"must_liable": [], "must_risk": ["2-3-1", "2-3-2"], "forbidden_liable": ["2-3-1"]}
+    },
+    {
+      "eval_case_id": "REG-P29-NARROW-REVERSE",
+      "category": "POLICY_REGRESSION",
+      "description": "口径29防回归：金融关联4-4-9(倒置)缺凭证直接有责，4-4-1(一般)缺凭证只能风险待核",
+      "input": {
+        "business_handle_date": "2025-08-01",
+        "appeal_submitted_date": "2025-09-01",
+        "extra_recalled": {"4-4-9": ["CHA:A-11"], "4-4-1": ["CHA:A-11"]},
+        "artifacts": []
+      },
+      "expected": {"must_liable": ["4-4-9"], "must_risk": ["4-4-1"], "forbidden_liable": ["4-4-1"]}
+    },
+    {
+      "eval_case_id": "REG-P31-WRONG-PLATFORM",
+      "category": "POLICY_REGRESSION",
+      "description": "口径31/33防回归：提交快速投诉管理平台截图不能替代综合管理平台，2-3-2必须进风险待核",
+      "input": {
+        "business_handle_date": "2025-08-01",
+        "appeal_submitted_date": "2025-09-01",
+        "external_verifications": {
+          "SMS_COMPREHENSIVE_PLATFORM": {"status": "HIT_MATCH", "platform_name": "快速投诉管理平台"}
+        },
+        "artifacts": []
+      },
+      "expected": {"must_liable": ["2-3-1"], "must_risk": ["2-3-2"], "forbidden_liable": ["2-3-2"]}
+    },
+    {
+      "eval_case_id": "REG-P34-SIGNATURE-MASKED",
+      "category": "POLICY_REGRESSION",
+      "description": "口径34防回归：4-4-6 告知书签名脱敏不可核验，必须进风险待核严禁直接判有责",
+      "input": {
+        "business_handle_date": "2025-08-01",
+        "appeal_submitted_date": "2025-09-01",
+        "extra_recalled": {"4-4-6": ["CHA:A-11"]},
+        "artifacts": [
+          {"artifact_id": "a1", "logical_index": 1, "declared_name": "金融告知书", "status": "RECOGNIZED", "content_types": ["ATT-AGR"], "signature_state": "masked", "has_typography_section": true, "typography": "PROMINENT", "extracted_elements": {"agreement_name": "金融告知书", "signed_time": "2025-08-01", "validity_period": "24个月"}}
+        ]
+      },
+      "expected": {"must_liable": [], "must_risk": ["4-4-6"], "forbidden_liable": ["4-4-6"]}
+    },
+    {
+      "eval_case_id": "REG-P13-EXEMPT-BOUNDARY",
+      "category": "POLICY_REGRESSION",
+      "description": "口径13防回归：超半年业务豁免2-3-1，但绝不豁免4-1-1协议与3-5-1近5个月账单",
+      "input": {
+        "business_handle_date": "2024-01-01",
+        "appeal_submitted_date": "2025-08-01",
+        "extra_recalled": {"3-5-1": ["CHA:A-1"]},
+        "artifacts": []
+      },
+      "expected": {"must_liable": ["4-1-1", "3-5-1"], "must_risk": [], "forbidden_liable": ["2-3-1"]}
+    }
+  ]
+}

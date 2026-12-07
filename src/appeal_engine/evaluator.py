@@ -60,12 +60,12 @@ DEFAULT_CLAUSE_SPECS: dict[str, ClauseEvidenceSpec] = {
         required_elements=("confirm_evidence_fulltext",),
     ),
     "2-2-2": ClauseEvidenceSpec(
-        target_content_types=frozenset({"ATT-AGR", "ATT-VER", "ATT-SMS-CONFIRM", "ATT-REC"}),
+        target_content_types=frozenset({"ATT-VER", "ATT-SMS-CONFIRM", "ATT-REC"}),
         keywords=("确认", "签字", "验证码", "同意办理"),
         required_elements=("user_confirm_voucher",),
     ),
     "2-2-3": ClauseEvidenceSpec(
-        target_content_types=frozenset({"ATT-AGR", "ATT-VER", "ATT-SMS-CONFIRM", "ATT-REC"}),
+        target_content_types=frozenset({"ATT-VER", "ATT-SMS-CONFIRM", "ATT-REC"}),
         keywords=("确认", "开通", "代扣费", "验证码"),
         required_elements=("user_confirm_voucher",),
     ),
@@ -83,6 +83,21 @@ DEFAULT_CLAUSE_SPECS: dict[str, ClauseEvidenceSpec] = {
         target_content_types=frozenset({"ATT-BILL"}),
         keywords=("月度账单", "消费合计", "月费", "话费账单"),
         required_elements=("bill_month", "phone_number", "total_amount"),
+    ),
+    "3-4-2": ClauseEvidenceSpec(
+        target_content_types=frozenset({"ATT-SMS-TR"}),
+        keywords=("接近限量", "已使用流量", "套餐限量", "流量提醒"),
+        required_elements=("used_traffic", "quota_limit"),
+    ),
+    "2-4-2": ClauseEvidenceSpec(
+        target_content_types=frozenset({"ATT-AGR", "ATT-VER", "ATT-SMS-CONFIRM", "ATT-REC"}),
+        keywords=("变更套餐", "确认", "验证码", "签字"),
+        required_elements=("user_confirm_voucher",),
+    ),
+    "4-3-3": ClauseEvidenceSpec(
+        target_content_types=frozenset({"ATT-CON"}),
+        keywords=("申诉原文", "核查情况", "联系记录", "已回应"),
+        required_elements=("all_demands_addressed",),
     ),
 }
 
@@ -172,9 +187,53 @@ class DeterministicLiabilityEvaluator:
                 )
                 continue
 
-            # Step 4A: 特殊口径优先路由（2-3-2 三分支 口径31/33）
+            # Step 4A: 特殊口径优先路由（2-3-2 三分支 口径31/33；2-3-3 外部资费公示库 口径14）
             if clause_code == "2-3-2":
                 out = evaluate_clause_2_3_2(case)
+            elif clause_code == "2-3-3":
+                ext_tar = case.external_verifications.get("TARIFF_PUBLICITY")
+                if ext_tar is None or ext_tar.status.value in ("ADAPTER_UNAVAILABLE", "TIMEOUT"):
+                    from .policy_guardrails import GuardrailOutcome
+                    out = GuardrailOutcome(
+                        verdict=Verdict.RISK_PENDING,
+                        bucket=ReportBucket.RISK_LIST,
+                        trigger_facts="2025-07-01 后办理凭证触发 2-3-3 公示一致性核验，缺少外部资费报送库数据（口径14）",
+                        current_gap="资费报送库/公示信息缺失，不得跳过或默认通过",
+                        external_query_path="请登录省分资费报送库或网厅资费公示专区核对方案编号及资费要素并截图补传",
+                        policies_applied=["POLICY-14"],
+                    )
+                elif ext_tar.status.value in ("HIT_MISMATCH", "NOT_FOUND"):
+                    from .policy_guardrails import GuardrailOutcome
+                    out = GuardrailOutcome(
+                        verdict=Verdict.LIABLE,
+                        bucket=ReportBucket.LIABLE_LIST,
+                        trigger_facts=f"办理凭证资费要素与资费报送库/公示不一致（{ext_tar.detail or ext_tar.status.value}）",
+                        policies_applied=["POLICY-14"],
+                    )
+                else:
+                    from .policy_guardrails import GuardrailOutcome
+                    out = GuardrailOutcome(
+                        verdict=Verdict.NOT_LIABLE,
+                        bucket=ReportBucket.PROCESS_LOG,
+                        trigger_facts="办理凭证与资费报送库/公示信息核对一致",
+                        policies_applied=["POLICY-14"],
+                    )
+            elif clause_code == "4-3-1" and "REPORT_CONTRADICTS_EVIDENCE_SYSTEM_ERROR" in case.dispute_type_tags:
+                from .policy_guardrails import GuardrailOutcome
+                out = GuardrailOutcome(
+                    verdict=Verdict.LIABLE,
+                    bucket=ReportBucket.LIABLE_LIST,
+                    trigger_facts="企业自提凭证反证报告陈述或存在工作人员/系统差错，按口径17/26归口 4-3-1",
+                    policies_applied=["POLICY-17", "POLICY-26"],
+                )
+            elif clause_code == "4-3-3" and "REPORT_OMITTED_APPEAL_DEMAND" in case.dispute_type_tags:
+                from .policy_guardrails import GuardrailOutcome
+                out = GuardrailOutcome(
+                    verdict=Verdict.LIABLE,
+                    bucket=ReportBucket.LIABLE_LIST,
+                    trigger_facts="报告未针对用户全部申诉诉求作出实质回应，按 RPT-01 与口径17 归口 4-3-3",
+                    policies_applied=["POLICY-17", "RPT-01"],
+                )
             else:
                 # Step 4B: 签名依赖条款护栏（口径34）
                 sig_out = None
