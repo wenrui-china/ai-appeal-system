@@ -1,4 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT_DIR="$(git rev-parse --show-toplevel)"
+
+# 强校验：若本次提交包含核心代码/前端/规则/迁移变更，必须同步更新 docs/需求变更记录.md
+STAGED_FILES="$(git diff --cached --name-only -z | tr '\0' '\n')"
+if echo "$STAGED_FILES" | grep -qE '^(src/|web/|rules/|migrations/)'; then
+  if ! echo "$STAGED_FILES" | grep -qF 'docs/需求变更记录.md'; then
+    echo "❌ [BLOCKED] 检测到代码/前端/规则变更，但未同步更新 docs/需求变更记录.md！"
+    echo "   请先在 docs/需求变更记录.md 顶部追加本次 CR-xxx 需求变更记录并 git add 后再提交。"
+    exit 1
+  fi
+fi
+
 exec "$ROOT_DIR/scripts/ci_gate.sh"
