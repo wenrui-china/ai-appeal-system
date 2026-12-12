@@ -493,8 +493,72 @@ def _evaluate_single_attachment_rule(
             "请核对验证码确认短信全文是否满足 40 号文及 2025-07-01 起的必要信息清单要求。",
         )
 
-    # 9. 其他单附件规则（CRM/TAR/CON/SMS-TR/SMS-OVER/SMS-EXP/SMS-REN/MKT/CERT）
-    if rid.startswith("CON-") or att.att_type == "ATT-CON":
+    # 9. CRM 业务受理/号码基本信息记录 CRM-01..16
+    if rid.startswith("CRM-"):
+        is_finance_crm = any(k in (text + att.original_filename) for k in ("金融", "信用购", "分期", "保理", "橙分期", "花呗"))
+        is_free_gift_crm = any(k in text for k in ("免费赠送", "免费领", "赠送体验", "0元享", "0元购"))
+        is_promo_crm = any(k in text for k in ("优惠活动", "打折", "减免", "返费", "赠费", "促销"))
+        is_otp_crm = any(k in text for k in ("验证码", "二次确认", "短信确认"))
+
+        if rid == "CRM-01":
+            if any(k in text for k in ("客户名称", "用户姓名", "姓名", "户主", "机主", "联系人")):
+                return _rule_result(pkg, rule, "PASS", "CRM 记录中已检出用户姓名字段")
+            return _rule_result(pkg, rule, "FAIL", "CRM 记录未检出用户姓名/客户名称字段", "请核对截图是否完整截取客户名称栏位。")
+        if rid == "CRM-02":
+            if PHONE_RE.search(text) or any(k in text for k in ("服务号码", "手机号码", "业务号码", "用户号码", "号码")):
+                return _rule_result(pkg, rule, "PASS", "CRM 记录中已检出办理业务的手机号码")
+            return _rule_result(pkg, rule, "FAIL", "CRM 记录未检出办理业务的手机号码", "请补充带完整涉诉手机号码的 CRM 系统截图。")
+        if rid == "CRM-03":
+            if any(k in text for k in ("套餐", "产品名称", "业务名称", "主资费", "宽带", "副卡", "合约", "流量", "品牌")):
+                return _rule_result(pkg, rule, "PASS", "CRM 记录中已明确标注业务/套餐名称")
+            return _rule_result(pkg, rule, "FAIL", "CRM 记录未检出明确的业务/套餐名称", "请补充包含具体订购业务名称的受理记录。")
+        if rid == "CRM-04":
+            if TIME_HM_RE.search(text):
+                return _rule_result(pkg, rule, "PASS", "CRM 记录中包含精确到分/秒的办理/入网时间")
+            if any(k in text for k in ("入网时间", "办理时间", "受理时间", "生效时间", "开户时间", "202")):
+                return _rule_result(pkg, rule, "FAIL", "CRM 记录仅有日期或时间字段，未见精确到秒的办理时间戳", "请导出包含精确到秒（HH:MM:SS）的业务受理日志。")
+            return _rule_result(pkg, rule, "FAIL", "CRM 记录未检出办理时间", "请补充带精确办理时间的系统受理记录。")
+        if rid == "CRM-05":
+            if any(k in text for k in ("营业厅", "渠道", "10086", "手厅", "掌厅", "APP", "网厅", "工号", "受理点", "部门", "门店")):
+                return _rule_result(pkg, rule, "PASS", "CRM 记录中已标注办理渠道/受理机构信息")
+            return _rule_result(pkg, rule, "FAIL", "CRM 记录未检出办理渠道（营业厅/10086/APP等）", "请补充包含受理渠道或工号归属部门的截图。")
+        if rid == "CRM-06":
+            if any(k in text for k in ("正常", "在用", "已生效", "已开通", "已退订", "停机", "销户", "用户状态", "状态", "生效")):
+                return _rule_result(pkg, rule, "PASS", "CRM 记录中已标注业务/号码当前状态")
+            return _rule_result(pkg, rule, "FAIL", "CRM 记录未检出业务/号码当前状态", "请核对截图是否包含业务当前生效/退订状态栏。")
+        if rid == "CRM-08":
+            if any(k in text for k in ("订单", "流水", "受理", "订购", "CRM", "BOSS", "基本信息", "号码", "用户")):
+                return _rule_result(pkg, rule, "PASS", "已提供规范的 CRM/系统记录凭证")
+            return _rule_result(pkg, rule, "FAIL", "未检出规范的系统订购/受理凭证信息", "请从 CRM/BOSS 系统导出完整订购凭证截图。")
+        if rid == "CRM-10":
+            if not is_otp_crm or (handle_dt and handle_dt < date(2024, 8, 8)):
+                return _rule_result(pkg, rule, "NOT_APPLICABLE", "非 2024-08-08 及以后验证码办理凭证，不适用")
+            missing = [k for k, kws in [
+                ("办理渠道", ("营业厅", "渠道", "APP", "10086")),
+                ("资费标准", ("元", "资费", "月费")),
+                ("合约期", ("合约", "期限", "月")),
+                ("退订/违约责任", ("退订", "违约", "销户", "携转")),
+            ] if not any(w in text for w in kws)]
+            if not missing:
+                return _rule_result(pkg, rule, "PASS", "验证码办理记录必要信息要素齐全")
+            return _rule_result(pkg, rule, "FAIL", f"验证码办理记录缺少要素：{'、'.join(missing)}", "请核对完整验证码记录。")
+        if rid == "CRM-11":
+            if not is_free_gift_crm:
+                return _rule_result(pkg, rule, "NOT_APPLICABLE", "当前记录未涉及免费赠送类业务，不适用")
+            if any(k in text for k in ("在网", "合约期", "最低消费", "违约金")):
+                return _rule_result(pkg, rule, "FAIL", "免费赠送业务记录中出现合约期/在网期限/最低消费等限制条件", "核查是否违反免费赠送不得附加限制条件规定（2-1-1）。")
+            return _rule_result(pkg, rule, "PASS", "未见免费赠送附加限制性条件")
+        if rid in ("CRM-12", "CRM-13"):
+            if not is_promo_crm:
+                return _rule_result(pkg, rule, "NOT_APPLICABLE", "当前记录未涉及优惠打折/减免返费活动，不适用")
+            return _rule_result(pkg, rule, "PENDING_VERIFY", "涉及优惠活动，请人工核对系统记录与宣传承诺及无合约可选方案一致", f"请核验：{rule.get('rule_name', '')}")
+        if rid in ("CRM-14", "CRM-15", "CRM-16"):
+            if not is_finance_crm:
+                return _rule_result(pkg, rule, "NOT_APPLICABLE", "非金融/信用购类业务记录，不适用")
+            return _rule_result(pkg, rule, "PENDING_VERIFY", "金融类 CRM 记录需核验年龄/本人办理/合约全量留存与7天无理由退订", f"请核验：{rule.get('rule_name', '')}")
+
+    # 10. 联系/回访/平台记录 CON-01..03
+    if rid.startswith("CON-"):
         if "快速投诉" in text and "综合管理平台" not in text:
             return _rule_result(
                 pkg,
@@ -503,7 +567,48 @@ def _evaluate_single_attachment_rule(
                 "附件来源为「快速投诉管理平台」，按口径31不可等同省分综合管理平台",
                 "请登录省分「综合管理平台」查询下行告知短信留存并补传截图。",
             )
+        if rid == "CON-01":
+            return _rule_result(pkg, rule, "PASS", "已检出联系用户的精确时间") if TIME_HM_RE.search(text) else _rule_result(pkg, rule, "FAIL", "联系记录未检出精确联系时间", "请补传带精确联系时间的系统截图。")
+        if rid == "CON-02":
+            return _rule_result(pkg, rule, "PASS", "已检出联系方式（电话/短信/外呼等）") if any(k in text for k in ("电话", "短信", "外呼", "致电", "微信", "10086")) else _rule_result(pkg, rule, "FAIL", "联系记录未标注联系方式", "请补充联系方式字段。")
+        if rid == "CON-03":
+            return _rule_result(pkg, rule, "PASS", "已检出联系结果记录") if any(k in text for k in ("接通", "未接", "拒接", "关机", "满意", "不满意", "已联系", "回复")) else _rule_result(pkg, rule, "FAIL", "联系记录未明确记录联系结果", "请补充接通/未接通/沟通结果。")
 
+    # 11. 流量接近限量提醒 / 超套提醒短信 SMS-TR-* / SMS-OV-*
+    if rid.startswith("SMS-TR-") or rid.startswith("SMS-OV-"):
+        sms_rem_map: dict[str, tuple[tuple[str, ...], str]] = {
+            "SMS-TR-01": (("中国移动", "移动", "10086"), "流量提醒短信缺少运营商企业名称"),
+            "SMS-TR-02": (("13", "14", "15", "16", "17", "18", "19", "号码"), "流量提醒短信缺少接收号码"),
+            "SMS-TR-03": ((":", "202", "年", "月"), "流量提醒短信缺少发送精确时间"),
+            "SMS-TR-04": (("MB", "GB", "已用", "已使用", "流量"), "流量提醒短信缺少已使用流量数值"),
+            "SMS-TR-05": (("%", "50%", "80%", "90%", "100%", "限量", "封顶"), "流量提醒短信缺少触达阈值比例说明"),
+            "SMS-OV-01": (("中国移动", "移动", "10086"), "超套提醒短信缺少运营商企业名称"),
+            "SMS-OV-02": (("13", "14", "15", "16", "17", "18", "19", "号码"), "超套提醒短信缺少接收手机号"),
+            "SMS-OV-03": ((":", "202", "年", "月"), "超套提醒短信缺少发送精确时间"),
+            "SMS-OV-04": (("流量", "语音", "短信", "套外", "超出"), "超套提醒短信缺少超出套餐类型说明"),
+            "SMS-OV-05": (("元", "费用", "扣费", "计费"), "超套提醒短信缺少超出部分费用说明"),
+        }
+        if rid in sms_rem_map:
+            kws, fail_msg = sms_rem_map[rid]
+            if any(k in text for k in kws) or (rid in ("SMS-TR-02", "SMS-OV-02") and PHONE_RE.search(text)):
+                return _rule_result(pkg, rule, "PASS", "提醒短信中已检出对应必备要素")
+            return _rule_result(pkg, rule, "FAIL", fail_msg, "请核对提醒短信完整原文及近6个月逐月发送记录。")
+
+    # 12. 资费公示 TAR-01..09
+    if rid.startswith("TAR-"):
+        tar_map: dict[str, tuple[tuple[str, ...], str]] = {
+            "TAR-01": (("网厅", "手厅", "APP", "官网", "营业厅", "公示", "资费专区", "中国移动"), "资费公示缺少公示平台/渠道标识"),
+            "TAR-02": (("202", "上线", "发布", "生效", "日期"), "资费公示缺少发布/上线时间"),
+            "TAR-03": (("套餐", "业务", "方案", "名称", "资费"), "资费公示缺少套餐/业务名称"),
+            "TAR-04": (("元", "月费", "资费标准", "分钟", "流量"), "资费公示缺少完整资费标准说明"),
+        }
+        if rid in tar_map:
+            kws, fail_msg = tar_map[rid]
+            if any(k in text for k in kws):
+                return _rule_result(pkg, rule, "PASS", "资费公示材料中已检出对应要素")
+            return _rule_result(pkg, rule, "FAIL", fail_msg, "请补传完整官方资费公示页截图。")
+
+    # 13. 其他单附件规则兜底
     if has_text:
         return _rule_result(
             pkg,

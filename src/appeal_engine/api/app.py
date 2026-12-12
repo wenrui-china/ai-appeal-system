@@ -218,6 +218,14 @@ def create_app(
         allow_headers=["*"],
     )
 
+    @app.middleware("http")
+    async def no_cache_frontend_assets(request: Any, call_next: Any) -> Any:
+        response = await call_next(request)
+        path = request.url.path
+        if path == "/" or path.endswith((".html", ".js", ".css")):
+            response.headers["Cache-Control"] = "no-cache, must-revalidate"
+        return response
+
     @app.get("/healthz")
     def healthz() -> dict[str, Any]:
         return {

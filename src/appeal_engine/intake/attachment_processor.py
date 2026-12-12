@@ -22,6 +22,7 @@ from ..evidence.pdf_renderer import ALLOW_PDF_TEXT_LAYER_TYPOGRAPHY, render_pdf_
 from ..evidence.vlm_client import OpenAICompatibleVLMClient, VLMConfig
 from ..models import EvidenceArtifact, EvidenceStatus, SignatureState, TypographyConclusion
 from .document_parser import extract_plain_text_from_file
+from .local_ocr import run_local_ocr
 
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tif", ".tiff"}
 PDF_EXTS = {".pdf"}
@@ -524,12 +525,27 @@ def process_uploaded_attachments(
                     parse_engine = "vlm-openai-compatible"
                     model_name = vlm_client.config.model_name
                 except Exception as exc:
-                    notes.append(f"VLM 视觉调用失败，已降级本地质检：{exc}")
-                    needs_ai = True
+                    notes.append(f"VLM 视觉调用失败，尝试本地 RapidOCR 兜底：{exc}")
+                    ocr_res = run_local_ocr(path)
+                    if ocr_res and ocr_res.text:
+                        extracted_text = ocr_res.text
+                        parse_engine = ocr_res.engine
+                        model_name = "PP-OCRv4-ONNX"
+                    else:
+                        needs_ai = True
             else:
                 if not extracted_text:
-                    needs_ai = True
-                    notes.append("未配置 VLM 视觉模型接口：已完成 GEN-01 分辨率/清晰度硬质检，图像文字与排版要素待接入 VLM 自动识别。")
+                    ocr_res = run_local_ocr(path)
+                    if ocr_res and ocr_res.text:
+                        extracted_text = ocr_res.text
+                        parse_engine = ocr_res.engine
+                        model_name = "PP-OCRv4-ONNX"
+                        notes.append(
+                            f"已通过本地离线 OCR（PP-OCRv4）识别 {ocr_res.line_count} 行文本（平均置信度 {ocr_res.avg_confidence:.1%}）"
+                        )
+                    else:
+                        needs_ai = True
+                        notes.append("本地 OCR 未识别出有效文字，建议检查图片清晰度或配置 VLM 视觉模型接口。")
 
         elif ext in PDF_EXTS:
             media_kind = "pdf"
@@ -581,10 +597,19 @@ def process_uploaded_attachments(
                 except Exception as exc:
                     notes.append(f"PDF 文本提取失败：{exc}")
 
+            # 若为纯扫描版 PDF（无文本层），自动对首页渲染图跑本地 RapidOCR
+            if not extracted_text and preview_path:
+                ocr_res = run_local_ocr(preview_path)
+                if ocr_res and ocr_res.text:
+                    extracted_text = ocr_res.text
+                    parse_engine = "pymupdf+rapidocr"
+                    model_name = "PP-OCRv4-ONNX"
+                    notes.append(f"扫描版 PDF 已通过本地离线 OCR 提取 {ocr_res.line_count} 行文本（置信度 {ocr_res.avg_confidence:.1%}）")
+
             if not ALLOW_PDF_TEXT_LAYER_TYPOGRAPHY and typography == TypographyConclusion.NOT_APPLICABLE:
                 # 留待视觉确认，不越权用 PDF 字体属性判断
                 typography = TypographyConclusion.INDETERMINABLE
-                if not vlm_enabled:
+                if not vlm_enabled and not extracted_text:
                     needs_ai = True
                     notes.append("按口径39已禁用 PDF 文本层字体样式判断，已渲染高清页图；排版加粗/标红与手写签名需 VLM 视觉核验。")
 

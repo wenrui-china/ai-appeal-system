@@ -135,6 +135,24 @@ class TestIntakeUploadPipeline(unittest.TestCase):
             self.assertEqual(len(loaded["overrides"]), 1)
             self.assertEqual(loaded["overrides"][0]["target_code"], "2-3-1")
 
+    def test_local_rapidocr_and_crm_rules_on_image(self) -> None:
+        from PIL import Image, ImageDraw  # type: ignore
+
+        from appeal_engine.intake.local_ocr import run_local_ocr
+
+        with tempfile.TemporaryDirectory() as tmp:
+            img_path = Path(tmp) / "crm_sample.png"
+            img = Image.new("RGB", (600, 180), color=(255, 255, 255))
+            draw = ImageDraw.Draw(img)
+            draw.text((20, 40), "Phone: 13812345678\nOrder: 2026-03-25 14:21:08", fill=(0, 0, 0))
+            img.save(str(img_path))
+
+            ocr = run_local_ocr(img_path)
+            self.assertIsNotNone(ocr)
+            assert ocr is not None
+            self.assertEqual(ocr.engine, "rapidocr-onnx")
+            self.assertIn("13812345678", ocr.text)
+
     def test_fastapi_demo_upload_and_preview_endpoints(self) -> None:
         from appeal_engine.api.app import create_app
 
