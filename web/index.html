@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AI+有责申诉预审与判责工作台 · 中国移动多省基线版</title>
-  <link rel="stylesheet" href="./styles.css?v=20261212c" />
+  <link rel="stylesheet" href="./styles.css?v=20261212d" />
 </head>
 <body>
   <div class="shell">
@@ -157,24 +157,6 @@
               </label>
             </div>
           </details>
-        </div>
-
-        <!-- Live Real-Time Parsing & Adjudication Progress Panel -->
-        <div id="intakeProgressPanel" class="panel intake-progress-panel hidden">
-          <div class="progress-head">
-            <div class="progress-title-row">
-              <span id="intakeProgressSpinner" class="progress-dot-pulse"></span>
-              <strong id="intakeProgressHeadline">准备上传并解析…</strong>
-            </div>
-            <div class="progress-stats mono">
-              <span id="intakeProgressElapsed">0.0s</span>
-              <span id="intakeProgressPct">0%</span>
-            </div>
-          </div>
-          <div class="sse-track" style="height:8px;margin:8px 0 10px">
-            <div id="intakeProgressFill" class="sse-fill" style="width:0%"></div>
-          </div>
-          <div id="intakeProgressLog" class="progress-log"></div>
         </div>
 
         <!-- Parsing & Per-Attachment Compliance Results -->
@@ -428,6 +410,30 @@
     </div>
   </div>
 
+  <!-- Centered Floating Real-Time Parsing Progress Modal -->
+  <div id="intakeProgressModal" class="progress-modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="实时解析进度">
+    <div class="progress-modal-card">
+      <div class="progress-modal-head">
+        <div class="progress-title-row">
+          <span id="intakeProgressSpinner" class="progress-dot-pulse"></span>
+          <strong>实时解析与逐附件合规判责</strong>
+        </div>
+        <div class="progress-stats mono">
+          <span id="intakeProgressElapsed">0.0s</span>
+          <span id="intakeProgressPct">0%</span>
+          <button type="button" id="btnCloseProgressModal" class="icon-close hidden" aria-label="关闭">×</button>
+        </div>
+      </div>
+      <div class="progress-modal-body">
+        <div id="intakeProgressHeadline" class="progress-active-banner">准备上传并解析…</div>
+        <div class="sse-track" style="height:10px;margin:10px 0 12px">
+          <div id="intakeProgressFill" class="sse-fill" style="width:0%"></div>
+        </div>
+        <div id="intakeProgressLog" class="progress-log"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- In-Page Original Image Lightbox Modal -->
   <div id="imageLightboxModal" class="lightbox-backdrop hidden" role="dialog" aria-modal="true" aria-label="原图放大预览">
     <div class="lightbox-toolbar">
@@ -450,6 +456,6 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="./app.js?v=20261212c"></script>
+  <script src="./app.js?v=20261212d"></script>
 </body>
 </html>

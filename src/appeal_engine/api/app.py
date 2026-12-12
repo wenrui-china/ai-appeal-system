@@ -223,7 +223,9 @@ def create_app(
         response = await call_next(request)
         path = request.url.path
         if path == "/" or path.endswith((".html", ".js", ".css")):
-            response.headers["Cache-Control"] = "no-cache, must-revalidate"
+            response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+            response.headers["Pragma"] = "no-cache"
+            response.headers["Expires"] = "0"
         return response
 
     @app.get("/healthz")
@@ -247,6 +249,7 @@ def create_app(
             "package_id": pkg.package_id,
             "province_code": pkg.province_code,
             "version": pkg.version,
+            "ui_version": "20261212d",
             "checksum_sha256": pkg.checksum_sha256,
             "policy_switches": pkg.policy_switches,
             "stats": pkg.raw.get("stats", {}),

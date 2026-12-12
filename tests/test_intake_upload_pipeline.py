@@ -320,6 +320,14 @@ class TestIntakeUploadPipeline(unittest.TestCase):
                 self.assertIn("短信.txt", st_text)
                 self.assertIn("event: completed", st_text)
 
+                # 验证首页与 JS 返回 no-store 强防缓存头，且已包含悬浮进度弹窗与原图 Lightbox
+                s_idx, b_idx, h_idx = await call("GET", "/")
+                self.assertEqual(s_idx, 200)
+                self.assertIn("no-store", h_idx.get("cache-control", "").lower())
+                idx_html = b_idx.decode("utf-8")
+                self.assertIn("intakeProgressModal", idx_html)
+                self.assertIn("imageLightboxModal", idx_html)
+
             asyncio.run(scenario())
 
 

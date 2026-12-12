@@ -1,5 +1,7 @@
 // AI+有责申诉预审与判责工作台 — 交互原型（支持 FastAPI 同端口实算 + 离线零构建降级）
 
+const UI_VERSION = "20261212d";
+
 const STATE = {
   view: "intake",
   rev: 1,
@@ -1016,9 +1018,14 @@ async function bootstrapLiveBackend() {
     return;
   }
   try {
-    const res = await fetch("/api/v1/rules/active");
+    const res = await fetch("/api/v1/rules/active", { cache: "no-store" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const meta = await res.json();
+    if (meta.ui_version && meta.ui_version !== UI_VERSION && !sessionStorage.getItem("reloaded_" + meta.ui_version)) {
+      sessionStorage.setItem("reloaded_" + meta.ui_version, "1");
+      window.location.reload();
+      return;
+    }
     STATE.liveRuleMeta = meta;
     if (meta.policy_switches) {
       Object.keys(STATE.switches).forEach((k) => {
@@ -1629,8 +1636,13 @@ async function loadIntakeInitData() {
   let progressTimer = null;
   let progressStartMs = 0;
 
+  document.getElementById("btnCloseProgressModal").addEventListener("click", () => {
+    document.getElementById("intakeProgressModal").classList.add("hidden");
+  });
+
   function resetIntakeProgress(initialMsg) {
-    const panel = document.getElementById("intakeProgressPanel");
+    const modal = document.getElementById("intakeProgressModal");
+    const closeBtn = document.getElementById("btnCloseProgressModal");
     const spinner = document.getElementById("intakeProgressSpinner");
     const headline = document.getElementById("intakeProgressHeadline");
     const pctEl = document.getElementById("intakeProgressPct");
@@ -1638,7 +1650,8 @@ async function loadIntakeInitData() {
     const elapsedEl = document.getElementById("intakeProgressElapsed");
     const logEl = document.getElementById("intakeProgressLog");
 
-    panel.classList.remove("hidden");
+    modal.classList.remove("hidden");
+    closeBtn.classList.add("hidden");
     spinner.className = "progress-dot-pulse";
     headline.textContent = initialMsg || "正在上传文件…";
     pctEl.textContent = "1%";
@@ -1657,7 +1670,6 @@ async function loadIntakeInitData() {
 
   function appendProgressLog(msg, state = "active") {
     const logEl = document.getElementById("intakeProgressLog");
-    // 将之前的 active 行标记为已完成
     logEl.querySelectorAll(".progress-log-row.active").forEach((row) => {
       row.classList.remove("active");
       row.classList.add("done");
@@ -1675,15 +1687,19 @@ async function loadIntakeInitData() {
 
   function finishIntakeProgress(msg, isError = false) {
     clearInterval(progressTimer);
+    const modal = document.getElementById("intakeProgressModal");
+    const closeBtn = document.getElementById("btnCloseProgressModal");
     const spinner = document.getElementById("intakeProgressSpinner");
     const headline = document.getElementById("intakeProgressHeadline");
     const pctEl = document.getElementById("intakeProgressPct");
     const fill = document.getElementById("intakeProgressFill");
     spinner.className = `progress-dot-pulse ${isError ? "err" : "done"}`;
     headline.textContent = msg;
+    closeBtn.classList.remove("hidden");
     if (!isError) {
       pctEl.textContent = "100%";
       fill.style.width = "100%";
+      setTimeout(() => modal.classList.add("hidden"), 650);
     }
     appendProgressLog(msg, isError ? "err" : "done");
   }
