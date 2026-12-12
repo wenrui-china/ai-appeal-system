@@ -1330,7 +1330,16 @@ function renderIntakeResult() {
         const cid = encodeURIComponent(data.case_id);
         if ((a.media_kind === "image" || a.media_kind === "pdf") && a.preview_file_id) {
           const url = `/api/v1/cases/${cid}/files/${encodeURIComponent(a.preview_file_id)}`;
-          previewHtml += `<a href="${url}" target="_blank" title="点击查看大图"><img class="att-preview-img" src="${url}" alt="${escHtml(a.original_filename)}" /></a>`;
+          const metaTxt = a.image_quality
+            ? `${a.image_quality.width}×${a.image_quality.height} px · 清晰度 ${a.image_quality.sharpness_score}`
+            : a.media_kind === "pdf"
+            ? `PDF 第1页 · 共 ${a.page_count} 页`
+            : "";
+          previewHtml += `
+            <div class="att-preview-wrap" data-lightbox-src="${url}" data-lightbox-title="${escHtml(`附件${a.logical_index} · ${a.original_filename}`)}" data-lightbox-meta="${escHtml(metaTxt)}" title="点击放大查看原图（滚轮缩放 / 拖拽平移）">
+              <img class="att-preview-img" src="${url}" alt="${escHtml(a.original_filename)}" />
+              <span class="att-preview-hint">🔍 点击放大原图</span>
+            </div>`;
           if (a.media_kind === "pdf") {
             previewHtml += `<div class="mono" style="font-size:11px;color:var(--text-sub)">PDF 共 ${a.page_count} 页 · 首页 200DPI 渲染图（遵循口径39）</div>`;
           }
@@ -1384,6 +1393,11 @@ function renderIntakeResult() {
           </div>`;
       })
       .join("");
+    grid.querySelectorAll(".att-preview-wrap[data-lightbox-src]").forEach((el) => {
+      el.addEventListener("click", () => {
+        openImageLightbox(el.dataset.lightboxSrc, el.dataset.lightboxTitle, el.dataset.lightboxMeta);
+      });
+    });
   }
 
   // Main report audit
@@ -1705,6 +1719,113 @@ async function loadIntakeInitData() {
     } finally {
       btn.disabled = false;
       btn.textContent = "一键生成示例 Word+ZIP 实测";
+    }
+  });
+})();
+
+// ==================== IN-PAGE IMAGE LIGHTBOX (ZOOM + PAN, ZERO DOWNLOAD) ====================
+const LB = { scale: 1, tx: 0, ty: 0, dragging: false, startX: 0, startY: 0, fitScale: 1 };
+
+function applyLightboxTransform() {
+  const img = document.getElementById("lightboxImg");
+  img.style.transform = `translate(${LB.tx}px, ${LB.ty}px) scale(${LB.scale})`;
+  document.getElementById("lbZoomLabel").textContent = `${Math.round(LB.scale * 100)}%`;
+}
+
+function fitLightboxImage() {
+  const stage = document.getElementById("lightboxStage");
+  const img = document.getElementById("lightboxImg");
+  if (!img.naturalWidth || !img.naturalHeight) return;
+  const padW = Math.max(stage.clientWidth - 48, 200);
+  const padH = Math.max(stage.clientHeight - 48, 200);
+  LB.fitScale = Math.min(padW / img.naturalWidth, padH / img.naturalHeight, 1);
+  LB.scale = LB.fitScale;
+  LB.tx = 0;
+  LB.ty = 0;
+  applyLightboxTransform();
+}
+
+function openImageLightbox(src, title, meta) {
+  const modal = document.getElementById("imageLightboxModal");
+  const img = document.getElementById("lightboxImg");
+  document.getElementById("lightboxTitle").textContent = title || "原图预览";
+  document.getElementById("lightboxMeta").textContent = meta || "";
+  LB.scale = 1;
+  LB.tx = 0;
+  LB.ty = 0;
+  modal.classList.remove("hidden");
+  img.onload = () => fitLightboxImage();
+  img.src = src;
+  if (img.complete && img.naturalWidth) fitLightboxImage();
+}
+
+function closeImageLightbox() {
+  document.getElementById("imageLightboxModal").classList.add("hidden");
+  document.getElementById("lightboxImg").src = "";
+}
+
+(function wireImageLightbox() {
+  const modal = document.getElementById("imageLightboxModal");
+  const stage = document.getElementById("lightboxStage");
+  const img = document.getElementById("lightboxImg");
+
+  document.getElementById("lbClose").addEventListener("click", closeImageLightbox);
+  document.getElementById("lbFit").addEventListener("click", fitLightboxImage);
+  document.getElementById("lbActual").addEventListener("click", () => {
+    LB.scale = 1;
+    LB.tx = 0;
+    LB.ty = 0;
+    applyLightboxTransform();
+  });
+  document.getElementById("lbZoomIn").addEventListener("click", () => {
+    LB.scale = Math.min(LB.scale * 1.25, 6);
+    applyLightboxTransform();
+  });
+  document.getElementById("lbZoomOut").addEventListener("click", () => {
+    LB.scale = Math.max(LB.scale / 1.25, 0.2);
+    applyLightboxTransform();
+  });
+
+  stage.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+    LB.scale = Math.min(Math.max(LB.scale * factor, 0.2), 6);
+    applyLightboxTransform();
+  }, { passive: false });
+
+  stage.addEventListener("mousedown", (e) => {
+    if (e.target === stage) {
+      closeImageLightbox();
+      return;
+    }
+    LB.dragging = true;
+    LB.startX = e.clientX - LB.tx;
+    LB.startY = e.clientY - LB.ty;
+    stage.classList.add("dragging");
+  });
+  window.addEventListener("mousemove", (e) => {
+    if (!LB.dragging) return;
+    LB.tx = e.clientX - LB.startX;
+    LB.ty = e.clientY - LB.startY;
+    applyLightboxTransform();
+  });
+  window.addEventListener("mouseup", () => {
+    LB.dragging = false;
+    stage.classList.remove("dragging");
+  });
+  img.addEventListener("dblclick", () => {
+    if (Math.abs(LB.scale - 1) < 0.05) {
+      fitLightboxImage();
+    } else {
+      LB.scale = 1;
+      LB.tx = 0;
+      LB.ty = 0;
+      applyLightboxTransform();
+    }
+  });
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !modal.classList.contains("hidden")) {
+      closeImageLightbox();
     }
   });
 })();

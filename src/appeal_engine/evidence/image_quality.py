@@ -105,7 +105,15 @@ def assess_image_quality(
     """
     p = Path(image_path)
     w, h = read_image_dimensions(p) if p.exists() else (0, 0)
-    res_warn = (w < min_width or h < min_height) if (w > 0 and h > 0) else (gray_grid_override is None)
+    # 兼容宽屏 CRM 横条截图（如 1669x292）与竖屏长短信截图（如 360x1200）：
+    # 只要总像素达到 min_width*min_height 且长边 >= min_width、短边 >= 120px，不误判低分辨率
+    min_pixels = min_width * min_height
+    min_short_edge = min(120, min_height)
+    if w > 0 and h > 0:
+        is_valid_strip = max(w, h) >= min_width and min(w, h) >= min_short_edge and (w * h) >= min_pixels
+        res_warn = (w < min_width or h < min_height) and not is_valid_strip
+    else:
+        res_warn = gray_grid_override is None
 
     lap_var: float | None
     if gray_grid_override is not None:

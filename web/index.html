@@ -410,6 +410,27 @@
     </div>
   </div>
 
+  <!-- In-Page Original Image Lightbox Modal -->
+  <div id="imageLightboxModal" class="lightbox-backdrop hidden" role="dialog" aria-modal="true" aria-label="原图放大预览">
+    <div class="lightbox-toolbar">
+      <div class="lightbox-title-wrap">
+        <strong id="lightboxTitle">原图预览</strong>
+        <span id="lightboxMeta" class="mono"></span>
+      </div>
+      <div class="lightbox-controls">
+        <button type="button" id="lbZoomOut" class="lb-btn" title="缩小">－</button>
+        <span id="lbZoomLabel" class="mono lb-zoom-label">100%</span>
+        <button type="button" id="lbZoomIn" class="lb-btn" title="放大">＋</button>
+        <button type="button" id="lbFit" class="lb-btn">适应屏幕</button>
+        <button type="button" id="lbActual" class="lb-btn">1:1 原图</button>
+        <button type="button" id="lbClose" class="lb-btn lb-close" aria-label="关闭">× 关闭</button>
+      </div>
+    </div>
+    <div id="lightboxStage" class="lightbox-stage">
+      <img id="lightboxImg" class="lightbox-img" src="" alt="原图放大预览" draggable="false" />
+    </div>
+  </div>
+
   <div id="toast" class="toast hidden"></div>
   <script src="./app.js"></script>
 </body>

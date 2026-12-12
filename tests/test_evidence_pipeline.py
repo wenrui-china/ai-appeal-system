@@ -42,6 +42,12 @@ class TestEvidencePipeline(unittest.TestCase):
             rep_hi = assess_image_quality(hi_res, gray_grid_override=sharp_grid)
             self.assertTrue(rep_hi.passed)
 
+            # 真实宽屏 CRM 横条截图（1669x292，总像素 487k、高清晰度）不应被误判低分辨率
+            wide_crm = Path(td) / "wide_crm.png"
+            wide_crm.write_bytes(_make_minimal_png(1669, 292))
+            rep_wide = assess_image_quality(wide_crm, gray_grid_override=sharp_grid)
+            self.assertTrue(rep_wide.passed, rep_wide.reason)
+
     def test_vlm_parser_and_27_item_quality_gate(self) -> None:
         directive = TargetedReinspectionDirective("4-4-9", "art_3", ["finance_desk_sign"], "查专席标识牌", 1)
         prompt = build_vlm_recognition_prompt("金融专席照片", reinspection=directive)

@@ -142,7 +142,7 @@ class TestIntakeUploadPipeline(unittest.TestCase):
             tmp_dir = Path(tmp)
             app = create_app(db_path=tmp_dir / "api.db", upload_root=tmp_dir / "uploads")
 
-            async def call(method: str, path: str, body: dict | None = None) -> tuple[int, bytes]:
+            async def call(method: str, path: str, body: dict | None = None) -> tuple[int, bytes, dict[str, str]]:
                 raw = json.dumps(body).encode() if body is not None else b""
                 headers = [(b"content-type", b"application/json")] if body is not None else []
                 scope = {
@@ -163,45 +163,48 @@ class TestIntakeUploadPipeline(unittest.TestCase):
                     return {"type": "http.disconnect"}
 
                 status = 0
+                resp_headers: dict[str, str] = {}
                 chunks: list[bytes] = []
 
                 async def send(msg):
                     nonlocal status
                     if msg["type"] == "http.response.start":
                         status = msg["status"]
+                        resp_headers.update({k.decode().lower(): v.decode() for k, v in msg.get("headers", [])})
                     elif msg["type"] == "http.response.body":
                         chunks.append(msg.get("body", b""))
                         if not msg.get("more_body", False):
                             done.set()
 
                 await app(scope, receive, send)
-                return status, b"".join(chunks)
+                return status, b"".join(chunks), resp_headers
 
             async def scenario():
-                s, b = await call("POST", "/api/v1/cases/demo-upload")
+                s, b, _ = await call("POST", "/api/v1/cases/demo-upload")
                 self.assertEqual(s, 200, b.decode("utf-8", errors="replace"))
                 res = json.loads(b.decode("utf-8"))
                 cid = res["case_id"]
                 self.assertGreaterEqual(res["summary"]["attachment_non_compliant"], 3)
 
-                s2, b2 = await call("GET", "/api/v1/cases")
+                s2, b2, _ = await call("GET", "/api/v1/cases")
                 self.assertEqual(s2, 200)
                 self.assertEqual(len(json.loads(b2)["cases"]), 1)
 
-                # 验证文件预览接口可返回 PDF 首页 PNG / 图片 / 录音
+                # 验证文件预览接口返回 inline 响应（不触发浏览器下载）且可返回图片字节
                 prev_att = next(a for a in res["attachment_audits"] if a.get("preview_file_id"))
-                s3, b3 = await call("GET", f"/api/v1/cases/{cid}/files/{prev_att['preview_file_id']}")
+                s3, b3, h3 = await call("GET", f"/api/v1/cases/{cid}/files/{prev_att['preview_file_id']}")
                 self.assertEqual(s3, 200)
                 self.assertGreater(len(b3), 100)
+                self.assertNotIn("attachment", h3.get("content-disposition", "").lower())
 
                 # 验证人工覆写持久化接口
-                s4, b4 = await call(
+                s4, b4, _ = await call(
                     "POST",
                     f"/api/v1/cases/{cid}/overrides",
                     {"target_code": "2-3-1", "reason_tag": "EXT_VERIFIED", "reason_detail": "人工复核通过"},
                 )
                 self.assertEqual(s4, 200)
-                s5, b5 = await call("GET", f"/api/v1/cases/{cid}")
+                s5, b5, _ = await call("GET", f"/api/v1/cases/{cid}")
                 self.assertEqual(len(json.loads(b5)["overrides"]), 1)
 
                 # 验证真实 multipart/form-data 上传端点 (/api/v1/cases/upload-and-audit)

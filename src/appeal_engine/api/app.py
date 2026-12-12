@@ -492,14 +492,20 @@ def create_app(
         )
 
     @app.get("/api/v1/cases/{case_id}/files/{file_id}")
-    def get_case_file_preview(case_id: str, file_id: str) -> Any:
+    def get_case_file_preview(case_id: str, file_id: str, download: bool = False) -> Any:
         rec = storage.get_file_record(case_id, file_id)
         if rec is None:
             raise HTTPException(status_code=404, detail="File not found")
         fpath = Path(rec["stored_path"])
         if not fpath.exists():
             raise HTTPException(status_code=404, detail="Stored file missing on disk")
-        return FileResponse(path=str(fpath), media_type=rec["media_type"], filename=rec["original_filename"])
+        if download:
+            return FileResponse(path=str(fpath), media_type=rec["media_type"], filename=rec["original_filename"])
+        return FileResponse(
+            path=str(fpath),
+            media_type=rec["media_type"],
+            content_disposition_type="inline",
+        )
 
     @app.post("/api/v1/cases/evaluate-deterministic")
     def evaluate_case_deterministic(payload: dict[str, Any]) -> dict[str, Any]:
