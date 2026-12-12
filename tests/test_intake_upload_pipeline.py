@@ -283,6 +283,43 @@ class TestIntakeUploadPipeline(unittest.TestCase):
                 self.assertEqual(mp_json["summary"]["attachment_total"], 1)
                 self.assertEqual(mp_json["summary"]["archive_filenames"], ["全部凭证.zip"])
 
+                # 验证实时 SSE 流式上传进度端点 (/api/v1/cases/upload-and-audit-stream)
+                st_scope = {
+                    **mp_scope,
+                    "path": "/api/v1/cases/upload-and-audit-stream",
+                    "raw_path": b"/api/v1/cases/upload-and-audit-stream",
+                }
+                st_sent = False
+                st_done = asyncio.Event()
+
+                async def st_receive():
+                    nonlocal st_sent
+                    if not st_sent:
+                        st_sent = True
+                        return {"type": "http.request", "body": mp_body, "more_body": False}
+                    await st_done.wait()
+                    return {"type": "http.disconnect"}
+
+                st_status = 0
+                st_chunks: list[bytes] = []
+
+                async def st_send(msg):
+                    nonlocal st_status
+                    if msg["type"] == "http.response.start":
+                        st_status = msg["status"]
+                    elif msg["type"] == "http.response.body":
+                        st_chunks.append(msg.get("body", b""))
+                        if not msg.get("more_body", False):
+                            st_done.set()
+
+                await app(st_scope, st_receive, st_send)
+                st_text = b"".join(st_chunks).decode("utf-8", errors="replace")
+                self.assertEqual(st_status, 200, st_text)
+                self.assertIn("event: progress", st_text)
+                self.assertIn("parsing_attachment", st_text)
+                self.assertIn("短信.txt", st_text)
+                self.assertIn("event: completed", st_text)
+
             asyncio.run(scenario())
 
 

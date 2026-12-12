@@ -279,29 +279,117 @@ def create_app(
             "case_results": [asdict(r) for r in summary.case_results],
         }
 
-    @app.post("/api/v1/cases/upload-and-audit")
-    async def upload_and_audit_case(
-        report_file: UploadFile = File(...),
-        evidence_archive: UploadFile | None = File(default=None),
-        attachments: list[UploadFile] = File(default=[]),
-        case_id: str = Form(default=""),
-        business_handle_date: str = Form(default=""),
-        appeal_submitted_date: str = Form(default=""),
-        audit_mode: str = Form(default="MIIT_EXTERNAL"),
-        attachment_types_json: str = Form(default="{}"),
-        vlm_base_url: str = Form(default=""),
-        vlm_api_key: str = Form(default=""),
-        vlm_model: str = Form(default=""),
-        asr_base_url: str = Form(default=""),
-        asr_api_key: str = Form(default=""),
-        asr_model: str = Form(default=""),
+    def _execute_intake_pipeline(
+        cid: str,
+        case_dir: Path,
+        rpt_id: str,
+        rpt_orig: str,
+        rpt_path: Path,
+        rpt_mime: str,
+        rpt_size: int,
+        saved_atts: list[tuple[str, str, Path, str]],
+        type_overrides: dict[str, str],
+        business_handle_date: str,
+        appeal_submitted_date: str,
+        audit_mode: str,
+        vlm_cfg: VLMConfig | None,
+        asr_cfg: ASRConfig | None,
+        progress_cb: Any = None,
     ) -> dict[str, Any]:
-        """接收 1 份 Word 申诉正文 + 1 份全部凭证压缩包（ZIP/RAR/7Z，另兼容补充散件），自动解压并逐件判定工信部规则合规性。"""
+        def _emit(payload: dict[str, Any]) -> None:
+            if progress_cb is not None:
+                try:
+                    progress_cb(payload)
+                except Exception:
+                    pass
+
+        _emit({"stage": "parse_report", "progress": 6, "message": f"正在解析申诉正文 Word 文档：{rpt_orig}…"})
+        parsed_report = parse_report_file(rpt_path, original_filename=rpt_orig)
+        _emit({
+            "stage": "report_ready",
+            "progress": 12,
+            "message": f"申诉正文解析完成（{len(parsed_report.full_text)} 字 · 声明附件 {parsed_report.declared_indices or '无'}）",
+        })
+
+        processed_atts, extra_previews, archive_meta = process_uploaded_attachments(
+            saved_files=saved_atts,
+            work_dir=case_dir,
+            type_overrides=type_overrides,
+            vlm_config=vlm_cfg,
+            asr_config=asr_cfg,
+            progress_cb=_emit,
+        )
+
+        _emit({
+            "stage": "auditing_rules",
+            "progress": 86,
+            "message": f"正在对 {len(processed_atts)} 份凭证逐条匹配 200 条工信部稽核规则并执行 M3 五态模拟判责…",
+        })
+        result = audit_uploaded_case(
+            pkg=pkg,
+            case_id=cid,
+            report=parsed_report,
+            processed_attachments=processed_atts,
+            business_handle_date=business_handle_date.strip() or None,
+            appeal_submitted_date=appeal_submitted_date.strip() or None,
+            audit_mode=audit_mode.strip() or "MIIT_EXTERNAL",
+            archive_meta=archive_meta,
+        )
+
+        _emit({"stage": "saving", "progress": 95, "message": "正在写入 SQLite 审计库与原图预览索引…"})
+        storage.save_case_result(
+            case_id=cid,
+            title=parsed_report.title,
+            province_code=pkg.province_code,
+            audit_mode=result["audit_mode"],
+            business_handle_date=result["business_handle_date"],
+            appeal_submitted_date=result["appeal_submitted_date"],
+            report_filename=rpt_orig,
+            rule_package_version=pkg.version,
+            result_payload=result,
+        )
+        storage.register_file(rpt_id, cid, "REPORT", rpt_orig, rpt_mime, rpt_path, rpt_size)
+        for p_att in processed_atts:
+            storage.register_file(
+                p_att.file_id,
+                cid,
+                "ATTACHMENT",
+                p_att.original_filename,
+                p_att.media_type,
+                p_att.stored_path,
+                p_att.size_bytes,
+            )
+        for prev_id, prev_name, prev_path, prev_mime in extra_previews:
+            storage.register_file(
+                prev_id,
+                cid,
+                "PREVIEW",
+                prev_name,
+                prev_mime,
+                prev_path,
+                prev_path.stat().st_size,
+            )
+
+        result["overrides"] = []
+        return result
+
+    async def _stage_upload_inputs(
+        report_file: UploadFile,
+        evidence_archive: UploadFile | None,
+        attachments: list[UploadFile],
+        case_id: str,
+        attachment_types_json: str,
+        vlm_base_url: str,
+        vlm_api_key: str,
+        vlm_model: str,
+        asr_base_url: str,
+        asr_api_key: str,
+        asr_model: str,
+    ) -> dict[str, Any]:
         cid = case_id.strip() or f"CASE-{datetime.now().strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:4].upper()}"
         case_dir = storage.upload_root / cid
         case_dir.mkdir(parents=True, exist_ok=True)
 
-        # 保存主报告文件
         rpt_orig = _safe_filename(report_file.filename or "report.docx", "report.docx")
         rpt_id = f"rpt_{uuid.uuid4().hex[:10]}"
         rpt_path = case_dir / f"{rpt_id}_{rpt_orig}"
@@ -309,12 +397,6 @@ def create_app(
         rpt_path.write_bytes(rpt_bytes)
         rpt_mime = report_file.content_type or mimetypes.guess_type(rpt_orig)[0] or "application/octet-stream"
 
-        try:
-            parsed_report = parse_report_file(rpt_path, original_filename=rpt_orig)
-        except (ValueError, RuntimeError) as exc:
-            raise HTTPException(status_code=400, detail=f"申诉报告解析失败: {exc}") from exc
-
-        # 保存主凭证压缩包 + 可选补充散件
         saved_atts: list[tuple[str, str, Path, str]] = []
         incoming_uploads: list[UploadFile] = []
         if evidence_archive is not None and (evidence_archive.filename or "").strip():
@@ -358,64 +440,137 @@ def create_app(
             if eff_asr_url
             else None
         )
+        return {
+            "cid": cid,
+            "case_dir": case_dir,
+            "rpt_id": rpt_id,
+            "rpt_orig": rpt_orig,
+            "rpt_path": rpt_path,
+            "rpt_mime": rpt_mime,
+            "rpt_size": len(rpt_bytes),
+            "saved_atts": saved_atts,
+            "type_overrides": type_overrides,
+            "vlm_cfg": vlm_cfg,
+            "asr_cfg": asr_cfg,
+        }
 
+    @app.post("/api/v1/cases/upload-and-audit")
+    async def upload_and_audit_case(
+        report_file: UploadFile = File(...),
+        evidence_archive: UploadFile | None = File(default=None),
+        attachments: list[UploadFile] = File(default=[]),
+        case_id: str = Form(default=""),
+        business_handle_date: str = Form(default=""),
+        appeal_submitted_date: str = Form(default=""),
+        audit_mode: str = Form(default="MIIT_EXTERNAL"),
+        attachment_types_json: str = Form(default="{}"),
+        vlm_base_url: str = Form(default=""),
+        vlm_api_key: str = Form(default=""),
+        vlm_model: str = Form(default=""),
+        asr_base_url: str = Form(default=""),
+        asr_api_key: str = Form(default=""),
+        asr_model: str = Form(default=""),
+    ) -> dict[str, Any]:
+        """接收 1 份 Word 申诉正文 + 1 份全部凭证压缩包（ZIP/RAR/7Z，另兼容补充散件），自动解压并逐件判定工信部规则合规性。"""
+        staged = await _stage_upload_inputs(
+            report_file, evidence_archive, attachments, case_id, attachment_types_json,
+            vlm_base_url, vlm_api_key, vlm_model, asr_base_url, asr_api_key, asr_model,
+        )
         try:
-            processed_atts, extra_previews, archive_meta = process_uploaded_attachments(
-                saved_files=saved_atts,
-                work_dir=case_dir,
-                type_overrides=type_overrides,
-                vlm_config=vlm_cfg,
-                asr_config=asr_cfg,
+            return await asyncio.to_thread(
+                _execute_intake_pipeline,
+                business_handle_date=business_handle_date,
+                appeal_submitted_date=appeal_submitted_date,
+                audit_mode=audit_mode,
+                **staged,
             )
         except (ValueError, RuntimeError, zipfile.BadZipFile) as exc:
-            raise HTTPException(status_code=400, detail=f"凭证压缩包解压或解析失败: {exc}") from exc
+            raise HTTPException(status_code=400, detail=f"解析或解压失败: {exc}") from exc
 
-        result = audit_uploaded_case(
-            pkg=pkg,
-            case_id=cid,
-            report=parsed_report,
-            processed_attachments=processed_atts,
-            business_handle_date=business_handle_date.strip() or None,
-            appeal_submitted_date=appeal_submitted_date.strip() or None,
-            audit_mode=audit_mode.strip() or "MIIT_EXTERNAL",
-            archive_meta=archive_meta,
+    @app.post("/api/v1/cases/upload-and-audit-stream")
+    async def upload_and_audit_case_stream(
+        report_file: UploadFile = File(...),
+        evidence_archive: UploadFile | None = File(default=None),
+        attachments: list[UploadFile] = File(default=[]),
+        case_id: str = Form(default=""),
+        business_handle_date: str = Form(default=""),
+        appeal_submitted_date: str = Form(default=""),
+        audit_mode: str = Form(default="MIIT_EXTERNAL"),
+        attachment_types_json: str = Form(default="{}"),
+        vlm_base_url: str = Form(default=""),
+        vlm_api_key: str = Form(default=""),
+        vlm_model: str = Form(default=""),
+        asr_base_url: str = Form(default=""),
+        asr_api_key: str = Form(default=""),
+        asr_model: str = Form(default=""),
+    ) -> Any:
+        """实时 SSE 流式上传解析端点：逐阶段、逐附件推送当前动作与进度，完成后在 completed 事件返回完整判责结果。"""
+        staged = await _stage_upload_inputs(
+            report_file, evidence_archive, attachments, case_id, attachment_types_json,
+            vlm_base_url, vlm_api_key, vlm_model, asr_base_url, asr_api_key, asr_model,
         )
 
-        storage.save_case_result(
-            case_id=cid,
-            title=parsed_report.title,
-            province_code=pkg.province_code,
-            audit_mode=result["audit_mode"],
-            business_handle_date=result["business_handle_date"],
-            appeal_submitted_date=result["appeal_submitted_date"],
-            report_filename=rpt_orig,
-            rule_package_version=pkg.version,
-            result_payload=result,
-        )
-        storage.register_file(rpt_id, cid, "REPORT", rpt_orig, rpt_mime, rpt_path, len(rpt_bytes))
-        for p_att in processed_atts:
-            storage.register_file(
-                p_att.file_id,
-                cid,
-                "ATTACHMENT",
-                p_att.original_filename,
-                p_att.media_type,
-                p_att.stored_path,
-                p_att.size_bytes,
-            )
-        for prev_id, prev_name, prev_path, prev_mime in extra_previews:
-            storage.register_file(
-                prev_id,
-                cid,
-                "PREVIEW",
-                prev_name,
-                prev_mime,
-                prev_path,
-                prev_path.stat().st_size,
-            )
+        async def event_gen():
+            loop = asyncio.get_running_loop()
+            queue: asyncio.Queue[SSEEvent | None] = asyncio.Queue()
 
-        result["overrides"] = []
-        return result
+            def _push_progress(payload: dict[str, Any]) -> None:
+                loop.call_soon_threadsafe(queue.put_nowait, SSEEvent("progress", payload))
+
+            def _worker() -> None:
+                try:
+                    res = _execute_intake_pipeline(
+                        business_handle_date=business_handle_date,
+                        appeal_submitted_date=appeal_submitted_date,
+                        audit_mode=audit_mode,
+                        progress_cb=_push_progress,
+                        **staged,
+                    )
+                    loop.call_soon_threadsafe(
+                        queue.put_nowait,
+                        SSEEvent(
+                            "completed",
+                            {
+                                "stage": "completed",
+                                "progress": 100,
+                                "message": f"全部解析与判责完成！共核验 {res['summary']['attachment_total']} 份凭证。",
+                                "result": res,
+                            },
+                        ),
+                    )
+                except Exception as exc:
+                    loop.call_soon_threadsafe(
+                        queue.put_nowait,
+                        SSEEvent("error", {"stage": "error", "message": f"解析或解压失败: {exc}"}),
+                    )
+                finally:
+                    loop.call_soon_threadsafe(queue.put_nowait, None)
+
+            yield format_sse_event(
+                SSEEvent(
+                    "progress",
+                    {
+                        "stage": "uploaded",
+                        "progress": 3,
+                        "message": f"文件接收完成（工单 {staged['cid']}），启动解析流水线…",
+                    },
+                )
+            )
+            worker_task = asyncio.create_task(asyncio.to_thread(_worker))
+            try:
+                while True:
+                    evt = await queue.get()
+                    if evt is None:
+                        break
+                    yield format_sse_event(evt)
+            finally:
+                await worker_task
+
+        return StreamingResponse(
+            event_gen(),
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        )
 
     @app.post("/api/v1/cases/demo-upload")
     def run_demo_real_file_upload() -> dict[str, Any]:

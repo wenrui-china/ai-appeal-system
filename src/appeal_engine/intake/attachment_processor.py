@@ -15,7 +15,7 @@ import wave
 import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from ..evidence.image_quality import ImageQualityReport, assess_image_quality
 from ..evidence.pdf_renderer import ALLOW_PDF_TEXT_LAYER_TYPOGRAPHY, render_pdf_to_pngs
@@ -441,12 +441,27 @@ def process_uploaded_attachments(
     type_overrides: dict[str, str] | None = None,
     vlm_config: VLMConfig | None = None,
     asr_config: ASRConfig | None = None,
+    progress_cb: Callable[[dict[str, Any]], None] | None = None,
 ) -> tuple[list[ProcessedAttachment], list[tuple[str, str, Path, str]], dict[str, Any]]:
     """
     对每个上传附件（含压缩包解包后的全部凭证）执行格式识别、质量门检、文本/视觉/语音解析与 ATT-* 归类。
     返回 (processed_list, extra_preview_files_to_register, archive_meta)。
     """
+    def _emit(payload: dict[str, Any]) -> None:
+        if progress_cb is not None:
+            try:
+                progress_cb(payload)
+            except Exception:
+                pass
+
     type_overrides = type_overrides or {}
+    arc_names_in = [name for _, name, p, _ in saved_files if _is_archive_path(p)]
+    if arc_names_in:
+        _emit({
+            "stage": "extract_archive",
+            "progress": 14,
+            "message": f"正在解压凭证压缩包：{', '.join(arc_names_in)}…",
+        })
     expanded, archive_meta = expand_uploaded_files(saved_files, work_dir)
     vlm_enabled = bool(vlm_config and vlm_config.base_url.strip())
     asr_enabled = bool(asr_config and asr_config.base_url.strip())
@@ -467,6 +482,14 @@ def process_uploaded_attachments(
         else:
             non_companion_files.append(item)
 
+    total_atts = len(non_companion_files)
+    _emit({
+        "stage": "archive_ready",
+        "progress": 20,
+        "total": total_atts,
+        "message": f"解包完成：共发现 {total_atts} 份凭证文件，开始逐件解析",
+    })
+
     processed: list[ProcessedAttachment] = []
     extra_previews: list[tuple[str, str, Path, str]] = []
 
@@ -474,6 +497,27 @@ def process_uploaded_attachments(
         ext = path.suffix.lower()
         size_bytes = path.stat().st_size
         logical_idx = infer_logical_index(rel_path or orig_name, seq)
+
+        if ext in IMAGE_EXTS:
+            action_desc = "GEN-01 清晰度门检 + " + ("VLM 视觉识别" if vlm_enabled else "本地离线 OCR 文字识别")
+        elif ext in PDF_EXTS:
+            action_desc = "PDF 高清页图渲染（口径39）+ 文本/OCR 提取"
+        elif ext in AUDIO_EXTS:
+            action_desc = "REC-04 音频格式校验" + (" + ASR 语音转写" if asr_enabled else "")
+        else:
+            action_desc = "文档全文提取"
+
+        start_pct = 20 + int(((seq - 0.7) / max(total_atts, 1)) * 60)
+        _emit({
+            "stage": "parsing_attachment",
+            "current": seq,
+            "total": total_atts,
+            "filename": orig_name,
+            "logical_index": logical_idx,
+            "action": action_desc,
+            "progress": min(start_pct, 79),
+            "message": f"[{seq}/{total_atts}] 正在解析「{orig_name}」— {action_desc}",
+        })
         notes: list[str] = []
         image_quality_dict: dict[str, Any] | None = None
         audio_info_dict: dict[str, Any] | None = None
@@ -715,5 +759,17 @@ def process_uploaded_attachments(
                 needs_ai_deep_parse=needs_ai,
             )
         )
+        done_pct = 20 + int((seq / max(total_atts, 1)) * 60)
+        _emit({
+            "stage": "parsed_attachment",
+            "current": seq,
+            "total": total_atts,
+            "filename": orig_name,
+            "logical_index": logical_idx,
+            "att_type": att_type,
+            "parse_engine": parse_engine,
+            "progress": min(done_pct, 80),
+            "message": f"[{seq}/{total_atts}] 完成「{orig_name}」→ 归类 {att_type}（{ATT_TYPE_LABELS.get(att_type, att_type)} · {parse_engine}）",
+        })
 
     return processed, extra_previews, archive_meta

@@ -1626,6 +1626,132 @@ async function loadIntakeInitData() {
     if (saved) document.getElementById(id).value = saved;
   });
 
+  let progressTimer = null;
+  let progressStartMs = 0;
+
+  function resetIntakeProgress(initialMsg) {
+    const panel = document.getElementById("intakeProgressPanel");
+    const spinner = document.getElementById("intakeProgressSpinner");
+    const headline = document.getElementById("intakeProgressHeadline");
+    const pctEl = document.getElementById("intakeProgressPct");
+    const fill = document.getElementById("intakeProgressFill");
+    const elapsedEl = document.getElementById("intakeProgressElapsed");
+    const logEl = document.getElementById("intakeProgressLog");
+
+    panel.classList.remove("hidden");
+    spinner.className = "progress-dot-pulse";
+    headline.textContent = initialMsg || "正在上传文件…";
+    pctEl.textContent = "1%";
+    fill.style.width = "1%";
+    elapsedEl.textContent = "0.0s";
+    logEl.innerHTML = "";
+
+    clearInterval(progressTimer);
+    progressStartMs = performance.now();
+    progressTimer = setInterval(() => {
+      const sec = ((performance.now() - progressStartMs) / 1000).toFixed(1);
+      elapsedEl.textContent = `${sec}s`;
+    }, 100);
+    appendProgressLog(initialMsg || "正在上传文件…", "active");
+  }
+
+  function appendProgressLog(msg, state = "active") {
+    const logEl = document.getElementById("intakeProgressLog");
+    // 将之前的 active 行标记为已完成
+    logEl.querySelectorAll(".progress-log-row.active").forEach((row) => {
+      row.classList.remove("active");
+      row.classList.add("done");
+      const icon = row.querySelector(".progress-log-icon");
+      if (icon) icon.textContent = "✓";
+    });
+    const sec = ((performance.now() - progressStartMs) / 1000).toFixed(1);
+    const iconTxt = state === "done" ? "✓" : state === "err" ? "✕" : "▸";
+    const row = document.createElement("div");
+    row.className = `progress-log-row ${state}`;
+    row.innerHTML = `<span class="progress-log-ts mono">${sec}s</span><span class="progress-log-icon">${iconTxt}</span><span>${escHtml(msg)}</span>`;
+    logEl.appendChild(row);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  function finishIntakeProgress(msg, isError = false) {
+    clearInterval(progressTimer);
+    const spinner = document.getElementById("intakeProgressSpinner");
+    const headline = document.getElementById("intakeProgressHeadline");
+    const pctEl = document.getElementById("intakeProgressPct");
+    const fill = document.getElementById("intakeProgressFill");
+    spinner.className = `progress-dot-pulse ${isError ? "err" : "done"}`;
+    headline.textContent = msg;
+    if (!isError) {
+      pctEl.textContent = "100%";
+      fill.style.width = "100%";
+    }
+    appendProgressLog(msg, isError ? "err" : "done");
+  }
+
+  async function consumeUploadSseStream(fd) {
+    const res = await fetch("/api/v1/cases/upload-and-audit-stream", { method: "POST", body: fd });
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      throw new Error(errBody.detail || `HTTP ${res.status}`);
+    }
+    if (!res.body || !res.body.getReader) {
+      throw new Error("当前浏览器不支持流式进度读取");
+    }
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder("utf-8");
+    let buffer = "";
+    let finalResult = null;
+    let streamError = null;
+
+    const handleFrame = (rawFrame) => {
+      const lines = rawFrame.split(/\r?\n/);
+      let evtName = "message";
+      const dataLines = [];
+      for (const ln of lines) {
+        if (ln.startsWith("event:")) evtName = ln.slice(6).trim();
+        else if (ln.startsWith("data:")) dataLines.push(ln.slice(5).trim());
+      }
+      if (!dataLines.length) return;
+      const payload = JSON.parse(dataLines.join("\n"));
+
+      if (evtName === "progress") {
+        const pct = Math.min(Math.max(Number(payload.progress ?? 0), 1), 99);
+        document.getElementById("intakeProgressHeadline").textContent = payload.message || "处理中…";
+        document.getElementById("intakeProgressPct").textContent = `${pct}%`;
+        document.getElementById("intakeProgressFill").style.width = `${pct}%`;
+        appendProgressLog(payload.message || payload.stage, payload.stage === "parsed_attachment" ? "done" : "active");
+      } else if (evtName === "completed") {
+        finalResult = payload.result;
+        finishIntakeProgress(payload.message || "全部解析与判责完成！", false);
+      } else if (evtName === "error") {
+        streamError = new Error(payload.message || "解析失败");
+      }
+    };
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (value) {
+        buffer += decoder.decode(value, { stream: true });
+        let sepIdx;
+        while ((sepIdx = buffer.indexOf("\n\n")) !== -1) {
+          const frame = buffer.slice(0, sepIdx).trim();
+          buffer = buffer.slice(sepIdx + 2);
+          if (frame) handleFrame(frame);
+        }
+      }
+      if (done) {
+        const tail = buffer.trim();
+        if (tail) handleFrame(tail);
+        break;
+      }
+    }
+
+    if (streamError) throw streamError;
+    if (!finalResult) throw new Error("未收到完整判责结果");
+    return finalResult;
+  }
+
   document.getElementById("btnSubmitUpload").addEventListener("click", async () => {
     if (!STATE.apiOnline) {
       toast("请通过 FastAPI 服务端口访问以启用真实文件解析");
@@ -1641,7 +1767,10 @@ async function loadIntakeInitData() {
     }
     const btn = document.getElementById("btnSubmitUpload");
     btn.disabled = true;
-    btn.textContent = "正在解压凭证包并逐附件判责…";
+    btn.textContent = "解析进行中…";
+
+    const archiveDesc = STATE.intakeArchiveFile ? ` + ${STATE.intakeArchiveFile.name}` : "";
+    resetIntakeProgress(`正在上传「${STATE.intakeReportFile.name}${archiveDesc}」至预审引擎…`);
 
     try {
       const fd = new FormData();
@@ -1680,17 +1809,13 @@ async function loadIntakeInitData() {
       fd.append("asr_model", asrModel);
       fd.append("asr_api_key", asrKey);
 
-      const res = await fetch("/api/v1/cases/upload-and-audit", { method: "POST", body: fd });
-      if (!res.ok) {
-        const errBody = await res.json().catch(() => ({}));
-        throw new Error(errBody.detail || `HTTP ${res.status}`);
-      }
-      STATE.intakeResult = await res.json();
+      STATE.intakeResult = await consumeUploadSseStream(fd);
       STATE.intakeAttFilter = "ALL";
       renderIntakeResult();
       await refreshHistoryCases(STATE.intakeResult.case_id);
       toast(`解包解析完成！共核验 ${STATE.intakeResult.summary.attachment_total} 份凭证，不符合 ${STATE.intakeResult.summary.attachment_non_compliant} 份`);
     } catch (err) {
+      finishIntakeProgress(`上传解析失败：${err.message}`, true);
       toast(`上传解析失败：${err.message}`);
     } finally {
       btn.disabled = false;
