@@ -1,19 +1,222 @@
-// AI+有责申诉预审与判责工作台 — 交互原型（支持离线零构建演示，契约与后端 API 一致）
+// AI+有责申诉预审与判责工作台 — 交互原型（支持 FastAPI 同端口实算 + 离线零构建降级）
 
 const STATE = {
-  view: "preaudit",
+  view: "intake",
   rev: 1,
   track: "liability",
   scene: "MIIT_FOUR_ELEMENTS",
+  auditMode: "MIIT_EXTERNAL",
   activeArtifactId: "art_1",
   activeTurnIdx: 0,
   playing: false,
+  apiOnline: false,
+  liveRuleMeta: null,
+  liveEvalByRev: {}, // rev -> { deterministic_audit, liability_report }
+  liveGoldenSet: null,
   overrides: {}, // clause_code -> { reasonTag, detail }
+  // Real intake upload state
+  intakeReportFile: null,
+  intakeArchiveFile: null,
+  intakeAttachments: [], // [{ file, overrideType }]
+  intakeAttTypes: [], // [{ code, label }]
+  intakeResult: null,
+  intakeAttFilter: "ALL",
+  overrideTargetContext: "preaudit", // 'preaudit' | 'intake'
   switches: {
     policy_39_downgrade_4_2_1_with_substantive_liable: true,
     policy_04_sms_require_contract_and_penalty_inferred: true,
     policy_40_four_step_missing_evidence: true,
     enable_nanchang_custom_audit_rules: false,
+  },
+};
+
+const CASE_PAYLOADS = {
+  1: {
+    case_id: "SD-202605-0088",
+    province_code: "SD",
+    rev_no: 1,
+    business_handle_date: "2026-03-25",
+    appeal_submitted_date: "2026-05-08",
+    reinspection_loop: 2,
+    extra_recalled: {
+      "4-4-9": ["CHA:A-11", "CHB:B-14"],
+      "4-4-6": ["CHA:A-11", "CHB:B-17"],
+    },
+    declared_indices: [1, 2, 3, 4, 5],
+    report_text:
+      "一、用户申诉原文：用户称 2026年3月25日办理副卡时，营业厅未经本人充分告知将原套餐由 2500 分钟更改为 1500 分钟新套餐，且无法改回。二、核查情况：经核查，用户号码 13812345678 于 2026-03-25 在中心营业厅办理业务，系统留存有电子协议（见附件1）、验证码确认记录（见附件2）及办理成功告知短信（见附件5）。另经查询快速投诉管理平台（见附件4），门店现场陈列告知书（见附件3）。",
+    artifacts: [
+      {
+        artifact_id: "art_1",
+        logical_index: 1,
+        declared_name: "业务受理单与电子服务协议",
+        status: "RECOGNIZED",
+        content_types: ["ATT-AGR"],
+        typography: "NOT_PROMINENT",
+        has_typography_section: true,
+        signature_state: "masked",
+        extracted_elements: {
+          agreement_name: "5G副卡与主套餐变更电子服务协议",
+          signed_time: "2026-03-25 14:20:56",
+          validity_period: "24个月",
+        },
+      },
+      {
+        artifact_id: "art_2",
+        logical_index: 2,
+        declared_name: "用户短信验证码确认记录",
+        status: "RECOGNIZED",
+        content_types: ["ATT-VER"],
+        extracted_elements: {
+          confirm_evidence_fulltext: "用户于2026-03-25 14:21:08通过短信验证码确认办理",
+          user_confirm_voucher: "短信验证码确认回执（2026-03-25 14:21:08，完整匹配）",
+        },
+      },
+      {
+        artifact_id: "art_3",
+        logical_index: 3,
+        declared_name: "金融业务专席与告知书陈列照",
+        status: "RECOGNIZED",
+        content_types: ["ATT-FIN-SCENE"],
+        extracted_elements: {
+          notice_display: "柜台右侧可见蓝色封皮金融告知书",
+        },
+      },
+      {
+        artifact_id: "art_4",
+        logical_index: 4,
+        declared_name: "快速投诉管理平台短信截图",
+        status: "RECOGNIZED",
+        content_types: ["ATT-CON"],
+        full_verbatim_text: "快速投诉管理平台内部工单轨迹截图，不含办理成功告知正文",
+      },
+      {
+        artifact_id: "art_5",
+        logical_index: 5,
+        declared_name: "办理成功告知短信截图",
+        status: "NOT_EXIST",
+        content_types: ["ATT-SMS-OK"],
+      },
+    ],
+    external_verifications: {
+      SMS_COMPREHENSIVE_PLATFORM: {
+        status: "HIT_MATCH",
+        platform_name: "快速投诉管理平台",
+        detail: "企业仅提供快速投诉管理平台截图，不可等同综合管理平台",
+      },
+      TARIFF_PUBLICITY: {
+        status: "HIT_MATCH",
+        platform_name: "省分资费报送库",
+        detail: "2026年春季5G套餐资费公示已命中一致",
+      },
+    },
+    observe_items: [
+      {
+        item: "首次回访未接通即登记阶段完成",
+        weak_clue: "联系记录仅外呼1次未接通",
+        reason_not_in_risk: "未进四通道召回集，按口径10暂非工信部抓手",
+      },
+    ],
+  },
+  2: {
+    case_id: "SD-202605-0088",
+    province_code: "SD",
+    rev_no: 2,
+    business_handle_date: "2026-03-25",
+    appeal_submitted_date: "2026-05-08",
+    reinspection_loop: 2,
+    extra_recalled: {
+      "4-4-9": ["CHA:A-11", "CHB:B-14"],
+      "4-4-6": ["CHA:A-11", "CHB:B-17"],
+    },
+    declared_indices: [1, 2, 3, 4, 5],
+    report_text:
+      "一、用户申诉原文：用户称 2026年3月25日办理副卡时，营业厅未经本人充分告知将原套餐由 2500 分钟更改为 1500 分钟新套餐，且无法改回。二、核查情况：经核查，用户号码 138****5678 于 2026年3月25日 在中心营业厅办理业务，系统留存有电子协议（见附件1）、验证码确认记录（见附件2）及办理成功告知短信（见附件5）。另经查询省分综合管理平台（见附件4），下行告知短信完整可查；门店现场按规范设置金融专席并陈列告知书（见附件3）。",
+    artifacts: [
+      {
+        artifact_id: "art_1",
+        logical_index: 1,
+        declared_name: "业务受理单与电子服务协议 (缓存复用)",
+        status: "RECOGNIZED",
+        content_types: ["ATT-AGR"],
+        typography: "NOT_PROMINENT",
+        has_typography_section: true,
+        signature_state: "masked",
+        extracted_elements: {
+          agreement_name: "5G副卡与主套餐变更电子服务协议",
+          signed_time: "2026-03-25 14:20:56",
+          validity_period: "24个月",
+        },
+      },
+      {
+        artifact_id: "art_2",
+        logical_index: 2,
+        declared_name: "用户短信验证码确认记录 (缓存复用)",
+        status: "RECOGNIZED",
+        content_types: ["ATT-VER"],
+        extracted_elements: {
+          confirm_evidence_fulltext: "用户于2026-03-25 14:21:08通过短信验证码确认办理",
+          user_confirm_voucher: "短信验证码确认回执（2026-03-25 14:21:08，完整匹配）",
+        },
+      },
+      {
+        artifact_id: "art_3",
+        logical_index: 3,
+        declared_name: "金融业务专席全景照与承诺书 (已补传)",
+        status: "RECOGNIZED",
+        content_types: ["ATT-FIN-SCENE"],
+        extracted_elements: {
+          finance_desk_sign: "营业厅金融业务专席标识牌清晰可见",
+          notice_display: "柜台统一陈列金融风险告知书",
+          channel_commitment: "渠道商合规营销承诺书已归档",
+        },
+      },
+      {
+        artifact_id: "art_4",
+        logical_index: 4,
+        declared_name: "省分综合管理平台短信查询截图 (已替换)",
+        status: "RECOGNIZED",
+        content_types: ["ATT-CON"],
+        full_verbatim_text: "省分综合管理平台查得2026-03-25下行办理成功告知短信记录",
+      },
+      {
+        artifact_id: "art_5",
+        logical_index: 5,
+        declared_name: "办理成功告知短信完整截图 (已补传)",
+        status: "RECOGNIZED",
+        content_types: ["ATT-SMS-OK"],
+        extracted_elements: {
+          enterprise_name: "中国移动通信集团山东有限公司",
+          business_name: "5G畅享副卡及主套餐变更",
+          tariff_standard: "59元/月（含1500分钟语音）",
+          handle_time: "2026-03-25 14:21:12",
+          channel: "中心营业厅",
+          effective_expire_time: "2026-04-01生效，合约期24个月",
+          unsubscribe_method: "发0000至10086或至营业厅办理",
+          contract_period: "24个月",
+          penalty_terms: "提前解约按剩余月数缴纳对应违约金",
+        },
+      },
+    ],
+    external_verifications: {
+      SMS_COMPREHENSIVE_PLATFORM: {
+        status: "HIT_MATCH",
+        platform_name: "省分综合管理平台",
+        detail: "综合管理平台查得下行告知短信且与附件5一致",
+      },
+      TARIFF_PUBLICITY: {
+        status: "HIT_MATCH",
+        platform_name: "省分资费报送库",
+        detail: "2026年春季5G套餐资费公示已命中一致",
+      },
+    },
+    observe_items: [
+      {
+        item: "首次回访未接通即登记阶段完成",
+        weak_clue: "联系记录仅外呼1次未接通",
+        reason_not_in_risk: "未进四通道召回集，按口径10暂非工信部抓手",
+      },
+    ],
   },
 };
 
@@ -197,8 +400,77 @@ function toast(msg) {
   window.__toastTimer = setTimeout(() => el.classList.add("hidden"), 2600);
 }
 
+function getEffectivePreAuditData(rev) {
+  const fallback = REVISIONS[rev];
+  const live = STATE.liveEvalByRev[rev];
+  if (!live || !live.liability_report) {
+    return { ...fallback, isLive: false };
+  }
+  const rep = live.liability_report;
+  const fixByCode = {};
+  [...fallback.liable, ...fallback.risk].forEach((x) => {
+    fixByCode[x.code] = x.fix || x.gap || "";
+  });
+
+  const liable = (rep.liable_list || []).map((x) => ({
+    code: x.clause_code,
+    title: x.clause_text,
+    channels: x.recall_channels || [],
+    policies: x.policies_applied || [],
+    facts: x.trigger_point || "",
+    fix: fixByCode[x.clause_code] || "请对照条款缺失要素补传证明材料或评估内部整改。",
+  }));
+
+  const risk = (rep.risk_list || []).map((x) => ({
+    code: x.clause_code,
+    title: x.clause_text,
+    channels: x.recall_channels || [],
+    policies: x.policies_applied || [],
+    facts: x.trigger_fact || "",
+    gap: x.external_query_path || x.current_gap || "请人工复核补充核验依据。",
+  }));
+
+  const downgraded = (rep.process_log || [])
+    .filter((p) => (p.policies_applied || []).some((tag) => tag.includes("POLICY-39")))
+    .map((p) => ({
+      code: p.clause_code,
+      title: p.clause_text,
+      policies: p.policies_applied || [],
+      facts: p.trigger_facts || "",
+    }));
+
+  const observe = (rep.observe_pool || []).map((o) => ({
+    item: o.item,
+    clue: o.weak_clue,
+    reason: o.reason_not_in_risk,
+  }));
+
+  const detAudit = (live.deterministic_audit || []).map((a) => ({
+    id: a.rule_id,
+    dim: "报告稽核 (API实时)",
+    result: a.result,
+    sev: a.rule_id === "RPT-09" ? "LOW" : "HIGH",
+    summary: a.summary,
+    fix: a.fix_suggestion || "",
+  }));
+  const detIds = new Set(detAudit.map((a) => a.id));
+  const mergedAudit = [...detAudit, ...fallback.audit.filter((a) => !detIds.has(a.id))];
+
+  return {
+    ...fallback,
+    isLive: true,
+    overallSummaryLine: rep.overall_summary_line,
+    liable,
+    risk,
+    downgraded,
+    observe,
+    audit: mergedAudit,
+    directives: rep.reinspection_directives || [],
+  };
+}
+
 function renderPreAudit() {
-  const data = REVISIONS[STATE.rev];
+  const data = getEffectivePreAuditData(STATE.rev);
   const effectiveLiable = data.liable.filter((x) => !STATE.overrides[x.code]);
   const overriddenItems = data.liable.filter((x) => STATE.overrides[x.code]);
   const n = effectiveLiable.length;
@@ -212,10 +484,13 @@ function renderPreAudit() {
     : m > 0
     ? "中风险（确定有责已清零，存在待核缺口需人工确认）"
     : "低风险（符合提交前合规标准）";
+  const engineSourceNote = data.isLive
+    ? `FastAPI 引擎实算 · ${STATE.liveRuleMeta?.version || "v3.0.0-sd"} · 契约校验通过 · 计数与表格行数 100% 一致`
+    : "离线静态演示 · 契约校验通过 · 计数与表格行数 100% 一致 · 无「规则N」越权输出";
   banner.innerHTML = `
     <div>
       <strong>整体责任倾向：</strong>${tendency}
-      <div style="font-size:11.5px;color:var(--text-sub);margin-top:2px">强约束报告契约校验通过 · 计数与表格行数 100% 一致 · 无「规则N」越权输出</div>
+      <div style="font-size:11.5px;color:var(--text-sub);margin-top:2px">${engineSourceNote}</div>
     </div>
     <div class="summary-counts">
       <span class="badge badge-crimson">正式有责 ${n} 条</span>
@@ -518,43 +793,75 @@ function renderRules() {
       const enabledCnt = STATE.switches.enable_nanchang_custom_audit_rules ? 200 : 188;
       document.getElementById("kpiAuditEnabled").textContent = `${enabledCnt} / 200`;
       toast(`已更新沙箱策略开关：${cb.dataset.sw} = ${cb.checked}`);
+      if (STATE.apiOnline) {
+        evaluateCaseLive(STATE.rev, { withSse: false, silent: true });
+      }
     });
   });
 
+  const liveTiers = STATE.liveRuleMeta?.tier_distribution;
   const tiers = [
-    { label: "S 级", count: 10, color: "#b91c1c" },
-    { label: "A 级", count: 22, color: "#ea580c" },
-    { label: "B 级", count: 35, color: "#d97706" },
-    { label: "C 级", count: 6, color: "#2563eb" },
-    { label: "D 级", count: 43, color: "#0f766e" },
-    { label: "E 级", count: 23, color: "#94a3b8" },
+    { label: "S 级", count: liveTiers?.S ?? 10, color: "#b91c1c" },
+    { label: "A 级", count: liveTiers?.A ?? 22, color: "#ea580c" },
+    { label: "B 级", count: liveTiers?.B ?? 35, color: "#d97706" },
+    { label: "C 级", count: liveTiers?.C ?? 6, color: "#2563eb" },
+    { label: "D 级", count: liveTiers?.D ?? 43, color: "#0f766e" },
+    { label: "E 级", count: liveTiers?.E ?? 23, color: "#94a3b8" },
   ];
+  const maxTier = Math.max(...tiers.map((t) => t.count), 1);
   document.getElementById("tierBars").innerHTML = tiers
     .map(
       (t) => `
     <div class="tier-row">
       <strong class="mono">${t.label}</strong>
-      <div class="tier-track"><div class="tier-fill" style="width:${Math.round((t.count / 45) * 100)}%;background:${t.color}"></div></div>
+      <div class="tier-track"><div class="tier-fill" style="width:${Math.round((t.count / maxTier) * 100)}%;background:${t.color}"></div></div>
       <span class="mono" style="text-align:right">${t.count} 条</span>
     </div>`
     )
     .join("");
 
+  const gs = STATE.liveGoldenSet;
+  if (gs) {
+    const passedCount = gs.case_results.filter((c) => c.passed).length;
+    const gateBadge = document.getElementById("evalGateBadge");
+    gateBadge.textContent = `CI/CD 门禁：${gs.gate_passed ? "PASS" : "BLOCKED"} (${passedCount}/${gs.total_cases})`;
+    gateBadge.className = `badge ${gs.gate_passed ? "badge-jade" : "badge-crimson"}`;
+    document.getElementById("kpiSaRecall").textContent = `${(gs.sa_recall * 100).toFixed(2)}%`;
+    document.getElementById("kpiSaSub").textContent = `门禁阈值 ≥ 98.00% · 通道0 漏召回 ${gs.channel_0_misses}`;
+    document.getElementById("kpiFpr").textContent = `${(gs.liable_fpr * 100).toFixed(2)}%`;
+    document.getElementById("kpiFprSub").textContent = `门禁阈值 ≤ 10.00% · 报告契约违规 ${gs.contract_violations}`;
+    document.getElementById("kpiRegPass").textContent = `${(gs.regression_pass_rate * 100).toFixed(2)}%`;
+    document.getElementById("evalDatasetBadge").textContent = `${gs.dataset_version} (API实时)`;
+  }
+
+  const evalRows = gs
+    ? gs.case_results.map((r) => ({
+        id: r.eval_case_id,
+        type: r.category === "REAL_SD" ? "真实山东" : "口径防回归",
+        desc: r.description,
+        liable: (r.predicted_liable || []).join(", ") || "—",
+        risk: (r.predicted_risk || []).join(", ") || "—",
+        ok: r.passed,
+      }))
+    : EVAL_CASES_PREVIEW;
+
   document.getElementById("evalTableWrap").innerHTML = `
     <table class="check-table">
       <thead><tr><th>用例 ID</th><th>类型</th><th>场景说明</th><th>实测有责</th><th>实测风险</th><th>状态</th></tr></thead>
       <tbody>
-        ${EVAL_CASES_PREVIEW.map(
-          (r) => `
+        ${evalRows
+          .map(
+            (r) => `
           <tr>
             <td class="mono">${r.id}</td>
             <td><span class="badge ${r.type === "真实山东" ? "badge-cobalt" : "badge-amber"}">${r.type}</span></td>
             <td>${r.desc}</td>
             <td class="mono">${r.liable}</td>
             <td class="mono">${r.risk}</td>
-            <td><span class="badge badge-jade">PASS</span></td>
+            <td><span class="badge ${r.ok ? "badge-jade" : "badge-crimson"}">${r.ok ? "PASS" : "FAIL"}</span></td>
           </tr>`
-        ).join("")}
+          )
+          .join("")}
       </tbody>
     </table>`;
 }
@@ -581,19 +888,191 @@ document.querySelectorAll(".nav-item").forEach((btn) => {
   });
 });
 
+// ==================== LIVE FASTAPI + SSE INTEGRATION ====================
+let activeSse = null;
+
+function setApiStatusUi(online, meta = null) {
+  STATE.apiOnline = online;
+  const dot = document.getElementById("apiDot");
+  const statusLine = document.getElementById("apiStatusLine");
+  const verEl = document.getElementById("ruleVersionLabel");
+  const shaEl = document.getElementById("ruleShaLine");
+  if (online && meta) {
+    dot.classList.remove("dot-offline");
+    statusLine.textContent = "后端：FastAPI 实时联调 (同源)";
+    verEl.textContent = meta.version || meta.rule_version || "v3.0.0-sd";
+    const sha = meta.checksum_sha256 || "";
+    if (sha.length >= 12) {
+      shaEl.textContent = `SHA256: ${sha.slice(0, 8)}…${sha.slice(-4)}`;
+    }
+  } else {
+    dot.classList.add("dot-offline");
+    statusLine.textContent = "后端：离线演示模式 (Mock)";
+  }
+}
+
+function runSseProgress(caseId, revNo) {
+  return new Promise((resolve) => {
+    if (activeSse) {
+      activeSse.close();
+      activeSse = null;
+    }
+    const bar = document.getElementById("sseProgressBar");
+    const stageEl = document.getElementById("sseStageText");
+    const pctEl = document.getElementById("ssePctText");
+    const fillEl = document.getElementById("sseBarFill");
+    bar.classList.remove("hidden");
+    stageEl.textContent = `SSE 连接中 · ${caseId} (Rev ${revNo})…`;
+    pctEl.textContent = "10%";
+    fillEl.style.width = "10%";
+
+    if (typeof EventSource === "undefined") {
+      bar.classList.add("hidden");
+      resolve();
+      return;
+    }
+
+    const es = new EventSource(`/api/v1/cases/${encodeURIComponent(caseId)}/revisions/${revNo}/stream`);
+    activeSse = es;
+
+    const handleStage = (evt) => {
+      try {
+        const d = JSON.parse(evt.data);
+        stageEl.textContent = `SSE [${evt.type}] · ${d.stage || ""}`;
+        pctEl.textContent = `${d.progress ?? 0}%`;
+        fillEl.style.width = `${d.progress ?? 0}%`;
+      } catch (_) {}
+    };
+
+    es.addEventListener("evidence_ready", handleStage);
+    es.addEventListener("audit_ready", handleStage);
+    es.addEventListener("reinspection_triggered", handleStage);
+    es.addEventListener("completed", (evt) => {
+      handleStage(evt);
+      es.close();
+      activeSse = null;
+      setTimeout(() => bar.classList.add("hidden"), 700);
+      resolve();
+    });
+    es.onerror = () => {
+      es.close();
+      activeSse = null;
+      bar.classList.add("hidden");
+      resolve();
+    };
+  });
+}
+
+async function evaluateCaseLive(rev, { withSse = true, silent = false } = {}) {
+  const basePayload = CASE_PAYLOADS[rev];
+  if (!basePayload) return;
+  const payload = {
+    ...basePayload,
+    audit_mode: STATE.auditMode,
+    policy_switches_override: { ...STATE.switches },
+  };
+  try {
+    const ssePromise = withSse ? runSseProgress(payload.case_id, rev) : Promise.resolve();
+    const res = await fetch("/api/v1/cases/evaluate-deterministic", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    await ssePromise;
+    STATE.liveEvalByRev[rev] = data;
+    renderPreAudit();
+    if (!silent) {
+      const c = data.liability_report.counts;
+      toast(`FastAPI 实算完成 (Rev ${rev})：有责 ${c.liable} · 风险 ${c.risk} · 观察 ${c.observe}`);
+    }
+  } catch (err) {
+    if (!silent) toast(`实时引擎调用失败，已保持本地视图 (${err.message})`);
+  }
+}
+
+async function loadGoldenSetLive({ silent = false } = {}) {
+  try {
+    const res = await fetch("/api/v1/eval/golden-set");
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    STATE.liveGoldenSet = await res.json();
+    renderRules();
+    if (!silent) {
+      toast(
+        `Golden Set 门禁实测完成：${STATE.liveGoldenSet.total_cases} 案 · ${
+          STATE.liveGoldenSet.gate_passed ? "PASS" : "BLOCKED"
+        }`
+      );
+    }
+  } catch (err) {
+    if (!silent) toast(`离线门禁接口不可用 (${err.message})`);
+  }
+}
+
+async function bootstrapLiveBackend() {
+  if (window.location.protocol === "file:") {
+    setApiStatusUi(false);
+    return;
+  }
+  try {
+    const res = await fetch("/api/v1/rules/active");
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const meta = await res.json();
+    STATE.liveRuleMeta = meta;
+    if (meta.policy_switches) {
+      Object.keys(STATE.switches).forEach((k) => {
+        if (k in meta.policy_switches) STATE.switches[k] = Boolean(meta.policy_switches[k]);
+      });
+    }
+    setApiStatusUi(true, meta);
+    const enabledCnt = meta.stats?.audit_rules_enabled_count ?? 188;
+    const totalCnt = meta.stats?.audit_rules_count ?? 200;
+    document.getElementById("kpiAuditEnabled").textContent = `${enabledCnt} / ${totalCnt}`;
+    renderRules();
+    await Promise.all([
+      evaluateCaseLive(STATE.rev, { withSse: false, silent: true }),
+      loadGoldenSetLive({ silent: true }),
+      loadIntakeInitData(),
+    ]);
+  } catch (_) {
+    setApiStatusUi(false);
+  }
+}
+
 document.querySelectorAll(".rev-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
     STATE.rev = Number(btn.dataset.rev);
     document.querySelectorAll(".rev-btn").forEach((b) => b.classList.toggle("active", b === btn));
-    renderPreAudit();
-    toast(STATE.rev === 2 ? "已切换至 Rev 2 补证增量重跑视图" : "已切换至 Rev 1 初稿视图");
+    if (STATE.apiOnline) {
+      evaluateCaseLive(STATE.rev, { withSse: true });
+    } else {
+      renderPreAudit();
+      toast(STATE.rev === 2 ? "已切换至 Rev 2 补证增量重跑视图" : "已切换至 Rev 1 初稿视图");
+    }
   });
 });
 
-document.querySelectorAll(".mini-tab").forEach((btn) => {
+document.getElementById("btnRunLiveEval").addEventListener("click", () => {
+  if (!STATE.apiOnline) {
+    toast("当前为离线静态模式，请通过 FastAPI 端口访问以启用实时引擎");
+    return;
+  }
+  evaluateCaseLive(STATE.rev, { withSse: true });
+});
+
+document.getElementById("btnRunEvalGate").addEventListener("click", () => {
+  if (!STATE.apiOnline) {
+    toast("当前为离线静态模式，请通过 FastAPI 端口访问以实时重跑 18 案门禁");
+    return;
+  }
+  loadGoldenSetLive();
+});
+
+document.querySelectorAll("#view-preaudit .mini-tab").forEach((btn) => {
   btn.addEventListener("click", () => {
     STATE.track = btn.dataset.track;
-    document.querySelectorAll(".mini-tab").forEach((b) => b.classList.toggle("active", b === btn));
+    document.querySelectorAll("#view-preaudit .mini-tab").forEach((b) => b.classList.toggle("active", b === btn));
     renderPreAudit();
   });
 });
@@ -621,25 +1100,624 @@ document.getElementById("btnReleaseCase").addEventListener("click", () => {
 });
 
 document.getElementById("auditModeSelect").addEventListener("change", (e) => {
+  STATE.auditMode = e.target.value;
   toast(`已切换审理口径模式：${e.target.value === "MIIT_EXTERNAL" ? "工信部外部直判" : "省内自查质检"}`);
+  if (STATE.apiOnline) {
+    evaluateCaseLive(STATE.rev, { withSse: false, silent: true });
+  }
 });
 
 document.getElementById("closeOverrideModal").addEventListener("click", closeOverrideModal);
 document.getElementById("cancelOverride").addEventListener("click", closeOverrideModal);
-document.getElementById("confirmOverride").addEventListener("click", () => {
+document.getElementById("confirmOverride").addEventListener("click", async () => {
   const detail = document.getElementById("overrideReasonDetail").value.trim();
   const reasonTag = document.getElementById("overrideReasonTag").value;
   if (!detail) {
     toast("请填写核实依据后再提交覆写留痕");
     return;
   }
-  STATE.overrides[currentOverrideClause] = { reasonTag, detail };
+  const targetCode = currentOverrideClause;
+  if (STATE.overrideTargetContext === "intake" && STATE.intakeResult) {
+    try {
+      const cid = STATE.intakeResult.case_id;
+      const res = await fetch(`/api/v1/cases/${encodeURIComponent(cid)}/overrides`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ target_code: targetCode, reason_tag: reasonTag, reason_detail: detail }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const saved = await res.json();
+      STATE.intakeResult.overrides = [saved, ...(STATE.intakeResult.overrides || [])];
+      closeOverrideModal();
+      renderIntakeResult();
+      toast(`条款 ${targetCode} 人工覆写已持久化写入 SQLite`);
+    } catch (err) {
+      toast(`保存覆写失败：${err.message}`);
+    }
+    return;
+  }
+  STATE.overrides[targetCode] = { reasonTag, detail };
   closeOverrideModal();
   renderPreAudit();
-  toast(`条款 ${currentOverrideClause} 已完成人工覆写并写入审计留痕`);
+  toast(`条款 ${targetCode} 已完成人工覆写并写入审计留痕`);
 });
 
-// Initial Render
+// ==================== REAL CASE UPLOAD & PER-ATTACHMENT AUDIT UI ====================
+function escHtml(s) {
+  return String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function fmtSize(bytes) {
+  if (!bytes) return "0 B";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function renderStagedFiles() {
+  const rptChip = document.getElementById("selectedReportChip");
+  if (STATE.intakeReportFile) {
+    rptChip.classList.remove("hidden");
+    rptChip.innerHTML = `已选正文：<span>${escHtml(STATE.intakeReportFile.name)}</span> <span class="mono">(${fmtSize(STATE.intakeReportFile.size)})</span>`;
+  } else {
+    rptChip.classList.add("hidden");
+  }
+
+  const arcChip = document.getElementById("selectedArchiveChip");
+  if (STATE.intakeArchiveFile) {
+    arcChip.classList.remove("hidden");
+    arcChip.innerHTML = `已选压缩包：<span>${escHtml(STATE.intakeArchiveFile.name)}</span> <span class="mono">(${fmtSize(STATE.intakeArchiveFile.size)})</span>`;
+  } else {
+    arcChip.classList.add("hidden");
+  }
+
+  const wrap = document.getElementById("stagedAttWrap");
+  const list = document.getElementById("stagedAttList");
+  const hint = document.getElementById("attCountHint");
+  if (STATE.intakeAttachments.length === 0) {
+    wrap.classList.add("hidden");
+    hint.textContent = "";
+    return;
+  }
+  hint.textContent = `已额外补充 ${STATE.intakeAttachments.length} 个散件`;
+  wrap.classList.remove("hidden");
+  const typeOpts = [
+    `<option value="AUTO">自动识别类型 (推荐)</option>`,
+    ...STATE.intakeAttTypes.map((t) => `<option value="${escHtml(t.code)}">${escHtml(t.code)} · ${escHtml(t.label)}</option>`),
+  ].join("");
+
+  list.innerHTML = STATE.intakeAttachments
+    .map(
+      (item, idx) => `
+      <div class="staged-row">
+        <div><strong>${idx + 1}. ${escHtml(item.file.name)}</strong> <span class="mono" style="color:var(--text-faint)">(${fmtSize(item.file.size)})</span></div>
+        <select data-att-type-idx="${idx}">${typeOpts}</select>
+        <button type="button" class="override-btn" data-att-del-idx="${idx}">移除</button>
+      </div>`
+    )
+    .join("");
+
+  list.querySelectorAll("select[data-att-type-idx]").forEach((sel) => {
+    const idx = Number(sel.dataset.attTypeIdx);
+    sel.value = STATE.intakeAttachments[idx].overrideType || "AUTO";
+    sel.addEventListener("change", () => {
+      STATE.intakeAttachments[idx].overrideType = sel.value;
+    });
+  });
+  list.querySelectorAll("button[data-att-del-idx]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      STATE.intakeAttachments.splice(Number(btn.dataset.attDelIdx), 1);
+      renderStagedFiles();
+    });
+  });
+}
+
+function addAttachmentFiles(fileList) {
+  Array.from(fileList || []).forEach((f) => {
+    STATE.intakeAttachments.push({ file: f, overrideType: "AUTO" });
+  });
+  renderStagedFiles();
+}
+
+function renderRuleItemHtml(r) {
+  const statusMap = {
+    FAIL: { cls: "r-fail", badge: "badge-crimson", label: "不符合" },
+    PENDING_VERIFY: { cls: "r-pending", badge: "badge-amber", label: "待核验" },
+    PASS: { cls: "r-pass", badge: "badge-jade", label: "符合" },
+    NOT_APPLICABLE: { cls: "r-na", badge: "badge-muted", label: "不适用" },
+  };
+  const st = statusMap[r.status] || statusMap.PENDING_VERIFY;
+  const clausesHtml = (r.mapped_clauses || []).length
+    ? `<div class="rule-clause-box">
+        <strong>关联工信部判责条款：</strong>
+        ${r.mapped_clauses
+          .map(
+            (c) =>
+              `<div style="margin-top:2px"><span class="badge badge-crimson mono">${escHtml(c.clause_code)}</span> ${
+                c.severity_tier ? `<span class="badge badge-muted mono">${escHtml(c.severity_tier)}级</span> ` : ""
+              }${escHtml(c.clause_text)}</div>`
+          )
+          .join("")}
+      </div>`
+    : "";
+  return `
+    <div class="rule-item ${st.cls}">
+      <div class="rule-item-top">
+        <div class="rule-item-title"><span class="mono">${escHtml(r.rule_id)}</span> · ${escHtml(r.rule_name)}</div>
+        <div style="display:flex;gap:5px;flex-shrink:0">
+          <span class="badge badge-muted mono">${escHtml(r.severity || "")}</span>
+          <span class="badge ${st.badge}">${st.label}</span>
+        </div>
+      </div>
+      <div>${escHtml(r.reason)}</div>
+      ${r.fix_suggestion ? `<div style="margin-top:4px;color:var(--ink-rail)"><strong>整改建议：</strong>${escHtml(r.fix_suggestion)}</div>` : ""}
+      ${r.status === "FAIL" || r.status === "PENDING_VERIFY" ? clausesHtml : ""}
+    </div>`;
+}
+
+function renderIntakeResult() {
+  const data = STATE.intakeResult;
+  const area = document.getElementById("intakeResultArea");
+  const toggleBtn = document.getElementById("btnToggleUploadCard");
+  if (!data) {
+    area.classList.add("hidden");
+    toggleBtn.classList.add("hidden");
+    return;
+  }
+  area.classList.remove("hidden");
+  toggleBtn.classList.remove("hidden");
+
+  const s = data.summary || {};
+  const repCounts = data.liability_report?.counts || { liable: 0, risk: 0, observe: 0 };
+  const rptStatusTxt =
+    s.report_status === "NON_COMPLIANT"
+      ? `不符合 (${s.report_fail_count} 条违规)`
+      : s.report_status === "RISK_PENDING"
+      ? "待复核"
+      : "符合规范";
+
+  document.getElementById("intakeSummaryStrip").innerHTML = `
+    <div class="kpi-card">
+      <div class="kpi-label">当前工单 / 申诉报告合规</div>
+      <div class="kpi-value ${s.report_fail_count > 0 ? "" : "jade"}" style="${s.report_fail_count > 0 ? "color:var(--crimson)" : ""}">${escHtml(rptStatusTxt)}</div>
+      <div class="kpi-sub mono">${escHtml(data.case_id)} · ${escHtml(data.report_audit?.filename || "")}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">附件不符合工信部规则</div>
+      <div class="kpi-value" style="color:${s.attachment_non_compliant > 0 ? "var(--crimson)" : "var(--jade)"}">${s.attachment_non_compliant ?? 0} / ${s.attachment_total ?? 0}</div>
+      <div class="kpi-sub">合规 ${s.attachment_compliant ?? 0} · 待核 ${s.attachment_pending ?? 0}${(s.archive_filenames || []).length ? ` · 解包自 ${escHtml(s.archive_filenames.join(", "))}` : ""}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">M3 模拟判责 · 正式有责</div>
+      <div class="kpi-value" style="color:${repCounts.liable > 0 ? "var(--crimson)" : "var(--jade)"}">${repCounts.liable} 条</div>
+      <div class="kpi-sub">风险待核 ${repCounts.risk} 条 · 规则包 ${escHtml(data.rule_package_version || "")}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">推断业务/申诉日期</div>
+      <div class="kpi-value cobalt" style="font-size:16px">${escHtml(data.business_handle_date || "未识别")}</div>
+      <div class="kpi-sub">申诉日：${escHtml(data.appeal_submitted_date || "未识别")} · 已持久化 SQLite</div>
+    </div>
+  `;
+
+  // Per-attachment cards
+  const atts = (data.attachment_audits || []).filter((a) =>
+    STATE.intakeAttFilter === "ALL" ? true : a.overall_status === STATE.intakeAttFilter
+  );
+  const grid = document.getElementById("attachmentAuditGrid");
+  if (atts.length === 0) {
+    grid.innerHTML = `<div class="finding-card">当前筛选条件下无附件记录。</div>`;
+  } else {
+    grid.innerHTML = atts
+      .map((a) => {
+        const cardCls =
+          a.overall_status === "NON_COMPLIANT"
+            ? "status-fail"
+            : a.overall_status === "RISK_PENDING"
+            ? "status-pending"
+            : "status-pass";
+        const badgeHtml =
+          a.overall_status === "NON_COMPLIANT"
+            ? `<span class="badge badge-crimson">不符合 · ${a.counts.fail} 条违规${a.counts.pending ? ` / ${a.counts.pending} 待核` : ""}</span>`
+            : a.overall_status === "RISK_PENDING"
+            ? `<span class="badge badge-amber">待核验 · ${a.counts.pending} 条</span>`
+            : `<span class="badge badge-jade">符合工信部规则 (${a.counts.pass} 项通过)</span>`;
+
+        let previewHtml = "";
+        const cid = encodeURIComponent(data.case_id);
+        if ((a.media_kind === "image" || a.media_kind === "pdf") && a.preview_file_id) {
+          const url = `/api/v1/cases/${cid}/files/${encodeURIComponent(a.preview_file_id)}`;
+          previewHtml += `<a href="${url}" target="_blank" title="点击查看大图"><img class="att-preview-img" src="${url}" alt="${escHtml(a.original_filename)}" /></a>`;
+          if (a.media_kind === "pdf") {
+            previewHtml += `<div class="mono" style="font-size:11px;color:var(--text-sub)">PDF 共 ${a.page_count} 页 · 首页 200DPI 渲染图（遵循口径39）</div>`;
+          }
+        } else if (a.media_kind === "audio") {
+          const url = `/api/v1/cases/${cid}/files/${encodeURIComponent(a.file_id)}`;
+          previewHtml += `<audio class="att-audio-player" controls src="${url}"></audio>`;
+          if (a.audio_info) {
+            previewHtml += `<div class="mono" style="font-size:11px;color:var(--text-sub)">${escHtml(a.audio_info.summary)}</div>`;
+          }
+        }
+        if (a.image_quality) {
+          previewHtml += `<div class="mono" style="font-size:11px;color:var(--text-sub)">分辨率：${a.image_quality.width}×${a.image_quality.height} px · 清晰度：${a.image_quality.sharpness_score}</div>`;
+        }
+        if (a.extracted_text) {
+          previewHtml += `<pre class="parsed-text-box">${escHtml(a.extracted_text)}</pre>`;
+        }
+        if ((a.notes || []).length) {
+          previewHtml += `<div class="att-note-list">${a.notes.map((n) => `<div>• ${escHtml(n)}</div>`).join("")}</div>`;
+        }
+
+        const failRules = (a.rules || []).filter((r) => r.status === "FAIL");
+        const pendingRules = (a.rules || []).filter((r) => r.status === "PENDING_VERIFY");
+        const passOrNa = (a.rules || []).filter((r) => r.status === "PASS" || r.status === "NOT_APPLICABLE");
+
+        const rulesHtml = `
+          ${failRules.length ? `<div class="subhead" style="margin:0;color:var(--crimson)">不符合工信部规则项 (${failRules.length})</div>${failRules.map(renderRuleItemHtml).join("")}` : ""}
+          ${pendingRules.length ? `<div class="subhead" style="margin:4px 0 0;color:var(--amber)">待人工/模型复核项 (${pendingRules.length})</div>${pendingRules.map(renderRuleItemHtml).join("")}` : ""}
+          ${
+            passOrNa.length
+              ? `<details style="margin-top:4px"><summary style="cursor:pointer;font-size:12px;font-weight:600;color:var(--jade)">展开已通过 / 不适用规则明细 (${passOrNa.length} 条)</summary><div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">${passOrNa.map(renderRuleItemHtml).join("")}</div></details>`
+              : ""
+          }
+          ${!(a.rules || []).length ? `<div class="finding-card">该附件类型暂无绑定的单附件规则。</div>` : ""}
+        `;
+
+        return `
+          <div class="att-audit-card ${cardCls}">
+            <div class="att-card-head">
+              <div class="att-card-title">
+                <span>附件${a.logical_index} · ${escHtml(a.original_filename)}</span>
+                <span class="badge badge-cobalt mono">${escHtml(a.att_type)} · ${escHtml(a.att_type_label)}</span>
+                <span class="badge badge-muted mono">${escHtml(a.parse_engine)} · ${fmtSize(a.size_bytes)}</span>
+                ${a.archive_rel_path && a.archive_rel_path !== a.original_filename ? `<span class="badge badge-muted mono" title="压缩包内路径">包内：${escHtml(a.archive_rel_path)}</span>` : ""}
+              </div>
+              ${badgeHtml}
+            </div>
+            <div class="att-card-body">
+              <div class="att-preview-col">${previewHtml || '<div class="finding-card">无可视预览</div>'}</div>
+              <div class="att-rules-col">${rulesHtml}</div>
+            </div>
+          </div>`;
+      })
+      .join("");
+  }
+
+  // Main report audit
+  const rpt = data.report_audit || {};
+  const rptBadge = document.getElementById("intakeReportBadge");
+  rptBadge.textContent = `解析引擎：${rpt.parse_engine || "—"} · 违规 ${rpt.counts?.fail ?? 0} 条`;
+  rptBadge.className = `badge ${(rpt.counts?.fail ?? 0) > 0 ? "badge-crimson" : "badge-jade"}`;
+  document.getElementById("intakeReportRules").innerHTML = (rpt.rules || []).map(renderRuleItemHtml).join("");
+  document.getElementById("intakeReportText").textContent = rpt.full_text || "(空)";
+
+  // M3 Liability report + persistent overrides
+  const rep = data.liability_report || {};
+  const ovMap = {};
+  (data.overrides || []).forEach((o) => {
+    if (!ovMap[o.target_code]) ovMap[o.target_code] = o;
+  });
+  const liableItems = rep.liable_list || [];
+  const riskItems = rep.risk_list || [];
+  const downgradedItems = (rep.process_log || []).filter((p) =>
+    (p.policies_applied || []).some((tag) => tag.includes("POLICY-39"))
+  );
+
+  const sumBanner = document.getElementById("intakeLiabilitySummary");
+  sumBanner.className = "summary-banner " + (liableItems.length > 0 ? "" : riskItems.length > 0 ? "medium" : "low");
+  sumBanner.innerHTML = `
+    <div><strong>${escHtml(rep.overall_summary_line || "模拟判责已完成")}</strong></div>
+    <div class="summary-counts">
+      <span class="badge badge-crimson">正式有责 ${liableItems.length}</span>
+      <span class="badge badge-amber">风险待核 ${riskItems.length}</span>
+    </div>`;
+
+  let lHtml = `<div class="subhead" style="margin-top:0">正式有责列表 (${liableItems.length})</div>`;
+  if (!liableItems.length) {
+    lHtml += `<div class="finding-card downgraded"><div class="finding-body">当前未检出确定有责条款。</div></div>`;
+  }
+  lHtml += liableItems
+    .map((x) => {
+      const ov = ovMap[x.clause_code];
+      return `
+      <div class="finding-card ${ov ? "overridden" : "liable"}">
+        <div class="finding-top">
+          <span class="finding-title"><span class="mono">${escHtml(x.clause_code)}</span> · ${escHtml(x.clause_text)}</span>
+          <span class="badge ${ov ? "badge-cobalt" : "badge-crimson"}">${ov ? `已覆写 (${escHtml(ov.reason_tag)})` : "成立(有责)"}</span>
+        </div>
+        <div class="finding-body">${escHtml(x.trigger_point)}</div>
+        ${ov ? `<div class="finding-body"><strong>审核覆写留痕：</strong>${escHtml(ov.reason_detail)}</div>` : ""}
+        <div class="finding-foot">
+          <div class="tag-row">
+            ${(x.recall_channels || []).map((c) => `<span class="badge badge-muted mono">${escHtml(c)}</span>`).join("")}
+            ${(x.policies_applied || []).map((p) => `<span class="badge badge-cobalt mono">${escHtml(p)}</span>`).join("")}
+          </div>
+          <button class="override-btn" data-intake-override="${escHtml(x.clause_code)}">${ov ? "追加覆写" : "人工覆写"}</button>
+        </div>
+      </div>`;
+    })
+    .join("");
+
+  lHtml += `<div class="subhead">风险待核列表 (${riskItems.length})</div>`;
+  lHtml += riskItems
+    .map(
+      (x) => `
+      <div class="finding-card risk">
+        <div class="finding-top">
+          <span class="finding-title"><span class="mono">${escHtml(x.clause_code)}</span> · ${escHtml(x.clause_text)}</span>
+          <span class="badge badge-amber">风险待核</span>
+        </div>
+        <div class="finding-body">${escHtml(x.trigger_fact)}</div>
+        <div class="finding-body"><strong>补证/核查路径：</strong>${escHtml(x.external_query_path || x.current_gap)}</div>
+      </div>`
+    )
+    .join("");
+
+  if (downgradedItems.length) {
+    lHtml += `<div class="subhead">口径39 自动降级 (${downgradedItems.length})</div>`;
+    lHtml += downgradedItems
+      .map(
+        (x) => `
+        <div class="finding-card downgraded">
+          <div class="finding-top">
+            <span class="finding-title"><span class="mono">${escHtml(x.clause_code)}</span> · ${escHtml(x.clause_text)}</span>
+            <span class="badge badge-jade">降级不成立</span>
+          </div>
+          <div class="finding-body">${escHtml(x.trigger_facts)}</div>
+        </div>`
+      )
+      .join("");
+  }
+
+  const lBody = document.getElementById("intakeLiabilityBody");
+  lBody.innerHTML = lHtml;
+  lBody.querySelectorAll("button[data-intake-override]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      STATE.overrideTargetContext = "intake";
+      openOverrideModal(btn.dataset.intakeOverride);
+    });
+  });
+}
+
+async function refreshHistoryCases(selectedId = "") {
+  try {
+    const res = await fetch("/api/v1/cases?limit=30");
+    if (!res.ok) return;
+    const data = await res.json();
+    const sel = document.getElementById("historyCaseSelect");
+    const opts = [
+      `<option value="">历史案例（已存 ${data.cases.length} 件）…</option>`,
+      ...data.cases.map(
+        (c) =>
+          `<option value="${escHtml(c.case_id)}">${escHtml(c.case_id)} · 附件不符 ${c.non_compliant_att_count}/${c.attachment_count} · 有责 ${c.liable_count}</option>`
+      ),
+    ];
+    sel.innerHTML = opts.join("");
+    if (selectedId) sel.value = selectedId;
+  } catch (_) {}
+}
+
+async function loadHistoryCaseById(caseId) {
+  if (!caseId) return;
+  try {
+    const res = await fetch(`/api/v1/cases/${encodeURIComponent(caseId)}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    STATE.intakeResult = await res.json();
+    STATE.intakeAttFilter = "ALL";
+    renderIntakeResult();
+    toast(`已加载历史工单 ${caseId}`);
+  } catch (err) {
+    toast(`加载工单失败：${err.message}`);
+  }
+}
+
+async function loadIntakeInitData() {
+  try {
+    const [typesRes] = await Promise.all([
+      fetch("/api/v1/intake/attachment-types"),
+      refreshHistoryCases(),
+    ]);
+    if (typesRes.ok) {
+      const td = await typesRes.json();
+      STATE.intakeAttTypes = td.types || [];
+      renderStagedFiles();
+    }
+  } catch (_) {}
+}
+
+// Wire upload drag & drop + click handlers
+(function wireIntakeControls() {
+  const rptInput = document.getElementById("inputReportFile");
+  const arcInput = document.getElementById("inputArchiveFile");
+  const attInput = document.getElementById("inputAttFiles");
+  const rptZone = document.getElementById("reportDropzone");
+  const arcZone = document.getElementById("archiveDropzone");
+
+  document.getElementById("btnPickReport").addEventListener("click", () => rptInput.click());
+  document.getElementById("btnPickArchive").addEventListener("click", () => arcInput.click());
+  document.getElementById("btnPickAtts").addEventListener("click", () => attInput.click());
+  document.getElementById("btnClearAtts").addEventListener("click", () => {
+    STATE.intakeAttachments = [];
+    renderStagedFiles();
+  });
+
+  rptInput.addEventListener("change", () => {
+    if (rptInput.files && rptInput.files[0]) {
+      STATE.intakeReportFile = rptInput.files[0];
+      renderStagedFiles();
+    }
+  });
+  arcInput.addEventListener("change", () => {
+    if (arcInput.files && arcInput.files[0]) {
+      STATE.intakeArchiveFile = arcInput.files[0];
+      renderStagedFiles();
+    }
+  });
+  attInput.addEventListener("change", () => {
+    addAttachmentFiles(attInput.files);
+    attInput.value = "";
+  });
+
+  const isArchiveName = (name) => /\.(zip|rar|7z|tar|tgz|tar\.gz|gz)$/i.test(name || "");
+
+  [
+    [rptZone, (files) => { if (files[0]) { STATE.intakeReportFile = files[0]; renderStagedFiles(); } }],
+    [
+      arcZone,
+      (files) => {
+        const arr = Array.from(files || []);
+        const arc = arr.find((f) => isArchiveName(f.name));
+        if (arc) {
+          STATE.intakeArchiveFile = arc;
+          const rest = arr.filter((f) => f !== arc);
+          if (rest.length) addAttachmentFiles(rest);
+          renderStagedFiles();
+        } else {
+          addAttachmentFiles(arr);
+        }
+      },
+    ],
+  ].forEach(([zone, onDrop]) => {
+    zone.addEventListener("dragover", (e) => { e.preventDefault(); zone.classList.add("dragover"); });
+    zone.addEventListener("dragleave", () => zone.classList.remove("dragover"));
+    zone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      zone.classList.remove("dragover");
+      if (e.dataTransfer?.files?.length) onDrop(e.dataTransfer.files);
+    });
+  });
+
+  document.getElementById("historyCaseSelect").addEventListener("change", (e) => {
+    if (e.target.value) loadHistoryCaseById(e.target.value);
+  });
+
+  document.getElementById("btnToggleUploadCard").addEventListener("click", () => {
+    document.getElementById("uploadFormCard").classList.toggle("hidden");
+  });
+
+  document.querySelectorAll("#attFilterTabs .mini-tab").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      STATE.intakeAttFilter = btn.dataset.attfilter;
+      document.querySelectorAll("#attFilterTabs .mini-tab").forEach((b) => b.classList.toggle("active", b === btn));
+      renderIntakeResult();
+    });
+  });
+
+  // Restore saved VLM/ASR endpoints from localStorage
+  ["cfgVlmUrl", "cfgVlmModel", "cfgAsrUrl", "cfgAsrModel"].forEach((id) => {
+    const saved = localStorage.getItem(`appeal_${id}`);
+    if (saved) document.getElementById(id).value = saved;
+  });
+
+  document.getElementById("btnSubmitUpload").addEventListener("click", async () => {
+    if (!STATE.apiOnline) {
+      toast("请通过 FastAPI 服务端口访问以启用真实文件解析");
+      return;
+    }
+    if (!STATE.intakeReportFile) {
+      toast("请先选择 1 份 Word 申诉正文文档");
+      return;
+    }
+    if (!STATE.intakeArchiveFile && STATE.intakeAttachments.length === 0) {
+      toast("请先选择 1 份全部凭证压缩包（ZIP/RAR/7Z）");
+      return;
+    }
+    const btn = document.getElementById("btnSubmitUpload");
+    btn.disabled = true;
+    btn.textContent = "正在解压凭证包并逐附件判责…";
+
+    try {
+      const fd = new FormData();
+      fd.append("report_file", STATE.intakeReportFile);
+      if (STATE.intakeArchiveFile) {
+        fd.append("evidence_archive", STATE.intakeArchiveFile);
+      }
+      const typeOverrides = {};
+      STATE.intakeAttachments.forEach((item) => {
+        fd.append("attachments", item.file);
+        if (item.overrideType && item.overrideType !== "AUTO") {
+          typeOverrides[item.file.name] = item.overrideType;
+        }
+      });
+      fd.append("attachment_types_json", JSON.stringify(typeOverrides));
+      fd.append("case_id", document.getElementById("inputCaseId").value.trim());
+      fd.append("business_handle_date", document.getElementById("inputHandleDate").value);
+      fd.append("appeal_submitted_date", document.getElementById("inputAppealDate").value);
+      fd.append("audit_mode", STATE.auditMode);
+
+      const vlmUrl = document.getElementById("cfgVlmUrl").value.trim();
+      const vlmModel = document.getElementById("cfgVlmModel").value.trim();
+      const vlmKey = document.getElementById("cfgVlmKey").value.trim();
+      const asrUrl = document.getElementById("cfgAsrUrl").value.trim();
+      const asrModel = document.getElementById("cfgAsrModel").value.trim();
+      const asrKey = document.getElementById("cfgAsrKey").value.trim();
+      localStorage.setItem("appeal_cfgVlmUrl", vlmUrl);
+      localStorage.setItem("appeal_cfgVlmModel", vlmModel);
+      localStorage.setItem("appeal_cfgAsrUrl", asrUrl);
+      localStorage.setItem("appeal_cfgAsrModel", asrModel);
+
+      fd.append("vlm_base_url", vlmUrl);
+      fd.append("vlm_model", vlmModel);
+      fd.append("vlm_api_key", vlmKey);
+      fd.append("asr_base_url", asrUrl);
+      fd.append("asr_model", asrModel);
+      fd.append("asr_api_key", asrKey);
+
+      const res = await fetch("/api/v1/cases/upload-and-audit", { method: "POST", body: fd });
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}));
+        throw new Error(errBody.detail || `HTTP ${res.status}`);
+      }
+      STATE.intakeResult = await res.json();
+      STATE.intakeAttFilter = "ALL";
+      renderIntakeResult();
+      await refreshHistoryCases(STATE.intakeResult.case_id);
+      toast(`解包解析完成！共核验 ${STATE.intakeResult.summary.attachment_total} 份凭证，不符合 ${STATE.intakeResult.summary.attachment_non_compliant} 份`);
+    } catch (err) {
+      toast(`上传解析失败：${err.message}`);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "开始解析并逐附件判责";
+    }
+  });
+
+  document.getElementById("btnRunDemoUpload").addEventListener("click", async () => {
+    if (!STATE.apiOnline) {
+      toast("请通过 FastAPI 服务端口访问");
+      return;
+    }
+    const btn = document.getElementById("btnRunDemoUpload");
+    btn.disabled = true;
+    btn.textContent = "正在生成示例 Word+ZIP 并实测…";
+    try {
+      const res = await fetch("/api/v1/cases/demo-upload", { method: "POST" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      STATE.intakeResult = await res.json();
+      STATE.intakeAttFilter = "ALL";
+      renderIntakeResult();
+      await refreshHistoryCases(STATE.intakeResult.case_id);
+      toast(`示例 Word + 凭证ZIP 解包解析完成（${STATE.intakeResult.case_id}）`);
+    } catch (err) {
+      toast(`示例实测失败：${err.message}`);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "一键生成示例 Word+ZIP 实测";
+    }
+  });
+})();
+
+// Ensure PreAudit override sets context back to preaudit
+const _origOpenOverride = openOverrideModal;
+openOverrideModal = function (clauseCode) {
+  if (STATE.view !== "intake") STATE.overrideTargetContext = "preaudit";
+  _origOpenOverride(clauseCode);
+};
+
+// Initial Render + Live Backend Bootstrap
 renderPreAudit();
 renderCallback();
 renderRules();
+bootstrapLiveBackend();

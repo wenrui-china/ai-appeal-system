@@ -65,5 +65,18 @@ def serialize_liability_report(report: LiabilityReport) -> dict[str, Any]:
             }
             for o in report.observe_pool
         ],
+        "process_log": [
+            {
+                "clause_code": a.clause_code,
+                "clause_text": a.clause_text,
+                "verdict": a.verdict.value,
+                "recall_channels": a.recall_channels,
+                "trigger_facts": a.trigger_facts,
+                "exemption_applied": a.exemption_applied,
+                "policies_applied": a.policies_applied,
+                "evidence_refs": a.evidence_refs,
+            }
+            for a in report.process_log
+        ],
         "reinspection_directives": [asdict(d) for d in report.reinspection_directives],
     }

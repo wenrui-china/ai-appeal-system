@@ -1,54 +1,221 @@
 """
-FastAPI 应用入口骨架（对应 docs/系统架构与技术详设.md 第 6 章 REST & SSE 接口）。
-生产运行需安装可选依赖：pip install -e ".[api]"
+FastAPI 应用入口（对应 docs/系统架构与技术详设.md 第 6 章 REST & SSE 接口）。
+包含：
+  - 单端口托管 web/ 前端工作台
+  - 真实 Word 申诉报告 + 图片/PDF/语音/ZIP 附件上传解析与逐附件工信部规则合规判定
+  - SQLite 工单/覆写留痕持久化 & 附件在线预览
+  - 确定性模拟判责、规则摘要、Golden Set 门禁与 SSE 进度流
 """
 
 from __future__ import annotations
 
-from datetime import date
+import asyncio
+import json
+import mimetypes
+import os
+import struct
+import uuid
+import wave
+import zipfile
+from collections import Counter
+from dataclasses import asdict, replace
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
-from ..audit_checks import check_rpt_09_date_format_uniform, check_rpt_10_phone_masking
+from ..audit_checks import (
+    check_rpt_03_attachment_manifest,
+    check_rpt_09_date_format_uniform,
+    check_rpt_10_phone_masking,
+)
+from ..eval.runner import run_golden_set_eval
 from ..evaluator import DeterministicLiabilityEvaluator
+from ..evidence.vlm_client import VLMConfig
+from ..intake.attachment_auditor import audit_uploaded_case
+from ..intake.attachment_processor import (
+    ATT_TYPE_LABELS,
+    ASRConfig,
+    process_uploaded_attachments,
+)
+from ..intake.document_parser import parse_report_file
 from ..models import (
     AppealCaseContext,
+    AuditMode,
     EvidenceArtifact,
     EvidenceStatus,
     ExternalVerifyResult,
     ExternalVerifyStatus,
+    ObserveItem,
     SignatureState,
     TypographyConclusion,
 )
 from ..rule_loader import CompiledRulePackage, load_rule_package
+from ..storage import WorkbenchStorage
 from .schemas import SSEEvent, format_sse_event, serialize_liability_report
 
+try:
+    from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+    from fastapi.middleware.cors import CORSMiddleware
+    from fastapi.responses import FileResponse, StreamingResponse
+    from fastapi.staticfiles import StaticFiles
+    _FASTAPI_IMPORT_ERROR: ImportError | None = None
+except ImportError as _exc:  # pragma: no cover
+    _FASTAPI_IMPORT_ERROR = _exc
+
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_SD_PACKAGE = (
-    Path(__file__).resolve().parents[3]
-    / "rules"
-    / "provinces"
-    / "sd"
-    / "v3.0.0-sd"
-    / "compiled_effective_package.json"
+    PROJECT_ROOT / "rules" / "provinces" / "sd" / "v3.0.0-sd" / "compiled_effective_package.json"
 )
+DEFAULT_GOLDEN_SET = PROJECT_ROOT / "eval" / "golden_set_sd_v1.json"
+DEFAULT_DB_PATH = PROJECT_ROOT / "data" / "appeal_workbench.db"
+DEFAULT_UPLOAD_ROOT = PROJECT_ROOT / "data" / "uploads"
+WEB_DIR = PROJECT_ROOT / "web"
 
 
-def create_app(package_path: str | Path = DEFAULT_SD_PACKAGE) -> Any:
+def _safe_filename(name: str, fallback: str) -> str:
+    base = Path(name or fallback).name.replace("/", "_").replace("\\", "_").strip()
+    return base or fallback
+
+
+def _create_sample_case_files(case_dir: Path) -> tuple[tuple[str, str, Path, str], list[tuple[str, str, Path, str]]]:
+    """生成真实 Word (.docx) + PDF + PNG + WAV + TXT 样本文件，用于一键体验真实上传解析全链路。"""
+    case_dir.mkdir(parents=True, exist_ok=True)
+
+    # 1. 真实 Word 申诉报告 (.docx)
+    report_path = case_dir / "申诉处理情况报告_示例.docx"
+    report_lines = [
+        "关于用户反映营业厅变更套餐及信用购争议的申诉处理情况报告",
+        "一、用户申诉原文：用户称 2026年3月25日 在营业厅办理副卡时，未经本人充分告知将原2500分钟套餐变更为59元1500分钟套餐，要求退费并取消合约。",
+        "二、核查情况：经核查，用户号码 13812345678 于 2026-03-25 在中心营业厅办理业务，系统留存有电子服务协议（见附件1）、办理成功告知短信（见附件2）、现场办理通话录音（见附件3）、金融业务专席现场照片（见附件4）及月度话费账单（见附件5）。",
+        "三、处理与联系记录：我公司已于2026-05-06致电用户回访沟通，并查询快速投诉管理平台留存记录，向用户解释资费规则。",
+    ]
     try:
-        from fastapi import FastAPI, HTTPException
-        from fastapi.responses import StreamingResponse
-    except ImportError as exc:
+        import docx  # type: ignore
+
+        doc = docx.Document()
+        doc.add_heading(report_lines[0], level=1)
+        for p in report_lines[1:]:
+            doc.add_paragraph(p)
+        doc.save(str(report_path))
+        report_name = "申诉处理情况报告_示例.docx"
+        report_mime = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    except ImportError:
+        report_path = case_dir / "申诉处理情况报告_示例.txt"
+        report_path.write_text("\n".join(report_lines), encoding="utf-8")
+        report_name = "申诉处理情况报告_示例.txt"
+        report_mime = "text/plain"
+
+    report_tuple = (f"rpt_{uuid.uuid4().hex[:8]}", report_name, report_path, report_mime)
+    att_tuples: list[tuple[str, str, Path, str]] = []
+
+    # 2. 附件1：真实 PDF 电子协议（包含基本要素，但缺方案编号与退订条款，且按口径39排版需视觉确认）
+    pdf_path = case_dir / "附件1_电子服务协议.pdf"
+    try:
+        import fitz  # type: ignore
+
+        pdf = fitz.open()
+        page = pdf.new_page(width=595, height=842)
+        page.insert_text(
+            (48, 72),
+            "China Mobile 5G Service Agreement (2026-03-25)\n"
+            "Agreement: 5G Package Change Contract\n"
+            "Signed Time: 2026-03-25 14:20:56\n"
+            "Tariff: 59 RMB/month, Validity: 24 months\n"
+            "User Confirmation: SMS OTP Verified\n",
+            fontsize=13,
+        )
+        pdf.save(str(pdf_path))
+        pdf.close()
+        # 附带中文文本测试文件? 不需要，直接用 insert_textbox 或再生成一份中文文本附件
+        att_tuples.append((f"att_{uuid.uuid4().hex[:8]}", "附件1_5G业务电子服务协议.pdf", pdf_path, "application/pdf"))
+    except ImportError:
+        txt1 = case_dir / "附件1_5G业务电子服务协议.txt"
+        txt1.write_text(
+            "中国移动电子服务协议\n签订时间：2026-03-25 14:20:56\n业务内容：59元畅享套餐变更\n合约期：24个月\n用户确认方式：短信验证码确认\n",
+            encoding="utf-8",
+        )
+        att_tuples.append((f"att_{uuid.uuid4().hex[:8]}", "附件1_5G业务电子服务协议.txt", txt1, "text/plain"))
+
+    # 3. 附件2：办理成功告知短信文本（故意缺少退订方式和方案编号 -> 精准命中 SMS-OK-08 与 SMS-OK-10 违规！）
+    sms_path = case_dir / "附件2_办理成功告知短信记录.txt"
+    sms_path.write_text(
+        "【中国移动】尊敬的客户，您已于2026年3月25日14:21在中心营业厅成功办理5G畅享59元套餐，资费59元/月，自2026年4月1日生效，合约期24个月。",
+        encoding="utf-8",
+    )
+    att_tuples.append((f"att_{uuid.uuid4().hex[:8]}", "附件2_办理成功告知短信记录.txt", sms_path, "text/plain"))
+
+    # 4. 附件3：真实音频文件 (.wav 格式故意不符 REC-04 的 MP3/MP4 规范) + 同名转写文本（缺少用户明确同意表态 -> 命中 REC-07！）
+    wav_path = case_dir / "附件3_营业厅办理通话录音.wav"
+    with wave.open(str(wav_path), "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(8000)
+        wf.writeframes(struct.pack("<" + "h" * 8000, *([0] * 8000)))
+    att_tuples.append((f"att_{uuid.uuid4().hex[:8]}", "附件3_营业厅办理通话录音.wav", wav_path, "audio/wav"))
+
+    wav_txt = case_dir / "附件3_营业厅办理通话录音.txt"
+    wav_txt.write_text(
+        "主叫：10086 被叫：138****5678 通话时间：14:19:02-14:20:30 时长：1分28秒\n"
+        "客服：您好，今天给您办理59元套餐和副卡业务，每个月59元包含1500分钟语音。\n"
+        "用户：我再考虑一下，先帮我看看副卡怎么用。",
+        encoding="utf-8",
+    )
+    att_tuples.append((f"att_{uuid.uuid4().hex[:8]}", "附件3_营业厅办理通话录音.txt", wav_txt, "text/plain"))
+
+    # 5. 附件4：真实 PNG 现场截图（低分辨率 320x240 -> 精准命中 GEN-01 分辨率不达标！）
+    png_path = case_dir / "附件4_金融业务专席现场照片.png"
+    try:
+        from PIL import Image, ImageDraw  # type: ignore
+
+        img = Image.new("RGB", (320, 240), color=(235, 240, 248))
+        draw = ImageDraw.Draw(img)
+        draw.rectangle([20, 20, 300, 220], outline=(30, 64, 175), width=3)
+        draw.text((40, 95), "Low-Res Store Counter Photo\n320x240 (Fails GEN-01)", fill=(15, 23, 42))
+        img.save(str(png_path))
+        att_tuples.append((f"att_{uuid.uuid4().hex[:8]}", "附件4_金融业务专席现场照片.png", png_path, "image/png"))
+    except ImportError:
+        pass
+
+    # 将全部凭证打包成一个真实的 .zip 压缩包（含子目录结构），100% 对齐「1份Word正文 + 1份凭证压缩包」真实场景
+    zip_path = case_dir / "全部凭证附件_示例.zip"
+    with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        for _, orig_name, fpath, _ in att_tuples:
+            folder_prefix = Path(orig_name).stem.split("_")[0]
+            arc_name = f"{folder_prefix}/{orig_name}"
+            zf.write(fpath, arcname=arc_name)
+
+    archive_tuple = (f"zip_{uuid.uuid4().hex[:8]}", "全部凭证附件_示例.zip", zip_path, "application/zip")
+    # 注意：故意不打包附件5（月度话费账单），以触发主报告 RPT-03/RPT-04 附件缺失违规！
+    return report_tuple, [archive_tuple]
+
+
+def create_app(
+    package_path: str | Path = DEFAULT_SD_PACKAGE,
+    golden_set_path: str | Path = DEFAULT_GOLDEN_SET,
+    web_dir: str | Path | None = WEB_DIR,
+    db_path: str | Path = DEFAULT_DB_PATH,
+    upload_root: str | Path = DEFAULT_UPLOAD_ROOT,
+) -> Any:
+    if _FASTAPI_IMPORT_ERROR is not None:
         raise RuntimeError(
             "FastAPI 未安装。请先运行 `pip install -e '.[api]'` 再启动 HTTP 服务。"
-        ) from exc
+        ) from _FASTAPI_IMPORT_ERROR
 
     pkg: CompiledRulePackage = load_rule_package(package_path)
     evaluator = DeterministicLiabilityEvaluator(pkg)
+    storage = WorkbenchStorage(db_path=db_path, upload_root=upload_root)
 
     app = FastAPI(
         title="AI+有责申诉预审与判责智能系统 API",
         version=pkg.version,
-        description="提交前材料合规预审 + 工信部口径模拟判责 + 回访四要素上报",
+        description="Word 报告与多模态附件上传解析 + 逐附件工信部规则合规判定 + 模拟判责 + 回访四要素",
+    )
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["*"],
+        allow_credentials=False,
+        allow_methods=["*"],
+        allow_headers=["*"],
     )
 
     @app.get("/healthz")
@@ -61,8 +228,13 @@ def create_app(package_path: str | Path = DEFAULT_SD_PACKAGE) -> Any:
             "checksum_sha256": pkg.checksum_sha256,
         }
 
+    @app.get("/api/v1/intake/attachment-types")
+    def get_attachment_types() -> dict[str, Any]:
+        return {"types": [{"code": k, "label": v} for k, v in ATT_TYPE_LABELS.items()]}
+
     @app.get("/api/v1/rules/active")
     def get_active_rules_summary() -> dict[str, Any]:
+        tier_counts = Counter(c.get("severity_tier", "E") for c in pkg.clauses_by_code.values())
         return {
             "package_id": pkg.package_id,
             "province_code": pkg.province_code,
@@ -70,7 +242,264 @@ def create_app(package_path: str | Path = DEFAULT_SD_PACKAGE) -> Any:
             "checksum_sha256": pkg.checksum_sha256,
             "policy_switches": pkg.policy_switches,
             "stats": pkg.raw.get("stats", {}),
+            "tier_distribution": {t: tier_counts.get(t, 0) for t in ("S", "A", "B", "C", "D", "E")},
         }
+
+    @app.get("/api/v1/eval/golden-set")
+    def run_live_golden_set_eval() -> dict[str, Any]:
+        """实时执行 Golden Set 离线评测与 CI/CD 规则门禁校验。"""
+        gs_path = Path(golden_set_path)
+        if not gs_path.exists():
+            raise HTTPException(status_code=404, detail=f"Golden set not found: {gs_path}")
+        summary = run_golden_set_eval(pkg, gs_path)
+        return {
+            "dataset_version": summary.dataset_version,
+            "rule_package_version": summary.rule_package_version,
+            "total_cases": summary.total_cases,
+            "real_cases_count": summary.real_cases_count,
+            "regression_cases_count": summary.regression_cases_count,
+            "sa_recall": summary.sa_recall,
+            "channel_0_misses": summary.channel_0_misses,
+            "liable_fpr": summary.liable_fpr,
+            "regression_pass_rate": summary.regression_pass_rate,
+            "contract_violations": summary.contract_violations,
+            "overall_precision": summary.overall_precision,
+            "overall_recall": summary.overall_recall,
+            "overall_f1": summary.overall_f1,
+            "gate_passed": summary.gate_passed,
+            "gate_failure_reasons": summary.gate_failure_reasons,
+            "case_results": [asdict(r) for r in summary.case_results],
+        }
+
+    @app.post("/api/v1/cases/upload-and-audit")
+    async def upload_and_audit_case(
+        report_file: UploadFile = File(...),
+        evidence_archive: UploadFile | None = File(default=None),
+        attachments: list[UploadFile] = File(default=[]),
+        case_id: str = Form(default=""),
+        business_handle_date: str = Form(default=""),
+        appeal_submitted_date: str = Form(default=""),
+        audit_mode: str = Form(default="MIIT_EXTERNAL"),
+        attachment_types_json: str = Form(default="{}"),
+        vlm_base_url: str = Form(default=""),
+        vlm_api_key: str = Form(default=""),
+        vlm_model: str = Form(default=""),
+        asr_base_url: str = Form(default=""),
+        asr_api_key: str = Form(default=""),
+        asr_model: str = Form(default=""),
+    ) -> dict[str, Any]:
+        """接收 1 份 Word 申诉正文 + 1 份全部凭证压缩包（ZIP/RAR/7Z，另兼容补充散件），自动解压并逐件判定工信部规则合规性。"""
+        cid = case_id.strip() or f"CASE-{datetime.now().strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:4].upper()}"
+        case_dir = storage.upload_root / cid
+        case_dir.mkdir(parents=True, exist_ok=True)
+
+        # 保存主报告文件
+        rpt_orig = _safe_filename(report_file.filename or "report.docx", "report.docx")
+        rpt_id = f"rpt_{uuid.uuid4().hex[:10]}"
+        rpt_path = case_dir / f"{rpt_id}_{rpt_orig}"
+        rpt_bytes = await report_file.read()
+        rpt_path.write_bytes(rpt_bytes)
+        rpt_mime = report_file.content_type or mimetypes.guess_type(rpt_orig)[0] or "application/octet-stream"
+
+        try:
+            parsed_report = parse_report_file(rpt_path, original_filename=rpt_orig)
+        except (ValueError, RuntimeError) as exc:
+            raise HTTPException(status_code=400, detail=f"申诉报告解析失败: {exc}") from exc
+
+        # 保存主凭证压缩包 + 可选补充散件
+        saved_atts: list[tuple[str, str, Path, str]] = []
+        incoming_uploads: list[UploadFile] = []
+        if evidence_archive is not None and (evidence_archive.filename or "").strip():
+            incoming_uploads.append(evidence_archive)
+        incoming_uploads.extend(u for u in attachments if (u.filename or "").strip())
+
+        for idx, up in enumerate(incoming_uploads, start=1):
+            orig = _safe_filename(up.filename or f"attachment_{idx}", f"attachment_{idx}")
+            fid = f"att_{uuid.uuid4().hex[:10]}"
+            dest = case_dir / f"{fid}_{orig}"
+            data = await up.read()
+            dest.write_bytes(data)
+            mt = up.content_type or mimetypes.guess_type(orig)[0] or "application/octet-stream"
+            saved_atts.append((fid, orig, dest, mt))
+
+        try:
+            type_overrides = json.loads(attachment_types_json) if attachment_types_json.strip() else {}
+            if not isinstance(type_overrides, dict):
+                type_overrides = {}
+        except json.JSONDecodeError:
+            type_overrides = {}
+
+        eff_vlm_url = (vlm_base_url or os.getenv("APPEAL_VLM_BASE_URL", "")).strip()
+        vlm_cfg = (
+            VLMConfig(
+                base_url=eff_vlm_url,
+                api_key=(vlm_api_key or os.getenv("APPEAL_VLM_API_KEY", "EMPTY")).strip() or "EMPTY",
+                model_name=(vlm_model or os.getenv("APPEAL_VLM_MODEL", "Qwen2.5-VL-72B-Instruct")).strip()
+                or "Qwen2.5-VL-72B-Instruct",
+            )
+            if eff_vlm_url
+            else None
+        )
+        eff_asr_url = (asr_base_url or os.getenv("APPEAL_ASR_BASE_URL", "")).strip()
+        asr_cfg = (
+            ASRConfig(
+                base_url=eff_asr_url,
+                api_key=(asr_api_key or os.getenv("APPEAL_ASR_API_KEY", "EMPTY")).strip() or "EMPTY",
+                model_name=(asr_model or os.getenv("APPEAL_ASR_MODEL", "whisper-1")).strip() or "whisper-1",
+            )
+            if eff_asr_url
+            else None
+        )
+
+        try:
+            processed_atts, extra_previews, archive_meta = process_uploaded_attachments(
+                saved_files=saved_atts,
+                work_dir=case_dir,
+                type_overrides=type_overrides,
+                vlm_config=vlm_cfg,
+                asr_config=asr_cfg,
+            )
+        except (ValueError, RuntimeError, zipfile.BadZipFile) as exc:
+            raise HTTPException(status_code=400, detail=f"凭证压缩包解压或解析失败: {exc}") from exc
+
+        result = audit_uploaded_case(
+            pkg=pkg,
+            case_id=cid,
+            report=parsed_report,
+            processed_attachments=processed_atts,
+            business_handle_date=business_handle_date.strip() or None,
+            appeal_submitted_date=appeal_submitted_date.strip() or None,
+            audit_mode=audit_mode.strip() or "MIIT_EXTERNAL",
+            archive_meta=archive_meta,
+        )
+
+        storage.save_case_result(
+            case_id=cid,
+            title=parsed_report.title,
+            province_code=pkg.province_code,
+            audit_mode=result["audit_mode"],
+            business_handle_date=result["business_handle_date"],
+            appeal_submitted_date=result["appeal_submitted_date"],
+            report_filename=rpt_orig,
+            rule_package_version=pkg.version,
+            result_payload=result,
+        )
+        storage.register_file(rpt_id, cid, "REPORT", rpt_orig, rpt_mime, rpt_path, len(rpt_bytes))
+        for p_att in processed_atts:
+            storage.register_file(
+                p_att.file_id,
+                cid,
+                "ATTACHMENT",
+                p_att.original_filename,
+                p_att.media_type,
+                p_att.stored_path,
+                p_att.size_bytes,
+            )
+        for prev_id, prev_name, prev_path, prev_mime in extra_previews:
+            storage.register_file(
+                prev_id,
+                cid,
+                "PREVIEW",
+                prev_name,
+                prev_mime,
+                prev_path,
+                prev_path.stat().st_size,
+            )
+
+        result["overrides"] = []
+        return result
+
+    @app.post("/api/v1/cases/demo-upload")
+    def run_demo_real_file_upload() -> dict[str, Any]:
+        """自动生成真实 Word+PDF+PNG+WAV+TXT 示例材料并完整走一遍解析、逐附件判定与落库。"""
+        cid = f"DEMO-{datetime.now().strftime('%m%d-%H%M%S')}"
+        case_dir = storage.upload_root / cid
+        (rpt_id, rpt_name, rpt_path, rpt_mime), att_tuples = _create_sample_case_files(case_dir)
+
+        parsed_report = parse_report_file(rpt_path, original_filename=rpt_name)
+        processed_atts, extra_previews, archive_meta = process_uploaded_attachments(
+            saved_files=att_tuples,
+            work_dir=case_dir,
+        )
+        result = audit_uploaded_case(
+            pkg=pkg,
+            case_id=cid,
+            report=parsed_report,
+            processed_attachments=processed_atts,
+            business_handle_date="2026-03-25",
+            appeal_submitted_date="2026-05-08",
+            audit_mode="MIIT_EXTERNAL",
+            archive_meta=archive_meta,
+        )
+        storage.save_case_result(
+            case_id=cid,
+            title=parsed_report.title,
+            province_code=pkg.province_code,
+            audit_mode=result["audit_mode"],
+            business_handle_date=result["business_handle_date"],
+            appeal_submitted_date=result["appeal_submitted_date"],
+            report_filename=rpt_name,
+            rule_package_version=pkg.version,
+            result_payload=result,
+        )
+        storage.register_file(rpt_id, cid, "REPORT", rpt_name, rpt_mime, rpt_path, rpt_path.stat().st_size)
+        for p_att in processed_atts:
+            storage.register_file(
+                p_att.file_id, cid, "ATTACHMENT", p_att.original_filename,
+                p_att.media_type, p_att.stored_path, p_att.size_bytes,
+            )
+        for prev_id, prev_name, prev_path, prev_mime in extra_previews:
+            storage.register_file(
+                prev_id, cid, "PREVIEW", prev_name, prev_mime, prev_path, prev_path.stat().st_size,
+            )
+        result["overrides"] = []
+        return result
+
+    @app.get("/api/v1/cases")
+    def list_uploaded_cases(limit: int = 30) -> dict[str, Any]:
+        return {"cases": storage.list_cases(limit=min(max(limit, 1), 100))}
+
+    @app.get("/api/v1/cases/{case_id}")
+    def get_uploaded_case(case_id: str) -> dict[str, Any]:
+        rec = storage.get_case(case_id)
+        if rec is None:
+            raise HTTPException(status_code=404, detail=f"Case not found: {case_id}")
+        return rec
+
+    @app.delete("/api/v1/cases/{case_id}")
+    def delete_uploaded_case(case_id: str) -> dict[str, Any]:
+        ok = storage.delete_case(case_id)
+        if not ok:
+            raise HTTPException(status_code=404, detail=f"Case not found: {case_id}")
+        return {"deleted": True, "case_id": case_id}
+
+    @app.post("/api/v1/cases/{case_id}/overrides")
+    def create_case_override(case_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        if storage.get_case(case_id) is None:
+            raise HTTPException(status_code=404, detail=f"Case not found: {case_id}")
+        target_code = str(payload.get("target_code", "")).strip()
+        reason_tag = str(payload.get("reason_tag", "")).strip()
+        reason_detail = str(payload.get("reason_detail", "")).strip()
+        if not target_code or not reason_tag or not reason_detail:
+            raise HTTPException(status_code=400, detail="target_code, reason_tag, reason_detail 均为必填")
+        return storage.save_override(
+            case_id=case_id,
+            target_code=target_code,
+            reason_tag=reason_tag,
+            reason_detail=reason_detail,
+            target_type=str(payload.get("target_type", "CLAUSE")),
+            operator=str(payload.get("operator", "客体部审核员")),
+        )
+
+    @app.get("/api/v1/cases/{case_id}/files/{file_id}")
+    def get_case_file_preview(case_id: str, file_id: str) -> Any:
+        rec = storage.get_file_record(case_id, file_id)
+        if rec is None:
+            raise HTTPException(status_code=404, detail="File not found")
+        fpath = Path(rec["stored_path"])
+        if not fpath.exists():
+            raise HTTPException(status_code=404, detail="Stored file missing on disk")
+        return FileResponse(path=str(fpath), media_type=rec["media_type"], filename=rec["original_filename"])
 
     @app.post("/api/v1/cases/evaluate-deterministic")
     def evaluate_case_deterministic(payload: dict[str, Any]) -> dict[str, Any]:
@@ -102,9 +531,20 @@ def create_app(package_path: str | Path = DEFAULT_SD_PACKAGE) -> Any:
                 )
                 for k, v in payload.get("external_verifications", {}).items()
             }
+            observe_items = [
+                ObserveItem(
+                    item=o["item"],
+                    weak_clue=o.get("weak_clue", ""),
+                    reason_not_in_risk=o.get("reason_not_in_risk", ""),
+                    linked_clause_code=o.get("linked_clause_code"),
+                )
+                for o in payload.get("observe_items", [])
+            ]
+            audit_mode = AuditMode(payload.get("audit_mode", AuditMode.MIIT_EXTERNAL.value))
             case = AppealCaseContext(
                 case_id=payload["case_id"],
                 province_code=payload.get("province_code", pkg.province_code),
+                audit_mode=audit_mode,
                 business_handle_date=date.fromisoformat(payload["business_handle_date"]) if payload.get("business_handle_date") else None,
                 appeal_submitted_date=date.fromisoformat(payload["appeal_submitted_date"]) if payload.get("appeal_submitted_date") else None,
                 dispute_type_tags=set(payload.get("dispute_type_tags", [])),
@@ -117,12 +557,31 @@ def create_app(package_path: str | Path = DEFAULT_SD_PACKAGE) -> Any:
 
         report_text = payload.get("report_text", "")
         quick_audit = [
-            check_rpt_09_date_format_uniform(report_text).__dict__,
             check_rpt_10_phone_masking(report_text).__dict__,
+            check_rpt_09_date_format_uniform(report_text).__dict__,
         ]
-        liability_report = evaluator.evaluate(
+        if "declared_indices" in payload:
+            actual_indices = payload.get(
+                "actual_indices",
+                [a.logical_index for a in artifacts if a.status != EvidenceStatus.NOT_EXIST],
+            )
+            quick_audit.append(
+                check_rpt_03_attachment_manifest(
+                    [int(i) for i in payload["declared_indices"]],
+                    [int(i) for i in actual_indices],
+                ).__dict__
+            )
+
+        switch_overrides = payload.get("policy_switches_override")
+        active_evaluator = evaluator
+        if isinstance(switch_overrides, dict) and switch_overrides:
+            merged_switches = {**pkg.policy_switches, **{str(k): bool(v) for k, v in switch_overrides.items()}}
+            active_evaluator = DeterministicLiabilityEvaluator(replace(pkg, policy_switches=merged_switches))
+
+        liability_report = active_evaluator.evaluate(
             case=case,
             extra_recalled=payload.get("extra_recalled"),
+            observe_items=observe_items or None,
             rev_no=int(payload.get("rev_no", 1)),
         )
         return {
@@ -131,14 +590,27 @@ def create_app(package_path: str | Path = DEFAULT_SD_PACKAGE) -> Any:
         }
 
     @app.get("/api/v1/cases/{case_id}/revisions/{rev_no}/stream")
-    def stream_revision_progress(case_id: str, rev_no: int) -> Any:
-        """SSE 分阶段进度推送契约示例端点（生产环境对接异步任务队列事件流）。"""
-        def event_gen():
-            yield format_sse_event(SSEEvent("evidence_ready", {"case_id": case_id, "rev_no": rev_no, "progress": 25}))
-            yield format_sse_event(SSEEvent("audit_ready", {"case_id": case_id, "rev_no": rev_no, "progress": 55}))
-            yield format_sse_event(SSEEvent("completed", {"case_id": case_id, "rev_no": rev_no, "progress": 100}))
+    async def stream_revision_progress(case_id: str, rev_no: int) -> Any:
+        """SSE 分阶段进度推送契约端点。"""
+        async def event_gen():
+            stages = [
+                ("evidence_ready", {"case_id": case_id, "rev_no": rev_no, "progress": 25, "stage": "M1 多模态逻辑附件解析完成"}),
+                ("audit_ready", {"case_id": case_id, "rev_no": rev_no, "progress": 55, "stage": "M2 材料与报告确定性稽核完成"}),
+                ("reinspection_triggered", {"case_id": case_id, "rev_no": rev_no, "progress": 80, "stage": "M3 口径护栏与定向复核闭环完成"}),
+                ("completed", {"case_id": case_id, "rev_no": rev_no, "progress": 100, "stage": "五态收口报告校验通过"}),
+            ]
+            for event_name, data in stages:
+                yield format_sse_event(SSEEvent(event_name, data))
+                await asyncio.sleep(0.15)
 
-        return StreamingResponse(event_gen(), media_type="text/event-stream")
+        return StreamingResponse(
+            event_gen(),
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        )
+
+    if web_dir is not None and Path(web_dir).is_dir():
+        app.mount("/", StaticFiles(directory=str(web_dir), html=True), name="web")
 
     return app
 

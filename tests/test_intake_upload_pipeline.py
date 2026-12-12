@@ -1,0 +1,269 @@
+import asyncio
+import json
+import struct
+import tempfile
+import unittest
+import wave
+import zipfile
+from pathlib import Path
+
+from appeal_engine.intake.attachment_auditor import audit_uploaded_case
+from appeal_engine.intake.attachment_processor import process_uploaded_attachments
+from appeal_engine.intake.document_parser import parse_report_file
+from appeal_engine.rule_loader import load_rule_package
+from appeal_engine.storage import WorkbenchStorage
+
+ROOT = Path(__file__).resolve().parent.parent
+SD_PKG = load_rule_package(ROOT / "rules/provinces/sd/v3.0.0-sd/compiled_effective_package.json")
+
+
+class TestIntakeUploadPipeline(unittest.TestCase):
+    def test_word_pdf_png_audio_end_to_end_and_sqlite_persistence(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+
+            # 1. 创建真实 Word (.docx) 申诉报告（含未脱敏手机号 + 日期混用 + 声明附件1~5但缺附件5）
+            import docx  # type: ignore
+
+            rpt_path = tmp_dir / "申诉报告.docx"
+            doc = docx.Document()
+            doc.add_heading("关于副卡套餐争议的申诉处理情况报告", level=1)
+            doc.add_paragraph(
+                "一、用户申诉原文：用户称 2026年3月25日 在营业厅办理副卡时套餐被更改。"
+            )
+            doc.add_paragraph(
+                "二、核查情况：用户号码 13812345678 于 2026-03-25 办理业务，留存有电子协议（见附件1）、"
+                "办理成功告知短信（见附件2）、通话录音（见附件3）、金融专席照（见附件4）及账单（见附件5）。"
+            )
+            doc.add_paragraph("三、联系记录：已致电用户回访沟通。")
+            doc.save(str(rpt_path))
+
+            parsed_rpt = parse_report_file(rpt_path)
+            self.assertEqual(parsed_rpt.declared_indices, [1, 2, 3, 4, 5])
+            self.assertEqual(parsed_rpt.inferred_handle_date, "2026-03-25")
+
+            # 2. 创建真实 PDF 协议 + 告知短信 TXT（缺退订与方案编号）+ WAV 录音（违规非MP3/MP4）+ 低清 PNG（违规 GEN-01）
+            import fitz  # type: ignore
+            from PIL import Image  # type: ignore
+
+            pdf_path = tmp_dir / "附件1_电子协议.pdf"
+            pdf = fitz.open()
+            pg = pdf.new_page()
+            pg.insert_text((40, 60), "Service Agreement 2026-03-25 59 RMB 24 months", fontsize=12)
+            pdf.save(str(pdf_path))
+            pdf.close()
+
+            sms_path = tmp_dir / "附件2_办理成功告知短信.txt"
+            sms_path.write_text(
+                "【中国移动】您于2026年3月25日14:21在中心营业厅成功办理5G套餐，资费59元/月，自4月1日生效，合约期24个月。",
+                encoding="utf-8",
+            )
+
+            wav_path = tmp_dir / "附件3_办理通话录音.wav"
+            with wave.open(str(wav_path), "wb") as wf:
+                wf.setnchannels(1)
+                wf.setsampwidth(2)
+                wf.setframerate(8000)
+                wf.writeframes(struct.pack("<" + "h" * 8000, *([0] * 8000)))
+
+            png_path = tmp_dir / "附件4_金融业务专席照片.png"
+            Image.new("RGB", (240, 180), color=(220, 220, 220)).save(str(png_path))
+
+            # 把全部凭证打成一个真实 .zip 压缩包（含子目录结构，模拟「1份Word正文 + 1份凭证压缩包」）
+            zip_path = tmp_dir / "全部凭证材料.zip"
+            with zipfile.ZipFile(zip_path, "w") as zf:
+                zf.write(pdf_path, arcname="附件1_电子协议/5G协议.pdf")
+                zf.write(sms_path, arcname="附件2_办理成功告知短信/短信原文.txt")
+                zf.write(wav_path, arcname="附件3_通话录音/办理录音.wav")
+                zf.write(png_path, arcname="附件4_金融专席照/IMG_001.png")
+
+            saved_atts = [("z1", zip_path.name, zip_path, "application/zip")]
+            processed, previews, archive_meta = process_uploaded_attachments(saved_atts, tmp_dir / "work")
+            self.assertEqual(len(processed), 4)
+            self.assertEqual(len(previews), 1)  # PDF page 1 rendered PNG
+            self.assertEqual(archive_meta["archive_filenames"], ["全部凭证材料.zip"])
+            # 验证子目录名正确推断出了附件类型（IMG_001.png 位于 附件4_金融专席照/ 下 -> ATT-FIN-SCENE）
+            by_idx_proc = {p.artifact.logical_index: p for p in processed}
+            self.assertEqual(by_idx_proc[4].att_type, "ATT-FIN-SCENE")
+
+            result = audit_uploaded_case(
+                pkg=SD_PKG,
+                case_id="TEST-UPLOAD-001",
+                report=parsed_rpt,
+                processed_attachments=processed,
+                business_handle_date="2026-03-25",
+                appeal_submitted_date="2026-05-08",
+                archive_meta=archive_meta,
+            )
+
+            # 主报告应精准命中 RPT-10 (未脱敏)、RPT-09 (日期混用)、RPT-03 (缺附件5)
+            rpt_fails = {r["rule_id"] for r in result["report_audit"]["rules"] if r["status"] == "FAIL"}
+            self.assertTrue({"RPT-10", "RPT-09", "RPT-03"}.issubset(rpt_fails), rpt_fails)
+
+            # 逐附件规则验证
+            by_idx = {a["logical_index"]: a for a in result["attachment_audits"]}
+            # 附件2（告知短信）缺少退订方式和方案编号 -> SMS-OK-08 & SMS-OK-10 FAIL，且关联条款 2-3-1
+            sms_fails = {r["rule_id"]: r for r in by_idx[2]["rules"] if r["status"] == "FAIL"}
+            self.assertIn("SMS-OK-08", sms_fails)
+            self.assertIn("SMS-OK-10", sms_fails)
+            self.assertTrue(any(c["clause_code"] == "2-3-1" for c in sms_fails["SMS-OK-08"]["mapped_clauses"]))
+
+            # 附件3（WAV录音）非 MP3/MP4 -> REC-04 FAIL，关联条款 4-1-2
+            rec_fails = {r["rule_id"] for r in by_idx[3]["rules"] if r["status"] == "FAIL"}
+            self.assertIn("REC-04", rec_fails)
+
+            # 附件4（240x180 低清 PNG）-> GEN-01 FAIL
+            img_fails = {r["rule_id"] for r in by_idx[4]["rules"] if r["status"] == "FAIL"}
+            self.assertIn("GEN-01", img_fails)
+
+            # SQLite 持久化与人工覆写验证
+            storage = WorkbenchStorage(tmp_dir / "wb.db", tmp_dir / "uploads")
+            storage.save_case_result(
+                case_id="TEST-UPLOAD-001",
+                title=parsed_rpt.title,
+                province_code="SD",
+                audit_mode="MIIT_EXTERNAL",
+                business_handle_date="2026-03-25",
+                appeal_submitted_date="2026-05-08",
+                report_filename=rpt_path.name,
+                rule_package_version=SD_PKG.version,
+                result_payload=result,
+            )
+            storage.save_override("TEST-UPLOAD-001", "2-3-1", "EXT_VERIFIED", "已在综合管理平台补查确认")
+            loaded = storage.get_case("TEST-UPLOAD-001")
+            self.assertIsNotNone(loaded)
+            self.assertEqual(len(loaded["overrides"]), 1)
+            self.assertEqual(loaded["overrides"][0]["target_code"], "2-3-1")
+
+    def test_fastapi_demo_upload_and_preview_endpoints(self) -> None:
+        from appeal_engine.api.app import create_app
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            app = create_app(db_path=tmp_dir / "api.db", upload_root=tmp_dir / "uploads")
+
+            async def call(method: str, path: str, body: dict | None = None) -> tuple[int, bytes]:
+                raw = json.dumps(body).encode() if body is not None else b""
+                headers = [(b"content-type", b"application/json")] if body is not None else []
+                scope = {
+                    "type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1",
+                    "method": method, "scheme": "http", "path": path, "raw_path": path.encode(),
+                    "query_string": b"", "headers": headers,
+                    "server": ("127.0.0.1", 8081), "client": ("127.0.0.1", 12345),
+                }
+                sent = False
+                done = asyncio.Event()
+
+                async def receive():
+                    nonlocal sent
+                    if not sent:
+                        sent = True
+                        return {"type": "http.request", "body": raw, "more_body": False}
+                    await done.wait()
+                    return {"type": "http.disconnect"}
+
+                status = 0
+                chunks: list[bytes] = []
+
+                async def send(msg):
+                    nonlocal status
+                    if msg["type"] == "http.response.start":
+                        status = msg["status"]
+                    elif msg["type"] == "http.response.body":
+                        chunks.append(msg.get("body", b""))
+                        if not msg.get("more_body", False):
+                            done.set()
+
+                await app(scope, receive, send)
+                return status, b"".join(chunks)
+
+            async def scenario():
+                s, b = await call("POST", "/api/v1/cases/demo-upload")
+                self.assertEqual(s, 200, b.decode("utf-8", errors="replace"))
+                res = json.loads(b.decode("utf-8"))
+                cid = res["case_id"]
+                self.assertGreaterEqual(res["summary"]["attachment_non_compliant"], 3)
+
+                s2, b2 = await call("GET", "/api/v1/cases")
+                self.assertEqual(s2, 200)
+                self.assertEqual(len(json.loads(b2)["cases"]), 1)
+
+                # 验证文件预览接口可返回 PDF 首页 PNG / 图片 / 录音
+                prev_att = next(a for a in res["attachment_audits"] if a.get("preview_file_id"))
+                s3, b3 = await call("GET", f"/api/v1/cases/{cid}/files/{prev_att['preview_file_id']}")
+                self.assertEqual(s3, 200)
+                self.assertGreater(len(b3), 100)
+
+                # 验证人工覆写持久化接口
+                s4, b4 = await call(
+                    "POST",
+                    f"/api/v1/cases/{cid}/overrides",
+                    {"target_code": "2-3-1", "reason_tag": "EXT_VERIFIED", "reason_detail": "人工复核通过"},
+                )
+                self.assertEqual(s4, 200)
+                s5, b5 = await call("GET", f"/api/v1/cases/{cid}")
+                self.assertEqual(len(json.loads(b5)["overrides"]), 1)
+
+                # 验证真实 multipart/form-data 上传端点 (/api/v1/cases/upload-and-audit)
+                boundary = "----TestBoundary7MA4YWxkTrZu0gW"
+                zip_buf_path = tmp_dir / "mp_evidence.zip"
+                with zipfile.ZipFile(zip_buf_path, "w") as zf:
+                    zf.writestr("附件1_办理成功告知短信/短信.txt", "【中国移动】您于2026年3月25日办理5G套餐，资费59元/月。")
+                zip_bytes = zip_buf_path.read_bytes()
+                rpt_bytes = "关于套餐争议的申诉处理情况报告\n用户号码 13812345678 于 2026-03-25 办理业务，见附件1。".encode("utf-8")
+
+                mp_body = (
+                    f"--{boundary}\r\n"
+                    f"Content-Disposition: form-data; name=\"report_file\"; filename=\"申诉正文.txt\"\r\n"
+                    f"Content-Type: text/plain\r\n\r\n"
+                ).encode("utf-8") + rpt_bytes + (
+                    f"\r\n--{boundary}\r\n"
+                    f"Content-Disposition: form-data; name=\"evidence_archive\"; filename=\"全部凭证.zip\"\r\n"
+                    f"Content-Type: application/zip\r\n\r\n"
+                ).encode("utf-8") + zip_bytes + f"\r\n--{boundary}--\r\n".encode("utf-8")
+
+                mp_scope = {
+                    "type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1",
+                    "method": "POST", "scheme": "http", "path": "/api/v1/cases/upload-and-audit",
+                    "raw_path": b"/api/v1/cases/upload-and-audit", "query_string": b"",
+                    "headers": [
+                        (b"content-type", f"multipart/form-data; boundary={boundary}".encode("utf-8")),
+                        (b"content-length", str(len(mp_body)).encode("utf-8")),
+                    ],
+                    "server": ("127.0.0.1", 8081), "client": ("127.0.0.1", 12345),
+                }
+                mp_sent = False
+                mp_done = asyncio.Event()
+
+                async def mp_receive():
+                    nonlocal mp_sent
+                    if not mp_sent:
+                        mp_sent = True
+                        return {"type": "http.request", "body": mp_body, "more_body": False}
+                    await mp_done.wait()
+                    return {"type": "http.disconnect"}
+
+                mp_status = 0
+                mp_chunks: list[bytes] = []
+
+                async def mp_send(msg):
+                    nonlocal mp_status
+                    if msg["type"] == "http.response.start":
+                        mp_status = msg["status"]
+                    elif msg["type"] == "http.response.body":
+                        mp_chunks.append(msg.get("body", b""))
+                        if not msg.get("more_body", False):
+                            mp_done.set()
+
+                await app(mp_scope, mp_receive, mp_send)
+                mp_resp = b"".join(mp_chunks).decode("utf-8", errors="replace")
+                self.assertEqual(mp_status, 200, mp_resp)
+                mp_json = json.loads(mp_resp)
+                self.assertEqual(mp_json["summary"]["attachment_total"], 1)
+                self.assertEqual(mp_json["summary"]["archive_filenames"], ["全部凭证.zip"])
+
+            asyncio.run(scenario())
+
+
+if __name__ == "__main__":
+    unittest.main()
