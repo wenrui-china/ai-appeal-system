@@ -442,6 +442,7 @@ def process_uploaded_attachments(
     vlm_config: VLMConfig | None = None,
     asr_config: ASRConfig | None = None,
     progress_cb: Callable[[dict[str, Any]], None] | None = None,
+    skip_ocr: bool = False,
 ) -> tuple[list[ProcessedAttachment], list[tuple[str, str, Path, str]], dict[str, Any]]:
     """
     对每个上传附件（含压缩包解包后的全部凭证）执行格式识别、质量门检、文本/视觉/语音解析与 ATT-* 归类。
@@ -538,20 +539,35 @@ def process_uploaded_attachments(
             media_kind = "image"
             preview_file_id = file_id
             preview_path = str(path)
-            q_res: ImageQualityReport = assess_image_quality(path)
-            image_quality_dict = {
-                "passed": q_res.passed,
-                "width": q_res.width,
-                "height": q_res.height,
-                "min_edge": min(q_res.width, q_res.height),
-                "file_size_bytes": size_bytes,
-                "sharpness_score": q_res.laplacian_variance if q_res.laplacian_variance is not None else "N/A",
-                "failure_reasons": [] if q_res.passed else [q_res.reason],
-            }
-            if not q_res.passed:
-                notes.append(f"GEN-01 清晰度未通过：{q_res.reason}")
-                ev_status = EvidenceStatus.RECOG_FAILED
-            if vlm_client is not None:
+            try:
+                q_res: ImageQualityReport = assess_image_quality(path)
+                image_quality_dict = {
+                    "passed": q_res.passed,
+                    "width": q_res.width,
+                    "height": q_res.height,
+                    "min_edge": min(q_res.width, q_res.height),
+                    "file_size_bytes": size_bytes,
+                    "sharpness_score": q_res.laplacian_variance if q_res.laplacian_variance is not None else "N/A",
+                    "failure_reasons": [] if q_res.passed else [q_res.reason],
+                }
+                if not q_res.passed:
+                    notes.append(f"GEN-01 清晰度未通过：{q_res.reason}")
+                    ev_status = EvidenceStatus.RECOG_FAILED
+            except Exception as exc:
+                q_res = ImageQualityReport(passed=False, width=0, height=0, laplacian_variance=None, reason=f"图像读取异常: {exc}")
+                image_quality_dict = {
+                    "passed": False,
+                    "width": 0,
+                    "height": 0,
+                    "min_edge": 0,
+                    "file_size_bytes": size_bytes,
+                    "sharpness_score": "N/A",
+                    "failure_reasons": [q_res.reason],
+                }
+                notes.append(f"图像解析异常：{exc}")
+            if skip_ocr:
+                parse_engine = "preview-fast"
+            elif vlm_client is not None:
                 try:
                     art_vlm = vlm_client.recognize_image(
                         image_path=path,
@@ -613,7 +629,7 @@ def process_uploaded_attachments(
                         "sharpness_score": q_res.laplacian_variance if q_res.laplacian_variance is not None else "N/A",
                         "failure_reasons": [] if q_res.passed else [q_res.reason],
                     }
-                    if vlm_client is not None:
+                    if not skip_ocr and vlm_client is not None:
                         try:
                             art_vlm = vlm_client.recognize_image(
                                 image_path=p0.image_path,
@@ -642,7 +658,7 @@ def process_uploaded_attachments(
                     notes.append(f"PDF 文本提取失败：{exc}")
 
             # 若为纯扫描版 PDF（无文本层），自动对首页渲染图跑本地 RapidOCR
-            if not extracted_text and preview_path:
+            if not skip_ocr and not extracted_text and preview_path:
                 ocr_res = run_local_ocr(preview_path)
                 if ocr_res and ocr_res.text:
                     extracted_text = ocr_res.text

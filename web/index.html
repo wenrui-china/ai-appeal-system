@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>5G+ 凭证中心 · AI报告判责</title>
-  <link rel="stylesheet" href="./styles.css?v=20261227c" />
+  <link rel="stylesheet" href="./styles.css?v=20261227d" />
 </head>
 <body>
   <div class="shell">
@@ -173,7 +173,7 @@
 
               <div class="intake-meta-row">
                 <label class="inline-field">工单编号（选填）
-                  <input id="inputCaseId" type="text" placeholder="留空自动生成，如 SD-202605-0099" />
+                  <input id="inputCaseId" type="text" placeholder="留空自动识别，如 2026061402003003" />
                 </label>
                 <label class="inline-field">业务办理日期（选填）
                   <input id="inputHandleDate" type="date" />
@@ -182,7 +182,7 @@
                   <input id="inputAppealDate" type="date" />
                 </label>
                 <div class="intake-submit-wrap">
-                  <button type="button" id="btnSubmitUpload" class="btn-ref-primary btn-lg">开始读取分析并生成稽核报告</button>
+                  <button type="button" id="btnSubmitUpload" class="btn-ref-primary btn-lg">开始解析</button>
                 </div>
               </div>
 
@@ -209,6 +209,38 @@
                   </label>
                 </div>
               </details>
+            </div>
+
+            <!-- Post-Upload Instant Preview Section (Word Appeal Content + All Archive Attachment Thumbnails) -->
+            <div id="uploadPreviewSection" class="upload-preview-section hidden">
+              <div class="upload-preview-head">
+                <div class="upload-preview-title">
+                  <span class="audit-sec-svg-box">
+                    <svg viewBox="0 0 18 18" width="13" height="13" fill="none" stroke="#fff" stroke-width="1.6"><rect x="2.5" y="3" width="13" height="12" rx="1.6"/><path d="M5.5 7h7M5.5 10.5h5" stroke-linecap="round"/></svg>
+                  </span>
+                  <h2>已上传材料预览</h2>
+                  <span id="uploadPreviewStatus" class="upload-preview-badge">正在读取上传材料…</span>
+                </div>
+                <button type="button" id="btnParseFromPreview" class="btn-ref-primary btn-lg">开始解析</button>
+              </div>
+
+              <!-- 1. Word 申诉正文内容 -->
+              <div id="uploadPreviewWordBox" class="preview-block hidden">
+                <div class="preview-block-head">
+                  <strong>Word 申诉正文内容</strong>
+                  <span id="uploadPreviewWordMeta" class="mono"></span>
+                </div>
+                <pre id="uploadPreviewWordText" class="preview-word-text"></pre>
+              </div>
+
+              <!-- 2. 压缩包内全部附件缩略图 -->
+              <div id="uploadPreviewAttBox" class="preview-block hidden">
+                <div class="preview-block-head">
+                  <strong>压缩包附件缩略图总览（点击图片可放大原图预览）</strong>
+                  <span id="uploadPreviewAttMeta" class="mono"></span>
+                </div>
+                <div id="uploadPreviewThumbGrid" class="preview-thumb-grid"></div>
+              </div>
             </div>
           </div>
 
@@ -497,6 +529,6 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="./app.js?v=20261227c"></script>
+  <script src="./app.js?v=20261227d"></script>
 </body>
 </html>

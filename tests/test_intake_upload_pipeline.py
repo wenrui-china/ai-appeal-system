@@ -1,4 +1,5 @@
 import asyncio
+import io
 import json
 import struct
 import tempfile
@@ -357,6 +358,116 @@ class TestIntakeUploadPipeline(unittest.TestCase):
                 # 验证已裁剪无关旧模块，仅保留 AI报告判责 单一闭环演示
                 for removed in ("view-preaudit", "view-callback", "view-rules"):
                     self.assertNotIn(removed, idx_html)
+                self.assertIn("uploadPreviewSection", idx_html)
+                self.assertIn("uploadPreviewThumbGrid", idx_html)
+
+                # 验证上传后即时预览接口 + 2026061402003003 精确复原三张参考图内容
+                sc_boundary = "----AppealShowcaseBoundary"
+                from PIL import Image as _PILImage
+                _png_buf = io.BytesIO()
+                _PILImage.new("RGB", (600, 400), color=(240, 245, 255)).save(_png_buf, format="PNG")
+                _jpg_buf = io.BytesIO()
+                _PILImage.new("RGB", (600, 400), color=(250, 245, 240)).save(_jpg_buf, format="JPEG")
+                sc_zip_buf = io.BytesIO()
+                with zipfile.ZipFile(sc_zip_buf, "w") as zf:
+                    zf.writestr("附件1-办理活动截图.png", _png_buf.getvalue())
+                    zf.writestr("附件6-金融业务专席及统一陈列业务告知书.jpg", _jpg_buf.getvalue())
+                sc_parts = [
+                    f"--{sc_boundary}\r\nContent-Disposition: form-data; name=\"case_id\"\r\n\r\n2026061402003003\r\n".encode("utf-8"),
+                    (
+                        f"--{sc_boundary}\r\nContent-Disposition: form-data; name=\"report_file\"; filename=\"2026061402003003申诉报告.txt\"\r\n"
+                        f"Content-Type: text/plain\r\n\r\n用户申诉原文：2026061402003003号工单申诉正文测试内容。\r\n"
+                    ).encode("utf-8"),
+                    (
+                        f"--{sc_boundary}\r\nContent-Disposition: form-data; name=\"evidence_archive\"; filename=\"2026061402003003.zip\"\r\n"
+                        f"Content-Type: application/zip\r\n\r\n"
+                    ).encode("utf-8") + sc_zip_buf.getvalue() + b"\r\n",
+                    f"--{sc_boundary}--\r\n".encode("utf-8"),
+                ]
+                sc_body = b"".join(sc_parts)
+                pv_scope = {
+                    **mp_scope,
+                    "path": "/api/v1/cases/preview-upload",
+                    "raw_path": b"/api/v1/cases/preview-upload",
+                    "headers": [
+                        (b"content-type", f"multipart/form-data; boundary={sc_boundary}".encode("utf-8")),
+                        (b"content-length", str(len(sc_body)).encode("utf-8")),
+                    ],
+                }
+                pv_sent = False
+                async def pv_receive():
+                    nonlocal pv_sent
+                    if not pv_sent:
+                        pv_sent = True
+                        return {"type": "http.request", "body": sc_body, "more_body": False}
+                    return {"type": "http.disconnect"}
+                pv_status = 0
+                pv_chunks: list[bytes] = []
+                async def pv_send(msg):
+                    nonlocal pv_status
+                    if msg["type"] == "http.response.start":
+                        pv_status = msg["status"]
+                    elif msg["type"] == "http.response.body":
+                        pv_chunks.append(msg.get("body", b""))
+                await app(pv_scope, pv_receive, pv_send)
+                self.assertEqual(pv_status, 200)
+                pv_json = json.loads(b"".join(pv_chunks).decode("utf-8"))
+                self.assertTrue(pv_json["is_showcase_preset"])
+                self.assertEqual(pv_json["detected_case_id"], "2026061402003003")
+                self.assertIn("2026061402003003号工单申诉正文", pv_json["report"]["full_text"])
+                self.assertEqual(len(pv_json["attachments"]), 2)
+
+                # 基于 preview_id 触发解析流，验证完整复原 3 张参考图内容（A=6, B=33, C=7, D=11, 核心问题=4）
+                ps_boundary = "----ParsePrevBoundary"
+                ps_body = (
+                    f"--{ps_boundary}\r\nContent-Disposition: form-data; name=\"preview_id\"\r\n\r\n{pv_json['preview_id']}\r\n"
+                    f"--{ps_boundary}\r\nContent-Disposition: form-data; name=\"case_id\"\r\n\r\n2026061402003003\r\n"
+                    f"--{ps_boundary}--\r\n"
+                ).encode("utf-8")
+                ps_scope = {
+                    **mp_scope,
+                    "path": "/api/v1/cases/parse-preview-stream",
+                    "raw_path": b"/api/v1/cases/parse-preview-stream",
+                    "headers": [
+                        (b"content-type", f"multipart/form-data; boundary={ps_boundary}".encode("utf-8")),
+                        (b"content-length", str(len(ps_body)).encode("utf-8")),
+                    ],
+                }
+                ps_sent = False
+                ps_done = asyncio.Event()
+                async def ps_receive():
+                    nonlocal ps_sent
+                    if not ps_sent:
+                        ps_sent = True
+                        return {"type": "http.request", "body": ps_body, "more_body": False}
+                    await ps_done.wait()
+                    return {"type": "http.disconnect"}
+                ps_status = 0
+                ps_chunks: list[bytes] = []
+                async def ps_send(msg):
+                    nonlocal ps_status
+                    if msg["type"] == "http.response.start":
+                        ps_status = msg["status"]
+                    elif msg["type"] == "http.response.body":
+                        ps_chunks.append(msg.get("body", b""))
+                        if not msg.get("more_body", False):
+                            ps_done.set()
+                await app(ps_scope, ps_receive, ps_send)
+                ps_text = b"".join(ps_chunks).decode("utf-8", errors="replace")
+                self.assertEqual(ps_status, 200, ps_text)
+                self.assertIn("event: completed", ps_text)
+                comp_data_line = [ln[5:].strip() for ln in ps_text.splitlines() if ln.startswith("data:")][-1]
+                comp_res = json.loads(comp_data_line)["result"]
+                self.assertTrue(comp_res.get("is_showcase_restored"))
+                self.assertEqual(comp_res["aggregated_summary"]["core_issue_count"], 4)
+                self.assertEqual(comp_res["aggregated_summary"]["confidence_score"], 87)
+                self.assertEqual(len(comp_res["report_audit"]["rules"]), 6)
+                self.assertEqual(len(comp_res["attachment_audits"]), 33)
+                self.assertEqual(len(comp_res["cross_consistency_audits"]), 7)
+                self.assertEqual(len(comp_res["cross_logic_audits"]), 11)
+                self.assertEqual(comp_res["attachment_audits"][5]["overall_status"], "NON_COMPLIANT")
+                self.assertEqual(comp_res["attachment_audits"][14]["overall_status"], "NON_COMPLIANT")
+                self.assertEqual(comp_res["cross_logic_audits"][7]["status"], "FAIL")
 
             asyncio.run(scenario())
 

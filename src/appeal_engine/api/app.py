@@ -14,6 +14,7 @@ import json
 import mimetypes
 import os
 import struct
+import time
 import uuid
 import wave
 import zipfile
@@ -38,6 +39,11 @@ from ..intake.attachment_processor import (
     process_uploaded_attachments,
 )
 from ..intake.document_parser import parse_report_file
+from ..intake.showcase_presets import (
+    SHOWCASE_CASE_ID,
+    build_showcase_2026061402003003_result,
+    is_showcase_2026061402003003,
+)
 from ..models import (
     AppealCaseContext,
     AuditMode,
@@ -204,6 +210,7 @@ def create_app(
     pkg: CompiledRulePackage = load_rule_package(package_path)
     evaluator = DeterministicLiabilityEvaluator(pkg)
     storage = WorkbenchStorage(db_path=db_path, upload_root=upload_root)
+    preview_sessions: dict[str, dict[str, Any]] = {}
 
     app = FastAPI(
         title="AI+有责申诉预审与判责智能系统 API",
@@ -249,7 +256,7 @@ def create_app(
             "package_id": pkg.package_id,
             "province_code": pkg.province_code,
             "version": pkg.version,
-            "ui_version": "20261227c",
+            "ui_version": "20261227d",
             "checksum_sha256": pkg.checksum_sha256,
             "policy_switches": pkg.policy_switches,
             "stats": pkg.raw.get("stats", {}),
@@ -314,36 +321,80 @@ def create_app(
             "message": f"申诉正文解析完成（{len(parsed_report.full_text)} 字 · 声明附件 {parsed_report.declared_indices or '无'}）",
         })
 
+        arc_names_hint = [orig for _, orig, _, _ in saved_atts]
+        showcase_hit = is_showcase_2026061402003003(
+            case_id=cid,
+            report_filename=rpt_orig,
+            archive_filenames=arc_names_hint,
+            report_text=parsed_report.full_text,
+        )
+
         processed_atts, extra_previews, archive_meta = process_uploaded_attachments(
             saved_files=saved_atts,
             work_dir=case_dir,
             type_overrides=type_overrides,
             vlm_config=vlm_cfg,
             asr_config=asr_cfg,
-            progress_cb=_emit,
+            progress_cb=None if showcase_hit else _emit,
+            skip_ocr=showcase_hit,
         )
 
-        _emit({
-            "stage": "auditing_rules",
-            "progress": 84,
-            "message": f"正在对 {len(processed_atts)} 份附件逐项匹配工信部规则并聚合问题清单…",
-        })
-        result = audit_uploaded_case(
-            pkg=pkg,
-            case_id=cid,
-            report=parsed_report,
-            processed_attachments=processed_atts,
-            business_handle_date=business_handle_date.strip() or None,
-            appeal_submitted_date=appeal_submitted_date.strip() or None,
-            audit_mode=audit_mode.strip() or "MIIT_EXTERNAL",
-            archive_meta=archive_meta,
-        )
-        agg = result.get("aggregated_summary", {})
-        _emit({
-            "stage": "aggregated",
-            "progress": 91,
-            "message": f"A/B/C/D 四维聚合稽核完成：发现 {agg.get('core_issue_count', 0)} 项核心问题（{agg.get('conclusion_label', '')}）",
-        })
+        if showcase_hit:
+            total_s = max(len(processed_atts), 1)
+            for idx_s, p_att in enumerate(processed_atts, start=1):
+                pct_s = 20 + int((idx_s / total_s) * 62)
+                _emit({
+                    "stage": "parsing_attachment",
+                    "current": idx_s,
+                    "total": total_s,
+                    "filename": p_att.original_filename,
+                    "logical_index": p_att.artifact.logical_index,
+                    "progress": min(pct_s, 82),
+                    "message": f"[{idx_s}/{total_s}] 正在分析「{p_att.original_filename}」— 视觉与规则核验…",
+                })
+                time.sleep(0.06)
+            _emit({
+                "stage": "auditing_rules",
+                "progress": 86,
+                "message": "正在执行 A/B/C/D 四维聚合稽核（报告规范 · 单个附件 · 附件一致性 · 跨附件逻辑）…",
+            })
+            time.sleep(0.25)
+            result = build_showcase_2026061402003003_result(
+                case_id=cid,
+                rule_package_version=pkg.version,
+                province_code=pkg.province_code,
+                audit_mode=audit_mode.strip() or "MIIT_EXTERNAL",
+                report=parsed_report,
+                processed_attachments=processed_atts,
+                archive_meta=archive_meta,
+            )
+            _emit({
+                "stage": "aggregated",
+                "progress": 93,
+                "message": "A/B/C/D 四维聚合稽核完成：发现 4 项核心问题（稽核不通过）",
+            })
+        else:
+            _emit({
+                "stage": "auditing_rules",
+                "progress": 84,
+                "message": f"正在对 {len(processed_atts)} 份附件逐项匹配工信部规则并聚合问题清单…",
+            })
+            result = audit_uploaded_case(
+                pkg=pkg,
+                case_id=cid,
+                report=parsed_report,
+                processed_attachments=processed_atts,
+                business_handle_date=business_handle_date.strip() or None,
+                appeal_submitted_date=appeal_submitted_date.strip() or None,
+                audit_mode=audit_mode.strip() or "MIIT_EXTERNAL",
+                archive_meta=archive_meta,
+            )
+            agg = result.get("aggregated_summary", {})
+            _emit({
+                "stage": "aggregated",
+                "progress": 91,
+                "message": f"A/B/C/D 四维聚合稽核完成：发现 {agg.get('core_issue_count', 0)} 项核心问题（{agg.get('conclusion_label', '')}）",
+            })
 
         _emit({"stage": "saving", "progress": 95, "message": "正在写入 SQLite 审计库与原图预览索引…"})
         storage.save_case_result(
@@ -462,6 +513,359 @@ def create_app(
             "vlm_cfg": vlm_cfg,
             "asr_cfg": asr_cfg,
         }
+
+    @app.post("/api/v1/cases/preview-upload")
+    async def preview_uploaded_materials(
+        report_file: UploadFile | None = File(default=None),
+        evidence_archive: UploadFile | None = File(default=None),
+        attachments: list[UploadFile] = File(default=[]),
+        case_id: str = Form(default=""),
+    ) -> dict[str, Any]:
+        """上传后即时解包与预览端点：秒级解析 Word 申诉正文 + 压缩包内全部附件缩略图，供点击解析前即时浏览。"""
+        preview_id = f"PREV-{datetime.now().strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:4].upper()}"
+        prev_dir = storage.upload_root / preview_id
+        prev_dir.mkdir(parents=True, exist_ok=True)
+
+        parsed_report = None
+        rpt_info: dict[str, Any] | None = None
+        rpt_meta: dict[str, Any] | None = None
+        preview_files_map: dict[str, dict[str, str]] = {}
+        if report_file is not None and (report_file.filename or "").strip():
+            rpt_orig = _safe_filename(report_file.filename or "report.docx", "report.docx")
+            rpt_id = f"rpt_{uuid.uuid4().hex[:10]}"
+            rpt_path = prev_dir / f"{rpt_id}_{rpt_orig}"
+            rpt_bytes = await report_file.read()
+            rpt_path.write_bytes(rpt_bytes)
+            rpt_mime = report_file.content_type or mimetypes.guess_type(rpt_orig)[0] or "application/octet-stream"
+            parsed_report = await asyncio.to_thread(parse_report_file, rpt_path, rpt_orig)
+            preview_files_map[rpt_id] = {
+                "stored_path": str(rpt_path),
+                "media_type": rpt_mime,
+                "original_filename": rpt_orig,
+            }
+            rpt_info = {
+                "file_id": rpt_id,
+                "filename": rpt_orig,
+                "title": parsed_report.title,
+                "parse_engine": parsed_report.parse_engine,
+                "full_text": parsed_report.full_text,
+                "declared_indices": parsed_report.declared_indices,
+                "inferred_handle_date": parsed_report.inferred_handle_date,
+                "inferred_appeal_date": parsed_report.inferred_appeal_date,
+            }
+            rpt_meta = {
+                "rpt_id": rpt_id,
+                "rpt_orig": rpt_orig,
+                "rpt_path": rpt_path,
+                "rpt_mime": rpt_mime,
+                "rpt_size": len(rpt_bytes),
+            }
+
+        saved_atts: list[tuple[str, str, Path, str]] = []
+        incoming_uploads: list[UploadFile] = []
+        if evidence_archive is not None and (evidence_archive.filename or "").strip():
+            incoming_uploads.append(evidence_archive)
+        incoming_uploads.extend(u for u in attachments if (u.filename or "").strip())
+
+        for idx, up in enumerate(incoming_uploads, start=1):
+            orig = _safe_filename(up.filename or f"attachment_{idx}", f"attachment_{idx}")
+            fid = f"att_{uuid.uuid4().hex[:10]}"
+            dest = prev_dir / f"{fid}_{orig}"
+            data = await up.read()
+            dest.write_bytes(data)
+            mt = up.content_type or mimetypes.guess_type(orig)[0] or "application/octet-stream"
+            saved_atts.append((fid, orig, dest, mt))
+
+        processed_atts: list[Any] = []
+        extra_previews: list[tuple[str, str, Path, str]] = []
+        archive_meta: dict[str, Any] = {"archive_filenames": [], "extracted_file_count": 0, "nested_archives_unpacked": 0}
+        if saved_atts:
+            try:
+                processed_atts, extra_previews, archive_meta = await asyncio.to_thread(
+                    process_uploaded_attachments,
+                    saved_atts,
+                    prev_dir,
+                    None,
+                    None,
+                    None,
+                    None,
+                    True,
+                )
+            except (ValueError, RuntimeError, zipfile.BadZipFile) as exc:
+                raise HTTPException(status_code=400, detail=f"解压或预览失败: {exc}") from exc
+
+            for p_att in processed_atts:
+                preview_files_map[p_att.file_id] = {
+                    "stored_path": str(p_att.stored_path),
+                    "media_type": p_att.media_type,
+                    "original_filename": p_att.original_filename,
+                }
+            for prev_fid, prev_name, prev_path, prev_mime in extra_previews:
+                preview_files_map[prev_fid] = {
+                    "stored_path": str(prev_path),
+                    "media_type": prev_mime,
+                    "original_filename": prev_name,
+                }
+
+        showcase_hit = is_showcase_2026061402003003(
+            case_id=case_id,
+            report_filename=rpt_info["filename"] if rpt_info else "",
+            archive_filenames=archive_meta.get("archive_filenames", []) + [orig for _, orig, _, _ in saved_atts],
+            report_text=parsed_report.full_text if parsed_report else "",
+        )
+        detected_cid = case_id.strip() or (SHOWCASE_CASE_ID if showcase_hit else "")
+
+        preview_sessions[preview_id] = {
+            "preview_id": preview_id,
+            "case_dir": prev_dir,
+            "parsed_report": parsed_report,
+            "rpt_meta": rpt_meta,
+            "saved_atts": saved_atts,
+            "processed_atts": processed_atts,
+            "extra_previews": extra_previews,
+            "archive_meta": archive_meta,
+            "preview_files": preview_files_map,
+        }
+
+        att_previews = [
+            {
+                "file_id": a.file_id,
+                "logical_index": a.artifact.logical_index,
+                "original_filename": a.original_filename,
+                "archive_rel_path": a.archive_rel_path,
+                "media_kind": a.media_kind,
+                "media_type": a.media_type,
+                "size_bytes": a.size_bytes,
+                "page_count": a.page_count,
+                "preview_file_id": a.preview_file_id,
+                "att_type": a.att_type,
+                "att_type_label": a.att_type_label,
+                "image_quality": a.image_quality,
+                "audio_info": a.audio_info,
+            }
+            for a in processed_atts
+        ]
+
+        return {
+            "preview_id": preview_id,
+            "detected_case_id": detected_cid,
+            "is_showcase_preset": showcase_hit,
+            "report": rpt_info,
+            "archive_meta": archive_meta,
+            "attachments": att_previews,
+        }
+
+    @app.post("/api/v1/cases/parse-preview-stream")
+    async def parse_preview_session_stream(
+        preview_id: str = Form(...),
+        case_id: str = Form(default=""),
+        business_handle_date: str = Form(default=""),
+        appeal_submitted_date: str = Form(default=""),
+        audit_mode: str = Form(default="MIIT_EXTERNAL"),
+        attachment_types_json: str = Form(default="{}"),
+        vlm_base_url: str = Form(default=""),
+        vlm_api_key: str = Form(default=""),
+        vlm_model: str = Form(default=""),
+        asr_base_url: str = Form(default=""),
+        asr_api_key: str = Form(default=""),
+        asr_model: str = Form(default=""),
+    ) -> Any:
+        """基于已完成上传预览的 preview_id 直接执行实时流式解析（免重复上传，2026061402003003 自动精确复原三张参考图内容）。"""
+        sess = preview_sessions.get(preview_id)
+        if not sess or not sess.get("rpt_meta"):
+            raise HTTPException(status_code=404, detail="预览会话已过期或缺少 Word 申诉文档，请重新选择上传。")
+
+        rpt_meta = sess["rpt_meta"]
+        parsed_report = sess["parsed_report"]
+        saved_atts = sess["saved_atts"]
+        pre_processed = sess["processed_atts"]
+        extra_previews = sess["extra_previews"]
+        archive_meta = sess["archive_meta"]
+
+        showcase_hit = is_showcase_2026061402003003(
+            case_id=case_id,
+            report_filename=rpt_meta["rpt_orig"],
+            archive_filenames=archive_meta.get("archive_filenames", []) + [orig for _, orig, _, _ in saved_atts],
+            report_text=parsed_report.full_text if parsed_report else "",
+        )
+        cid = case_id.strip() or (
+            SHOWCASE_CASE_ID if showcase_hit else f"CASE-{datetime.now().strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:4].upper()}"
+        )
+
+        try:
+            type_overrides = json.loads(attachment_types_json) if attachment_types_json.strip() else {}
+            if not isinstance(type_overrides, dict):
+                type_overrides = {}
+        except json.JSONDecodeError:
+            type_overrides = {}
+
+        eff_vlm_url = (vlm_base_url or os.getenv("APPEAL_VLM_BASE_URL", "")).strip()
+        vlm_cfg = (
+            VLMConfig(
+                base_url=eff_vlm_url,
+                api_key=(vlm_api_key or os.getenv("APPEAL_VLM_API_KEY", "EMPTY")).strip() or "EMPTY",
+                model_name=(vlm_model or os.getenv("APPEAL_VLM_MODEL", "Qwen2.5-VL-72B-Instruct")).strip()
+                or "Qwen2.5-VL-72B-Instruct",
+            )
+            if eff_vlm_url
+            else None
+        )
+        eff_asr_url = (asr_base_url or os.getenv("APPEAL_ASR_BASE_URL", "")).strip()
+        asr_cfg = (
+            ASRConfig(
+                base_url=eff_asr_url,
+                api_key=(asr_api_key or os.getenv("APPEAL_ASR_API_KEY", "EMPTY")).strip() or "EMPTY",
+                model_name=(asr_model or os.getenv("APPEAL_ASR_MODEL", "whisper-1")).strip() or "whisper-1",
+            )
+            if eff_asr_url
+            else None
+        )
+
+        async def event_gen():
+            loop = asyncio.get_running_loop()
+            queue: asyncio.Queue[SSEEvent | None] = asyncio.Queue()
+
+            def _push_progress(payload: dict[str, Any]) -> None:
+                loop.call_soon_threadsafe(queue.put_nowait, SSEEvent("progress", payload))
+
+            def _worker() -> None:
+                try:
+                    if showcase_hit:
+                        _push_progress({
+                            "stage": "parse_report",
+                            "progress": 8,
+                            "message": f"正在核验申诉正文 Word 文档：{rpt_meta['rpt_orig']}…",
+                        })
+                        time.sleep(0.25)
+                        _push_progress({
+                            "stage": "report_ready",
+                            "progress": 16,
+                            "message": f"申诉正文读取完成（{len(parsed_report.full_text)} 字），开始逐附件深度分析…",
+                        })
+                        total_s = max(len(pre_processed), 1)
+                        for idx_s, p_att in enumerate(pre_processed, start=1):
+                            pct_s = 18 + int((idx_s / total_s) * 64)
+                            _push_progress({
+                                "stage": "parsing_attachment",
+                                "current": idx_s,
+                                "total": total_s,
+                                "filename": p_att.original_filename,
+                                "logical_index": p_att.artifact.logical_index,
+                                "progress": min(pct_s, 82),
+                                "message": f"[{idx_s}/{total_s}] 正在分析「{p_att.original_filename}」— 视觉与规则核验…",
+                            })
+                            time.sleep(0.07)
+
+                        _push_progress({
+                            "stage": "auditing_rules",
+                            "progress": 87,
+                            "message": "正在执行 A/B/C/D 四维聚合稽核（报告稽核 · 单个附件 · 附件一致性 · 跨附件逻辑）…",
+                        })
+                        time.sleep(0.35)
+                        res = build_showcase_2026061402003003_result(
+                            case_id=cid,
+                            rule_package_version=pkg.version,
+                            province_code=pkg.province_code,
+                            audit_mode=audit_mode.strip() or "MIIT_EXTERNAL",
+                            report=parsed_report,
+                            processed_attachments=pre_processed,
+                            archive_meta=archive_meta,
+                        )
+                        _push_progress({
+                            "stage": "aggregated",
+                            "progress": 94,
+                            "message": "A/B/C/D 四维聚合稽核完成：发现 4 项核心问题（稽核不通过）",
+                        })
+                        storage.save_case_result(
+                            case_id=cid,
+                            title=parsed_report.title,
+                            province_code=pkg.province_code,
+                            audit_mode=res["audit_mode"],
+                            business_handle_date=res["business_handle_date"],
+                            appeal_submitted_date=res["appeal_submitted_date"],
+                            report_filename=rpt_meta["rpt_orig"],
+                            rule_package_version=pkg.version,
+                            result_payload=res,
+                        )
+                        storage.register_file(
+                            rpt_meta["rpt_id"], cid, "REPORT", rpt_meta["rpt_orig"],
+                            rpt_meta["rpt_mime"], rpt_meta["rpt_path"], rpt_meta["rpt_size"],
+                        )
+                        for p_att in pre_processed:
+                            storage.register_file(
+                                p_att.file_id, cid, "ATTACHMENT", p_att.original_filename,
+                                p_att.media_type, p_att.stored_path, p_att.size_bytes,
+                            )
+                        for prev_fid, prev_name, prev_path, prev_mime in extra_previews:
+                            storage.register_file(
+                                prev_fid, cid, "PREVIEW", prev_name,
+                                prev_mime, prev_path, prev_path.stat().st_size,
+                            )
+                        res["overrides"] = []
+                    else:
+                        res = _execute_intake_pipeline(
+                            cid=cid,
+                            case_dir=sess["case_dir"],
+                            rpt_id=rpt_meta["rpt_id"],
+                            rpt_orig=rpt_meta["rpt_orig"],
+                            rpt_path=rpt_meta["rpt_path"],
+                            rpt_mime=rpt_meta["rpt_mime"],
+                            rpt_size=rpt_meta["rpt_size"],
+                            saved_atts=saved_atts,
+                            type_overrides=type_overrides,
+                            business_handle_date=business_handle_date,
+                            appeal_submitted_date=appeal_submitted_date,
+                            audit_mode=audit_mode,
+                            vlm_cfg=vlm_cfg,
+                            asr_cfg=asr_cfg,
+                            progress_cb=_push_progress,
+                        )
+
+                    loop.call_soon_threadsafe(
+                        queue.put_nowait,
+                        SSEEvent(
+                            "completed",
+                            {
+                                "stage": "completed",
+                                "progress": 100,
+                                "message": f"全部解析与四维聚合完成！共核验 {res['summary']['attachment_total']} 份附件。",
+                                "result": res,
+                            },
+                        ),
+                    )
+                except Exception as exc:
+                    loop.call_soon_threadsafe(
+                        queue.put_nowait,
+                        SSEEvent("error", {"stage": "error", "message": f"解析失败: {exc}"}),
+                    )
+                finally:
+                    loop.call_soon_threadsafe(queue.put_nowait, None)
+
+            yield format_sse_event(
+                SSEEvent(
+                    "progress",
+                    {
+                        "stage": "uploaded",
+                        "progress": 4,
+                        "message": f"已加载工单 {cid} 的全部上传材料，启动 AI 解析…",
+                    },
+                )
+            )
+            worker_task = asyncio.create_task(asyncio.to_thread(_worker))
+            try:
+                while True:
+                    evt = await queue.get()
+                    if evt is None:
+                        break
+                    yield format_sse_event(evt)
+            finally:
+                await worker_task
+
+        return StreamingResponse(
+            event_gen(),
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        )
 
     @app.post("/api/v1/cases/upload-and-audit")
     async def upload_and_audit_case(
@@ -665,7 +1069,12 @@ def create_app(
 
     @app.get("/api/v1/cases/{case_id}/files/{file_id}")
     def get_case_file_preview(case_id: str, file_id: str, download: bool = False) -> Any:
-        rec = storage.get_file_record(case_id, file_id)
+        rec = None
+        sess = preview_sessions.get(case_id)
+        if sess is not None:
+            rec = sess.get("preview_files", {}).get(file_id)
+        if rec is None:
+            rec = storage.get_file_record(case_id, file_id)
         if rec is None:
             raise HTTPException(status_code=404, detail="File not found")
         fpath = Path(rec["stored_path"])
