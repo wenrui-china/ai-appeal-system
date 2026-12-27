@@ -256,7 +256,7 @@ def create_app(
             "package_id": pkg.package_id,
             "province_code": pkg.province_code,
             "version": pkg.version,
-            "ui_version": "20261227d",
+            "ui_version": "20261227e",
             "checksum_sha256": pkg.checksum_sha256,
             "policy_switches": pkg.policy_switches,
             "stats": pkg.raw.get("stats", {}),

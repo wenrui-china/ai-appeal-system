@@ -1,6 +1,6 @@
 // 5G+ 凭证中心 · AI报告判责（独立上传页 -> 实时分析进度 -> A/B/C/D 四维聚合 AI稽核结果页）
 
-const UI_VERSION = "20261227d";
+const UI_VERSION = "20261227e";
 
 const STATE = {
   apiOnline: false,
@@ -9,8 +9,7 @@ const STATE = {
   intakeAuditTab: "audit", // 'report' | 'audit'
   intakeReportFile: null,
   intakeArchiveFile: null,
-  intakeAttachments: [], // [{ file, overrideType }]
-  intakeAttTypes: [], // [{ code, label }]
+  detectedCaseId: "",
   intakePreview: null, // { preview_id, detected_case_id, is_showcase_preset, report, attachments }
   intakeResult: null,
   intakeAttFilter: "ALL",
@@ -85,7 +84,7 @@ function renderStagedFiles() {
   const rptChip = document.getElementById("selectedReportChip");
   if (STATE.intakeReportFile) {
     rptChip.classList.remove("hidden");
-    rptChip.innerHTML = `已选正文：<span>${escHtml(STATE.intakeReportFile.name)}</span> <span class="mono">(${fmtSize(STATE.intakeReportFile.size)})</span>`;
+    rptChip.innerHTML = `✓ <span>${escHtml(STATE.intakeReportFile.name)}</span> <span class="mono">(${fmtSize(STATE.intakeReportFile.size)})</span>`;
   } else {
     rptChip.classList.add("hidden");
   }
@@ -93,65 +92,35 @@ function renderStagedFiles() {
   const arcChip = document.getElementById("selectedArchiveChip");
   if (STATE.intakeArchiveFile) {
     arcChip.classList.remove("hidden");
-    arcChip.innerHTML = `已选压缩包：<span>${escHtml(STATE.intakeArchiveFile.name)}</span> <span class="mono">(${fmtSize(STATE.intakeArchiveFile.size)})</span>`;
+    arcChip.innerHTML = `✓ <span>${escHtml(STATE.intakeArchiveFile.name)}</span> <span class="mono">(${fmtSize(STATE.intakeArchiveFile.size)})</span>`;
   } else {
     arcChip.classList.add("hidden");
   }
 
-  const wrap = document.getElementById("stagedAttWrap");
-  const list = document.getElementById("stagedAttList");
-  const hint = document.getElementById("attCountHint");
-  if (STATE.intakeAttachments.length === 0) {
-    wrap.classList.add("hidden");
-    hint.textContent = "";
-    return;
+  const readyHint = document.getElementById("uploadReadyHint");
+  if (readyHint) {
+    if (STATE.intakeReportFile && STATE.intakeArchiveFile) {
+      const cidTxt = STATE.detectedCaseId ? `（工单 ${STATE.detectedCaseId}）` : "";
+      readyHint.textContent = `✓ 材料已就绪${cidTxt}，可直接点击右侧「开始解析」生成 AI稽核结果`;
+      readyHint.classList.add("ready");
+    } else if (STATE.intakeReportFile || STATE.intakeArchiveFile) {
+      readyHint.textContent = STATE.intakeReportFile
+        ? "已选择 Word 申诉正文，请继续上传全部附件压缩包"
+        : "已选择附件压缩包，请继续上传 Word 申诉正文";
+      readyHint.classList.remove("ready");
+    } else {
+      readyHint.textContent = "请上传 1 份 Word 申诉正文与 1 份全部附件压缩包，上传后下方将即时展示正文与缩略图";
+      readyHint.classList.remove("ready");
+    }
   }
-  hint.textContent = `已额外补充 ${STATE.intakeAttachments.length} 个散件`;
-  wrap.classList.remove("hidden");
-  const typeOpts = [
-    `<option value="AUTO">自动识别类型 (推荐)</option>`,
-    ...STATE.intakeAttTypes.map((t) => `<option value="${escHtml(t.code)}">${escHtml(t.code)} · ${escHtml(t.label)}</option>`),
-  ].join("");
-
-  list.innerHTML = STATE.intakeAttachments
-    .map(
-      (item, idx) => `
-      <div class="staged-row">
-        <div><strong>${idx + 1}. ${escHtml(item.file.name)}</strong> <span class="mono" style="color:var(--text-faint)">(${fmtSize(item.file.size)})</span></div>
-        <select data-att-type-idx="${idx}">${typeOpts}</select>
-        <button type="button" class="override-btn" data-att-del-idx="${idx}">移除</button>
-      </div>`
-    )
-    .join("");
-
-  list.querySelectorAll("select[data-att-type-idx]").forEach((sel) => {
-    const idx = Number(sel.dataset.attTypeIdx);
-    sel.value = STATE.intakeAttachments[idx].overrideType || "AUTO";
-    sel.addEventListener("change", () => {
-      STATE.intakeAttachments[idx].overrideType = sel.value;
-    });
-  });
-  list.querySelectorAll("button[data-att-del-idx]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      STATE.intakeAttachments.splice(Number(btn.dataset.attDelIdx), 1);
-      renderStagedFiles();
-    });
-  });
-}
-
-function addAttachmentFiles(fileList) {
-  Array.from(fileList || []).forEach((f) => {
-    STATE.intakeAttachments.push({ file: f, overrideType: "AUTO" });
-  });
-  renderStagedFiles();
-  triggerUploadPreview();
 }
 
 let previewReqSeq = 0;
 async function triggerUploadPreview() {
   if (!STATE.apiOnline) return;
-  if (!STATE.intakeReportFile && !STATE.intakeArchiveFile && STATE.intakeAttachments.length === 0) {
+  if (!STATE.intakeReportFile && !STATE.intakeArchiveFile) {
     STATE.intakePreview = null;
+    STATE.detectedCaseId = "";
     document.getElementById("uploadPreviewSection").classList.add("hidden");
     return;
   }
@@ -168,8 +137,6 @@ async function triggerUploadPreview() {
     const fd = new FormData();
     if (STATE.intakeReportFile) fd.append("report_file", STATE.intakeReportFile);
     if (STATE.intakeArchiveFile) fd.append("evidence_archive", STATE.intakeArchiveFile);
-    STATE.intakeAttachments.forEach((item) => fd.append("attachments", item.file));
-    fd.append("case_id", document.getElementById("inputCaseId").value.trim());
 
     const res = await fetch("/api/v1/cases/preview-upload", { method: "POST", body: fd });
     if (!res.ok) {
@@ -177,13 +144,11 @@ async function triggerUploadPreview() {
       throw new Error(errBody.detail || `HTTP ${res.status}`);
     }
     const data = await res.json();
-    if (reqSeq !== previewReqSeq) return; // stale response
+    if (reqSeq !== previewReqSeq) return;
 
     STATE.intakePreview = data;
-    const caseIdInput = document.getElementById("inputCaseId");
-    if (!caseIdInput.value.trim() && data.detected_case_id) {
-      caseIdInput.value = data.detected_case_id;
-    }
+    STATE.detectedCaseId = data.detected_case_id || "";
+    renderStagedFiles();
 
     const rpt = data.report;
     const atts = data.attachments || [];
@@ -925,15 +890,7 @@ async function bootstrapLiveBackend() {
       return;
     }
     STATE.apiOnline = true;
-    const [typesRes] = await Promise.all([
-      fetch("/api/v1/intake/attachment-types"),
-      refreshHistoryCases(),
-    ]);
-    if (typesRes.ok) {
-      const td = await typesRes.json();
-      STATE.intakeAttTypes = td.types || [];
-      renderStagedFiles();
-    }
+    await refreshHistoryCases();
   } catch (_) {
     STATE.apiOnline = false;
   }
@@ -1033,17 +990,11 @@ document.getElementById("audioPreviewModal").addEventListener("click", (e) => {
 (function wireIntakeControls() {
   const rptInput = document.getElementById("inputReportFile");
   const arcInput = document.getElementById("inputArchiveFile");
-  const attInput = document.getElementById("inputAttFiles");
   const rptZone = document.getElementById("reportDropzone");
   const arcZone = document.getElementById("archiveDropzone");
 
   document.getElementById("btnPickReport").addEventListener("click", () => rptInput.click());
   document.getElementById("btnPickArchive").addEventListener("click", () => arcInput.click());
-  document.getElementById("btnPickAtts").addEventListener("click", () => attInput.click());
-  document.getElementById("btnClearAtts").addEventListener("click", () => {
-    STATE.intakeAttachments = [];
-    renderStagedFiles();
-  });
 
   rptInput.addEventListener("change", () => {
     if (rptInput.files && rptInput.files[0]) {
@@ -1059,33 +1010,10 @@ document.getElementById("audioPreviewModal").addEventListener("click", (e) => {
       triggerUploadPreview();
     }
   });
-  attInput.addEventListener("change", () => {
-    addAttachmentFiles(attInput.files);
-    attInput.value = "";
-  });
 
-  const isArchiveName = (name) => /\.(zip|rar|7z|tar|tgz|tar\.gz|gz)$/i.test(name || "");
   [
     [rptZone, (files) => { if (files[0]) { STATE.intakeReportFile = files[0]; renderStagedFiles(); triggerUploadPreview(); } }],
-    [
-      arcZone,
-      (files) => {
-        const arr = Array.from(files || []);
-        const arc = arr.find((f) => isArchiveName(f.name));
-        if (arc) {
-          STATE.intakeArchiveFile = arc;
-          const rest = arr.filter((f) => f !== arc);
-          if (rest.length) {
-            addAttachmentFiles(rest);
-          } else {
-            renderStagedFiles();
-            triggerUploadPreview();
-          }
-        } else {
-          addAttachmentFiles(arr);
-        }
-      },
-    ],
+    [arcZone, (files) => { if (files[0]) { STATE.intakeArchiveFile = files[0]; renderStagedFiles(); triggerUploadPreview(); } }],
   ].forEach(([zone, onDrop]) => {
     zone.addEventListener("dragover", (e) => { e.preventDefault(); zone.classList.add("dragover"); });
     zone.addEventListener("dragleave", () => zone.classList.remove("dragover"));
@@ -1120,11 +1048,6 @@ document.getElementById("audioPreviewModal").addEventListener("click", (e) => {
       document.querySelectorAll("#attFilterTabs .audit-filter-pill").forEach((b) => b.classList.toggle("active", b === btn));
       renderIntakeResult();
     });
-  });
-
-  ["cfgVlmUrl", "cfgVlmModel", "cfgAsrUrl", "cfgAsrModel"].forEach((id) => {
-    const saved = localStorage.getItem(`appeal_${id}`);
-    if (saved) document.getElementById(id).value = saved;
   });
 
   let progressTimer = null;
@@ -1288,46 +1211,19 @@ document.getElementById("audioPreviewModal").addEventListener("click", (e) => {
       toast("请先选择 1 份工信部 Word 申诉文档");
       return;
     }
-    if (!STATE.intakeArchiveFile && STATE.intakeAttachments.length === 0) {
+    if (!STATE.intakeArchiveFile) {
       toast("请先选择 1 份全部附件压缩包（ZIP/RAR/7Z）");
       return;
     }
     const btns = [document.getElementById("btnSubmitUpload"), document.getElementById("btnParseFromPreview")].filter(Boolean);
     btns.forEach((b) => { b.disabled = true; b.textContent = "解析中…"; });
 
-    const archiveDesc = STATE.intakeArchiveFile ? ` + ${STATE.intakeArchiveFile.name}` : "";
-    resetIntakeProgress(`正在启动「${STATE.intakeReportFile.name}${archiveDesc}」实时解析…`);
+    resetIntakeProgress(`正在启动「${STATE.intakeReportFile.name} + ${STATE.intakeArchiveFile.name}」实时解析…`);
 
     try {
-      const typeOverrides = {};
-      STATE.intakeAttachments.forEach((item) => {
-        if (item.overrideType && item.overrideType !== "AUTO") {
-          typeOverrides[item.file.name] = item.overrideType;
-        }
-      });
-      const vlmUrl = document.getElementById("cfgVlmUrl").value.trim();
-      const vlmModel = document.getElementById("cfgVlmModel").value.trim();
-      const vlmKey = document.getElementById("cfgVlmKey").value.trim();
-      const asrUrl = document.getElementById("cfgAsrUrl").value.trim();
-      const asrModel = document.getElementById("cfgAsrModel").value.trim();
-      const asrKey = document.getElementById("cfgAsrKey").value.trim();
-      localStorage.setItem("appeal_cfgVlmUrl", vlmUrl);
-      localStorage.setItem("appeal_cfgVlmModel", vlmModel);
-      localStorage.setItem("appeal_cfgAsrUrl", asrUrl);
-      localStorage.setItem("appeal_cfgAsrModel", asrModel);
-
       const fd = new FormData();
-      fd.append("attachment_types_json", JSON.stringify(typeOverrides));
-      fd.append("case_id", document.getElementById("inputCaseId").value.trim());
-      fd.append("business_handle_date", document.getElementById("inputHandleDate").value);
-      fd.append("appeal_submitted_date", document.getElementById("inputAppealDate").value);
+      fd.append("case_id", STATE.detectedCaseId || "");
       fd.append("audit_mode", STATE.auditMode);
-      fd.append("vlm_base_url", vlmUrl);
-      fd.append("vlm_model", vlmModel);
-      fd.append("vlm_api_key", vlmKey);
-      fd.append("asr_base_url", asrUrl);
-      fd.append("asr_model", asrModel);
-      fd.append("asr_api_key", asrKey);
 
       let endpoint = "/api/v1/cases/upload-and-audit-stream";
       if (STATE.intakePreview && STATE.intakePreview.preview_id && STATE.intakePreview.report) {
@@ -1335,8 +1231,7 @@ document.getElementById("audioPreviewModal").addEventListener("click", (e) => {
         fd.append("preview_id", STATE.intakePreview.preview_id);
       } else {
         fd.append("report_file", STATE.intakeReportFile);
-        if (STATE.intakeArchiveFile) fd.append("evidence_archive", STATE.intakeArchiveFile);
-        STATE.intakeAttachments.forEach((item) => fd.append("attachments", item.file));
+        fd.append("evidence_archive", STATE.intakeArchiveFile);
       }
 
       STATE.intakeResult = await consumeUploadSseStream(endpoint, fd);

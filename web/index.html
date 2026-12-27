@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>5G+ 凭证中心 · AI报告判责</title>
-  <link rel="stylesheet" href="./styles.css?v=20261227d" />
+  <link rel="stylesheet" href="./styles.css?v=20261227e" />
 </head>
 <body>
   <div class="shell">
@@ -136,79 +136,42 @@
               </div>
             </div>
 
-            <!-- Upload Card -->
+            <!-- Clean Minimalist Upload Card -->
             <div id="uploadFormCard" class="upload-surface">
               <div class="upload-grid">
                 <div class="dropzone" id="reportDropzone">
-                  <div class="drop-icon drop-icon-word">DOC</div>
-                  <div class="drop-title">1. 上传工信部申诉正文（Word 文档 · 必选）</div>
-                  <div class="drop-sub">支持 <code>.docx</code> / <code>.doc</code>（兼容 <code>.txt</code>），自动解析报告内容、附件清单、脱敏与日期格式</div>
+                  <div class="drop-head">
+                    <span class="drop-step-dot">1</span>
+                    <div class="drop-title">上传工信部申诉正文</div>
+                    <span class="drop-tag">Word · 必选</span>
+                  </div>
+                  <div class="drop-sub">支持 <code>.docx</code> / <code>.doc</code>（兼容 <code>.txt</code>），支持拖拽或点击选择，自动提取申诉正文与附件清单</div>
                   <input id="inputReportFile" type="file" accept=".docx,.doc,.txt,.md,.pdf" class="hidden" />
-                  <button type="button" id="btnPickReport" class="btn-outline-blue" style="margin-top:14px">选择 Word 申诉文档</button>
-                  <div id="selectedReportChip" class="selected-file-chip hidden"></div>
+                  <div class="drop-actions">
+                    <button type="button" id="btnPickReport" class="btn-outline-blue">选择 Word 申诉文档</button>
+                    <div id="selectedReportChip" class="selected-file-chip hidden"></div>
+                  </div>
                 </div>
 
                 <div class="dropzone" id="archiveDropzone">
-                  <div class="drop-icon drop-icon-zip">ZIP</div>
-                  <div class="drop-title">2. 上传全部附件压缩包（必选）</div>
-                  <div class="drop-sub">支持 <code>.zip</code> / <code>.rar</code> / <code>.7z</code> / <code>.tar.gz</code>，自动解压全部附件，逐件识别截图、PDF、录音并聚合提示问题</div>
+                  <div class="drop-head">
+                    <span class="drop-step-dot">2</span>
+                    <div class="drop-title">上传全部附件压缩包</div>
+                    <span class="drop-tag">ZIP / RAR · 必选</span>
+                  </div>
+                  <div class="drop-sub">支持 <code>.zip</code> / <code>.rar</code> / <code>.7z</code> / <code>.tar.gz</code>，自动解压全部附件并生成缩略图预览</div>
                   <input id="inputArchiveFile" type="file" accept=".zip,.rar,.7z,.tar,.tgz,.gz" class="hidden" />
-                  <button type="button" id="btnPickArchive" class="btn-outline-blue" style="margin-top:14px">选择附件压缩包</button>
-                  <div id="selectedArchiveChip" class="selected-file-chip hidden"></div>
-                  <div class="drop-count">
-                    <input id="inputAttFiles" type="file" multiple accept=".png,.jpg,.jpeg,.webp,.bmp,.pdf,.mp3,.mp4,.wav,.m4a,.amr,.ogg,.docx,.doc,.txt,.zip" class="hidden" />
-                    <button type="button" id="btnPickAtts" class="override-btn" style="margin-top:8px">+ 额外补充零散附件（可选）</button>
-                    <span id="attCountHint" style="margin-left:6px"></span>
+                  <div class="drop-actions">
+                    <button type="button" id="btnPickArchive" class="btn-outline-blue">选择附件压缩包</button>
+                    <div id="selectedArchiveChip" class="selected-file-chip hidden"></div>
                   </div>
                 </div>
               </div>
 
-              <div id="stagedAttWrap" class="staged-wrap hidden">
-                <div class="staged-head">
-                  <strong>额外补充的零散附件（将与压缩包内全部附件合并稽核）</strong>
-                  <button type="button" id="btnClearAtts" class="override-btn">清空散件</button>
-                </div>
-                <div id="stagedAttList" class="staged-list"></div>
+              <div class="upload-action-bar">
+                <div id="uploadReadyHint" class="upload-ready-hint">请上传 1 份 Word 申诉正文与 1 份全部附件压缩包，上传后下方将即时展示正文与缩略图</div>
+                <button type="button" id="btnSubmitUpload" class="btn-ref-primary btn-lg">开始解析</button>
               </div>
-
-              <div class="intake-meta-row">
-                <label class="inline-field">工单编号（选填）
-                  <input id="inputCaseId" type="text" placeholder="留空自动识别，如 2026061402003003" />
-                </label>
-                <label class="inline-field">业务办理日期（选填）
-                  <input id="inputHandleDate" type="date" />
-                </label>
-                <label class="inline-field">用户申诉日期（选填）
-                  <input id="inputAppealDate" type="date" />
-                </label>
-                <div class="intake-submit-wrap">
-                  <button type="button" id="btnSubmitUpload" class="btn-ref-primary btn-lg">开始解析</button>
-                </div>
-              </div>
-
-              <details class="ai-config-details">
-                <summary>可选：配置视觉大模型（VLM）与语音转写（ASR）接口（不填默认使用本地离线 RapidOCR + 规则引擎）</summary>
-                <div class="ai-config-grid">
-                  <label class="inline-field">VLM Base URL
-                    <input id="cfgVlmUrl" type="text" placeholder="留空则默认走本地离线 RapidOCR" />
-                  </label>
-                  <label class="inline-field">VLM Model
-                    <input id="cfgVlmModel" type="text" value="Qwen2.5-VL-72B-Instruct" />
-                  </label>
-                  <label class="inline-field">VLM API Key
-                    <input id="cfgVlmKey" type="password" placeholder="EMPTY" />
-                  </label>
-                  <label class="inline-field">ASR Base URL
-                    <input id="cfgAsrUrl" type="text" placeholder="留空则支持附带同名 .txt 转写" />
-                  </label>
-                  <label class="inline-field">ASR Model
-                    <input id="cfgAsrModel" type="text" value="whisper-1" />
-                  </label>
-                  <label class="inline-field">ASR API Key
-                    <input id="cfgAsrKey" type="password" placeholder="EMPTY" />
-                  </label>
-                </div>
-              </details>
             </div>
 
             <!-- Post-Upload Instant Preview Section (Word Appeal Content + All Archive Attachment Thumbnails) -->
@@ -529,6 +492,6 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="./app.js?v=20261227d"></script>
+  <script src="./app.js?v=20261227e"></script>
 </body>
 </html>
