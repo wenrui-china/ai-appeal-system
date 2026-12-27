@@ -1,6 +1,6 @@
 // 5G+ 凭证中心 · AI报告判责（独立上传页 -> 实时分析进度 -> A/B/C/D 四维聚合 AI稽核结果页）
 
-const UI_VERSION = "20261227e";
+const UI_VERSION = "20261227f";
 
 const STATE = {
   apiOnline: false,
@@ -157,9 +157,10 @@ async function triggerUploadPreview() {
     statusEl.textContent = `已读取：${rpt ? "Word 正文" : "待选 Word"}${atts.length ? ` · 附件 ${atts.length} 份` : ""}${data.detected_case_id ? ` · 工单 ${data.detected_case_id}` : ""}`;
 
     if (rpt) {
+      const appealBody = rpt.appeal_body || rpt.full_text || "(未检测到申诉正文)";
       wordBox.classList.remove("hidden");
-      document.getElementById("uploadPreviewWordMeta").textContent = `${rpt.filename} ｜ 共 ${(rpt.full_text || "").length} 字`;
-      document.getElementById("uploadPreviewWordText").textContent = rpt.full_text || "(文档正文为空)";
+      document.getElementById("uploadPreviewWordMeta").textContent = `${rpt.filename} ｜ 共 ${appealBody.length} 字`;
+      document.getElementById("uploadPreviewWordText").textContent = appealBody;
     } else {
       wordBox.classList.add("hidden");
     }

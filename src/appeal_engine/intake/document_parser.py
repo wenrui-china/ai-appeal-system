@@ -28,6 +28,33 @@ APPEAL_DATE_CTX_RE = re.compile(
 )
 
 
+APPEAL_SECTION_START_RE = re.compile(
+    r"(?:^|\n)\s*(?:一[、.．\s]*(?:用户)?申诉(?:原文|内容|情况|诉求)|(?:用户)?申诉(?:原文|内容)[：:]?)",
+    re.MULTILINE,
+)
+APPEAL_SECTION_END_RE = re.compile(
+    r"\n\s*(?:二[、.．\s]|（二）|\(二\)|2[、.．]\s*(?:申诉)?(?:核查|调查|处理|基本|经查))",
+    re.MULTILINE,
+)
+
+
+def extract_appeal_body(full_text: str) -> str:
+    """从工信部申诉处理情况报告中仅提取「一、用户申诉原文」段落正文，剔除文头与「二、申诉核查情况」及后续内容。"""
+    text = (full_text or "").strip()
+    if not text:
+        return ""
+    m_start = APPEAL_SECTION_START_RE.search(text)
+    if not m_start:
+        return text
+    start_pos = m_start.start()
+    if text[start_pos : start_pos + 1] == "\n":
+        start_pos += 1
+    m_end = APPEAL_SECTION_END_RE.search(text, pos=m_start.end())
+    end_pos = m_end.start() if m_end else len(text)
+    extracted = text[start_pos:end_pos].strip()
+    return extracted or text
+
+
 @dataclass
 class ParsedReportDocument:
     filename: str
@@ -36,6 +63,7 @@ class ParsedReportDocument:
     paragraphs: list[str]
     declared_indices: list[int]
     declared_names: dict[int, str]
+    appeal_body: str = ""
     inferred_handle_date: str | None = None
     inferred_appeal_date: str | None = None
     parse_engine: str = "unknown"
@@ -198,6 +226,7 @@ def parse_report_file(path: str | Path, original_filename: str | None = None) ->
         paragraphs=paragraphs,
         declared_indices=sorted(declared_set),
         declared_names=declared_names,
+        appeal_body=extract_appeal_body(full_text),
         inferred_handle_date=handle_dt.isoformat() if handle_dt else None,
         inferred_appeal_date=appeal_dt.isoformat() if appeal_dt else None,
         parse_engine=engine,

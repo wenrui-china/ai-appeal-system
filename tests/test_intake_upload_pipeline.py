@@ -376,7 +376,10 @@ class TestIntakeUploadPipeline(unittest.TestCase):
                     f"--{sc_boundary}\r\nContent-Disposition: form-data; name=\"case_id\"\r\n\r\n2026061402003003\r\n".encode("utf-8"),
                     (
                         f"--{sc_boundary}\r\nContent-Disposition: form-data; name=\"report_file\"; filename=\"2026061402003003申诉报告.txt\"\r\n"
-                        f"Content-Type: text/plain\r\n\r\n用户申诉原文：2026061402003003号工单申诉正文测试内容。\r\n"
+                        f"Content-Type: text/plain\r\n\r\n"
+                        f"关于用户申诉处理情况报告\n申诉信息流水号（部-2026061402003003）\n"
+                        f"一、用户申诉原文\n本人2026年4月前往营业厅办理更换新卡，请求帮助。\n"
+                        f"二、申诉核查情况\n服务争议点1：经核查相关业务。\r\n"
                     ).encode("utf-8"),
                     (
                         f"--{sc_boundary}\r\nContent-Disposition: form-data; name=\"evidence_archive\"; filename=\"2026061402003003.zip\"\r\n"
@@ -414,7 +417,10 @@ class TestIntakeUploadPipeline(unittest.TestCase):
                 pv_json = json.loads(b"".join(pv_chunks).decode("utf-8"))
                 self.assertTrue(pv_json["is_showcase_preset"])
                 self.assertEqual(pv_json["detected_case_id"], "2026061402003003")
-                self.assertIn("2026061402003003号工单申诉正文", pv_json["report"]["full_text"])
+                self.assertIn("一、用户申诉原文", pv_json["report"]["appeal_body"])
+                self.assertIn("本人2026年4月前往营业厅办理更换新卡", pv_json["report"]["appeal_body"])
+                self.assertNotIn("二、申诉核查情况", pv_json["report"]["appeal_body"])
+                self.assertNotIn("关于用户申诉处理情况报告", pv_json["report"]["appeal_body"])
                 self.assertEqual(len(pv_json["attachments"]), 2)
 
                 # 基于 preview_id 触发解析流，验证完整复原 3 张参考图内容（A=6, B=33, C=7, D=11, 核心问题=4）
