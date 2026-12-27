@@ -1,6 +1,6 @@
 // 5G+ 凭证中心 · AI报告判责（独立上传页 -> 实时分析进度 -> A/B/C/D 四维聚合 AI稽核结果页）
 
-const UI_VERSION = "20261227b";
+const UI_VERSION = "20261227c";
 
 const STATE = {
   apiOnline: false,
@@ -323,6 +323,34 @@ function bindPreviewTriggers(rootEl) {
   });
 }
 
+function statusPillHtml(kind) {
+  if (kind === "FAIL") {
+    return `<span class="status-pill status-err"><svg viewBox="0 0 14 14" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="7" cy="7" r="5.5"/><path d="M5 5l4 4M9 5l-4 4" stroke-linecap="round"/></svg>异常</span>`;
+  }
+  if (kind === "PENDING") {
+    return `<span class="status-pill status-warn"><svg viewBox="0 0 14 14" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="7" cy="7" r="5.5"/><path d="M7 4.2v3.2M7 9.6v.4" stroke-linecap="round"/></svg>待核</span>`;
+  }
+  return `<span class="status-pill status-ok"><svg viewBox="0 0 14 14" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="7" cy="7" r="5.5"/><path d="M4.6 7.1l1.6 1.6 3.2-3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>正常</span>`;
+}
+
+function openAttachmentDetailModal(att) {
+  const modal = document.getElementById("attDetailModal");
+  document.getElementById("attDetailModalTitle").textContent = `附件${att.logical_index} · ${att.original_filename}（解析与规则明细）`;
+  const metaLine = [
+    `${att.att_type} · ${att.att_type_label}`,
+    `解析引擎：${att.parse_engine}`,
+    att.image_quality ? `${att.image_quality.width}×${att.image_quality.height}px（清晰度 ${att.image_quality.sharpness_score}）` : fmtSize(att.size_bytes),
+  ].join(" ｜ ");
+  document.getElementById("attDetailModalBody").innerHTML = `
+    <div class="mono" style="font-size:11.5px;color:#64748b;margin-bottom:10px">${escHtml(metaLine)}</div>
+    ${att.extracted_text ? `<div class="subhead" style="margin-top:0">识别文本原文</div><pre class="parsed-text-box" style="margin-bottom:12px">${escHtml(att.extracted_text)}</pre>` : ""}
+    ${(att.notes || []).length ? `<div class="att-note-list" style="margin-bottom:12px">${att.notes.map((n) => `<div>• ${escHtml(n)}</div>`).join("")}</div>` : ""}
+    <div class="subhead" style="margin-top:0">工信部单附件规则逐条结果 (${(att.rules || []).length} 条)</div>
+    <div style="display:flex;flex-direction:column;gap:7px">${(att.rules || []).map(renderRuleItemHtml).join("")}</div>
+  `;
+  modal.classList.remove("hidden");
+}
+
 function renderIntakeResult() {
   const data = STATE.intakeResult;
   if (!data) {
@@ -334,22 +362,21 @@ function renderIntakeResult() {
 
   const agg = ensureAggregatedModel(data);
   const cid = encodeURIComponent(data.case_id);
-  document.getElementById("auditResultCasePill").textContent = `${data.case_id} · ${data.rule_package_version || "v3.0.0-sd"}`;
 
-  // 1. Hero Conclusion Banner
+  // 1. Hero Conclusion Banner (Exact Screenshot 3 Visual)
   const concCls =
     agg.conclusion === "FAIL"
       ? "audit-conclusion-fail"
       : agg.conclusion === "PENDING"
       ? "audit-conclusion-pending"
       : "audit-conclusion-pass";
-  const concIcon = agg.conclusion === "FAIL" ? "✕" : agg.conclusion === "PENDING" ? "!" : "✓";
+  const concIcon = agg.conclusion === "FAIL" ? "×" : agg.conclusion === "PENDING" ? "!" : "✓";
   const heroSub =
     agg.core_issue_count > 0
-      ? `基于规则引擎与本地解析双重核验，发现 <strong>${agg.core_issue_count} 项核心问题</strong>`
+      ? `基于规则引擎与大模型双重核验，发现 <strong>${agg.core_issue_count} 项核心问题</strong>`
       : agg.pending_count > 0
-      ? `未检出阻断性违规，但存在 <strong style="color:#d97706">${agg.pending_count} 项待人工复核</strong>`
-      : `基于规则引擎与本地解析双重核验，<strong style="color:#16a34a">全部核验项均正常通过</strong>`;
+      ? `未检出阻断性违规，发现 <strong style="color:#e67e22">${agg.pending_count} 项待核要点</strong>`
+      : `基于规则引擎与大模型双重核验，<strong style="color:#16a34a">全部稽核项均正常通过</strong>`;
 
   document.getElementById("auditHeroBanner").innerHTML = `
     <div class="audit-hero-left">
@@ -365,19 +392,19 @@ function renderIntakeResult() {
               <stop offset="1" stop-color="#1e3a8a"/>
             </linearGradient>
           </defs>
-          <ellipse cx="36" cy="64" rx="20" ry="4" fill="#bfdbfe" opacity="0.65"/>
-          <rect x="14" y="14" width="44" height="40" rx="18" fill="url(#botBody)" stroke="#93c5fd" stroke-width="2"/>
-          <rect x="21" y="23" width="30" height="20" rx="10" fill="url(#botScreen)"/>
-          <circle cx="30" cy="33" r="3.5" fill="#38bdf8"/>
-          <circle cx="42" cy="33" r="3.5" fill="#38bdf8"/>
-          <circle cx="36" cy="10" r="3.5" fill="#1677ff"/>
-          <path d="M36 13.5V15" stroke="#1677ff" stroke-width="2"/>
+          <ellipse cx="36" cy="63" rx="22" ry="4.5" fill="#bfdbfe" opacity="0.7"/>
+          <rect x="14" y="14" width="44" height="39" rx="18" fill="url(#botBody)" stroke="#93c5fd" stroke-width="1.8"/>
+          <rect x="21" y="23" width="30" height="19" rx="9.5" fill="url(#botScreen)"/>
+          <circle cx="30" cy="32.5" r="3.2" fill="#38bdf8"/>
+          <circle cx="42" cy="32.5" r="3.2" fill="#38bdf8"/>
+          <circle cx="36" cy="9.5" r="3.2" fill="#1d7dfa"/>
+          <path d="M36 12.5V14.5" stroke="#1d7dfa" stroke-width="2"/>
         </svg>
       </div>
       <div>
         <div class="audit-hero-title-row">
           <span>AI稽核结论：</span>
-          <span class="${concCls}">${escHtml(agg.conclusion_label)} <span class="audit-conclusion-icon">${concIcon}</span></span>
+          <span class="${concCls}">${escHtml(agg.conclusion_label)} <span class="audit-conclusion-badge-sq">${concIcon}</span></span>
         </div>
         <div class="audit-hero-sub">${heroSub}</div>
         <div class="audit-hero-hint">请按问题清单与处理建议完善举证后重新判责</div>
@@ -385,28 +412,36 @@ function renderIntakeResult() {
     </div>
     <div class="audit-hero-metrics">
       <div class="audit-metric-item">
-        <span class="audit-metric-icon am-red">!</span>
+        <span class="audit-metric-icon am-red">
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="6"/><path d="M8 4.8v3.6M8 10.8v.4" stroke-linecap="round"/></svg>
+        </span>
         <div>
           <div class="audit-metric-label">核心问题</div>
           <div class="audit-metric-val">${agg.core_issue_count} 项</div>
         </div>
       </div>
       <div class="audit-metric-item">
-        <span class="audit-metric-icon am-green">☎</span>
+        <span class="audit-metric-icon am-green">
+          <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5.2 3.2h2l.8 2.4-1.3 1a7.2 7.2 0 0 0 2.7 2.7l1-1.3 2.4.8v2a1 1 0 0 1-1 1A8.8 8.8 0 0 1 4.2 4.2a1 1 0 0 1 1-1z" stroke-linejoin="round"/></svg>
+        </span>
         <div>
           <div class="audit-metric-label">关联号码</div>
           <div class="audit-metric-val mono">${escHtml(agg.related_phone || "-")}</div>
         </div>
       </div>
       <div class="audit-metric-item">
-        <span class="audit-metric-icon am-teal">📅</span>
+        <span class="audit-metric-icon am-teal">
+          <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2.5" y="3.5" width="11" height="10" rx="1.5"/><path d="M5.5 2v2.5M10.5 2v2.5M2.5 6.8h11" stroke-linecap="round"/></svg>
+        </span>
         <div>
           <div class="audit-metric-label">涉及月份</div>
           <div class="audit-metric-val">${escHtml(agg.involved_month || "-")}</div>
         </div>
       </div>
       <div class="audit-metric-item">
-        <span class="audit-metric-icon am-blue">✓</span>
+        <span class="audit-metric-icon am-blue">
+          <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2l5 2v4c0 3.2-2.2 5.3-5 6-2.8-.7-5-2.8-5-6V4l5-2z"/><path d="M5.8 8l1.5 1.5 3-3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
         <div>
           <div class="audit-metric-label">报告置信度</div>
           <div class="audit-metric-val">${agg.confidence_score ?? 87}% <span class="conf-tag">${escHtml(agg.confidence_label || "较高")}</span></div>
@@ -415,10 +450,12 @@ function renderIntakeResult() {
     </div>
   `;
 
-  // 2. Aggregated Summary Callout (稽核结果)
+  // 2. Aggregated Summary Callout (稽核结果 + Pale Blue Document/Loupe Watermark)
   document.getElementById("auditSummaryCallout").innerHTML = `
     <div class="audit-summary-head">
-      <span class="audit-sec-icon">▤</span>
+      <span class="audit-sec-svg-box" style="width:20px;height:20px">
+        <svg viewBox="0 0 18 18" width="12" height="12" fill="none" stroke="#fff" stroke-width="1.6"><rect x="3" y="2.5" width="12" height="13" rx="1.5"/><path d="M6 6.5h6M6 9.5h6M6 12.5h4" stroke-linecap="round"/></svg>
+      </span>
       <span>稽核结果</span>
     </div>
     <div class="audit-summary-headline">${escHtml(agg.headline)}</div>
@@ -427,31 +464,38 @@ function renderIntakeResult() {
         .map(
           (b) => `
         <li>
-          <span class="summary-dot ${b.count > 0 ? "has-err" : ""}"></span>
+          <span class="summary-dot"></span>
           <div><strong>${escHtml(b.title)}：</strong>${escHtml(b.text)}</div>
         </li>`
         )
         .join("")}
     </ul>
+    <svg class="audit-summary-watermark" viewBox="0 0 90 84" fill="none" aria-hidden="true">
+      <rect x="10" y="10" width="54" height="64" rx="6" fill="#ffffff" stroke="#c8ddff" stroke-width="2"/>
+      <rect x="20" y="22" width="34" height="5" rx="2.5" fill="#dbeafe"/>
+      <rect x="20" y="33" width="24" height="5" rx="2.5" fill="#dbeafe"/>
+      <rect x="20" y="44" width="28" height="5" rx="2.5" fill="#dbeafe"/>
+      <circle cx="58" cy="54" r="15" fill="#eff6ff" stroke="#60a5fa" stroke-width="2.5"/>
+      <path d="M52 54l4 4 7-8" stroke="#1d7dfa" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M69 65l10 10" stroke="#60a5fa" stroke-width="3.5" stroke-linecap="round"/>
+    </svg>
   `;
 
-  // 3. A. 报告稽核结果
+  // 3. A. 报告稽核结果 (Exact Clean 4-Column Table)
   const rpt = data.report_audit || {};
   const rptRules = rpt.rules || [];
-  const rptFailCnt = rptRules.filter((r) => r.status === "FAIL").length;
-  document.getElementById("secABadge").textContent = `共 ${rptRules.length} 项 · 异常 ${rptFailCnt} 项`;
   document.getElementById("sectionABody").innerHTML = rptRules
     .map((r, idx) => {
-      let resHtml = `<span class="status-pill status-ok">✓ 正常</span>`;
+      let resHtml = statusPillHtml("PASS");
       if (r.status === "FAIL") {
         resHtml = `
-          <span class="status-pill status-err">✕ 异常</span>
+          ${statusPillHtml("FAIL")}
           <ul class="audit-issue-list">
-            <li><span class="issue-dot-err">•</span><div>${escHtml(r.reason)}${r.fix_suggestion ? ` <span style="color:#64748b">（建议：${escHtml(r.fix_suggestion)}）</span>` : ""}</div></li>
+            <li><span class="issue-dot-err">•</span><div>${escHtml(r.reason)}</div></li>
           </ul>`;
       } else if (r.status === "PENDING_VERIFY") {
         resHtml = `
-          <span class="status-pill status-warn">! 待核</span>
+          ${statusPillHtml("PENDING")}
           <ul class="audit-issue-list">
             <li><span class="issue-dot-warn">•</span><div>${escHtml(r.reason)}</div></li>
           </ul>`;
@@ -459,23 +503,20 @@ function renderIntakeResult() {
       return `
         <tr>
           <td class="audit-td-num">${idx + 1}</td>
-          <td><strong>${escHtml(r.rule_name)}</strong> <span class="mono" style="font-size:11px;color:#94a3b8">${escHtml(r.rule_id)}</span></td>
+          <td>${escHtml(r.rule_name)}</td>
           <td class="audit-td-center">${prioChipHtml(r.severity)}</td>
           <td>${resHtml}</td>
         </tr>`;
     })
     .join("");
 
-  // 4. B. 单个附件稽核结果 (Aggregated 1 row per attachment)
+  // 4. B. 单个附件稽核结果 (Exact Clean Screenshot 1 & 2 Table!)
   const allAtts = data.attachment_audits || [];
   const attById = {};
   allAtts.forEach((a) => { attById[a.file_id] = a; });
   const filteredAtts = allAtts.filter((a) =>
     STATE.intakeAttFilter === "ALL" ? true : a.overall_status === STATE.intakeAttFilter
   );
-  const attFailTotal = allAtts.filter((a) => a.overall_status === "NON_COMPLIANT").length;
-  const attPendingTotal = allAtts.filter((a) => a.overall_status === "RISK_PENDING").length;
-  document.getElementById("secBBadge").textContent = `共 ${allAtts.length} 份附件 · 异常 ${attFailTotal} · 待核 ${attPendingTotal}`;
 
   const secBBody = document.getElementById("sectionBBody");
   if (!filteredAtts.length) {
@@ -500,14 +541,14 @@ function renderIntakeResult() {
           iconHtml = `<img class="att-mini-thumb" src="${prevUrl}" alt="${escHtml(a.original_filename)}" data-lightbox-src="${prevUrl}" data-lightbox-title="${escHtml(`附件${a.logical_index} · ${a.original_filename}`)}" data-lightbox-meta="${escHtml(metaTxt)}" title="点击放大原图预览" />`;
           nameBtnHtml = `<button type="button" class="att-link-btn" data-lightbox-src="${prevUrl}" data-lightbox-title="${escHtml(`附件${a.logical_index} · ${a.original_filename}`)}" data-lightbox-meta="${escHtml(metaTxt)}" title="点击放大原图预览">${escHtml(a.original_filename)}</button>`;
         } else if (isPdf && prevUrl) {
-          iconHtml = `<span class="att-file-badge att-badge-pdf" data-lightbox-src="${prevUrl}" data-lightbox-title="${escHtml(`附件${a.logical_index} · ${a.original_filename}`)}" data-lightbox-meta="${escHtml(metaTxt)}" title="点击放大预览 PDF 首页">PDF</span>`;
-          nameBtnHtml = `<button type="button" class="att-link-btn" data-lightbox-src="${prevUrl}" data-lightbox-title="${escHtml(`附件${a.logical_index} · ${a.original_filename}`)}" data-lightbox-meta="${escHtml(metaTxt)}" title="点击放大预览 PDF 首页">${escHtml(a.original_filename)}</button>`;
+          iconHtml = `<span class="att-file-badge att-badge-pdf" data-lightbox-src="${prevUrl}" data-lightbox-title="${escHtml(`附件${a.logical_index} · ${a.original_filename}`)}" data-lightbox-meta="${escHtml(metaTxt)}" title="点击放大预览 PDF">PDF</span>`;
+          nameBtnHtml = `<button type="button" class="att-link-btn" data-lightbox-src="${prevUrl}" data-lightbox-title="${escHtml(`附件${a.logical_index} · ${a.original_filename}`)}" data-lightbox-meta="${escHtml(metaTxt)}" title="点击放大预览 PDF">${escHtml(a.original_filename)}</button>`;
         } else if (isAudio) {
-          iconHtml = `<span class="att-file-badge att-badge-audio" data-audio-src="${rawUrl}" data-audio-title="${escHtml(`附件${a.logical_index} · ${a.original_filename}`)}" data-audio-meta="${escHtml(a.audio_info?.summary || "")}" data-audio-text="${escHtml(a.extracted_text || "")}" title="点击试听录音">🔊</span>`;
+          iconHtml = `<span class="att-file-badge att-badge-audio" data-audio-src="${rawUrl}" data-audio-title="${escHtml(`附件${a.logical_index} · ${a.original_filename}`)}" data-audio-meta="${escHtml(a.audio_info?.summary || "")}" data-audio-text="${escHtml(a.extracted_text || "")}" title="点击试听录音">♪</span>`;
           nameBtnHtml = `<button type="button" class="att-link-btn" data-audio-src="${rawUrl}" data-audio-title="${escHtml(`附件${a.logical_index} · ${a.original_filename}`)}" data-audio-meta="${escHtml(a.audio_info?.summary || "")}" data-audio-text="${escHtml(a.extracted_text || "")}" title="点击试听录音">${escHtml(a.original_filename)}</button>`;
         } else {
           iconHtml = `<span class="att-file-badge att-badge-doc">DOC</span>`;
-          nameBtnHtml = `<span style="font-weight:600;color:#1d4ed8">${escHtml(a.original_filename)}</span>`;
+          nameBtnHtml = `<button type="button" class="att-link-btn" data-att-detail-id="${escHtml(a.file_id)}">${escHtml(a.original_filename)}</button>`;
         }
 
         const issues =
@@ -525,91 +566,70 @@ function renderIntakeResult() {
         const failIssues = issues.filter((x) => x.status === "FAIL");
         const pendingIssues = issues.filter((x) => x.status === "PENDING_VERIFY");
 
-        let resultCellHtml = `<span class="status-pill status-ok">✓ 正常</span>`;
+        let resultInnerHtml = statusPillHtml("PASS");
         if (a.overall_status === "NON_COMPLIANT") {
-          resultCellHtml = `
-            <span class="status-pill status-err">✕ 异常</span>
+          resultInnerHtml = `
+            ${statusPillHtml("FAIL")}
             <ul class="audit-issue-list">
               ${failIssues
-                .map((iss) => {
-                  const clauseTags = (iss.mapped_clauses || [])
-                    .map((c) => `<span class="badge badge-crimson mono" style="margin-left:4px;font-size:10.5px">${escHtml(c.clause_code)}</span>`)
-                    .join("");
-                  return `<li><span class="issue-dot-err">•</span>${sevMiniHtml(iss.severity)}<div>${escHtml(iss.summary)}${clauseTags}</div></li>`;
-                })
+                .map((iss) => `<li><span class="issue-dot-err">•</span>${sevMiniHtml(iss.severity)}<div>${escHtml(iss.summary)}</div></li>`)
                 .join("")}
             </ul>`;
         } else if (a.overall_status === "RISK_PENDING") {
-          resultCellHtml = `
-            <span class="status-pill status-warn">! 待核</span>
+          resultInnerHtml = `
+            ${statusPillHtml("PENDING")}
             <ul class="audit-issue-list">
               ${pendingIssues
-                .slice(0, 4)
+                .slice(0, 3)
                 .map((iss) => `<li><span class="issue-dot-warn">•</span>${sevMiniHtml(iss.severity)}<div>${escHtml(iss.summary)}</div></li>`)
                 .join("")}
-              ${pendingIssues.length > 4 ? `<li style="color:#64748b">… 另有 ${pendingIssues.length - 4} 项待核要点（展开下方详情查看）</li>` : ""}
             </ul>`;
         }
-
-        const detailMeta = [
-          `${a.att_type} · ${a.att_type_label}`,
-          `引擎：${a.parse_engine}`,
-          a.image_quality ? `${a.image_quality.width}×${a.image_quality.height}px` : fmtSize(a.size_bytes),
-        ].join(" ｜ ");
-        const drawerHtml = `
-          <details class="att-detail-disclosure">
-            <summary>查看识别内容与全部规则 (${a.counts?.total ?? (a.rules || []).length} 条)</summary>
-            <div class="att-detail-drawer">
-              <div class="mono" style="font-size:11px;color:#64748b">${escHtml(detailMeta)}</div>
-              ${a.extracted_text ? `<pre class="parsed-text-box" style="max-height:140px">${escHtml(a.extracted_text)}</pre>` : ""}
-              ${(a.notes || []).length ? `<div class="att-note-list">${a.notes.map((n) => `<div>• ${escHtml(n)}</div>`).join("")}</div>` : ""}
-              <div style="display:flex;flex-direction:column;gap:5px">${(a.rules || []).map(renderRuleItemHtml).join("")}</div>
-            </div>
-          </details>`;
 
         return `
           <tr>
             <td class="audit-td-num">${a.logical_index}</td>
+            <td><div class="att-name-cell">${iconHtml}${nameBtnHtml}</div></td>
+            <td class="att-proof-dir">${escHtml(inferFallbackProofDir(a))}</td>
             <td>
-              <div class="att-name-cell">
-                ${iconHtml}
-                <div>
-                  ${nameBtnHtml}
-                  <div class="mono" style="font-size:10.5px;color:#94a3b8;margin-top:2px">${escHtml(a.att_type)} · ${escHtml(a.att_type_label)}</div>
-                </div>
+              <div class="result-cell-wrap">
+                ${resultInnerHtml}
+                <button type="button" class="row-detail-btn" data-att-detail-id="${escHtml(a.file_id)}">明细</button>
               </div>
             </td>
-            <td class="att-proof-dir">${escHtml(inferFallbackProofDir(a))}</td>
-            <td>${resultCellHtml}${drawerHtml}</td>
           </tr>`;
       })
       .join("");
     bindPreviewTriggers(secBBody);
+    secBBody.querySelectorAll("[data-att-detail-id]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = attById[btn.dataset.attDetailId];
+        if (target) openAttachmentDetailModal(target);
+      });
+    });
   }
 
   // 5. C. 附件一致性稽核
   const consList = data.cross_consistency_audits || [];
-  const consFailCnt = consList.filter((c) => c.status === "FAIL").length;
-  document.getElementById("secCBadge").textContent = `共 ${consList.length} 项 · 异常 ${consFailCnt} 项`;
   const secCBody = document.getElementById("sectionCBody");
   if (!consList.length) {
-    secCBody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--text-sub);padding:18px">当前工单暂无跨附件一致性比对项（重新上传可触发全量跨附件一致性核验）。</td></tr>`;
+    secCBody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--text-sub);padding:18px">当前工单暂无跨附件一致性比对项。</td></tr>`;
   } else {
     secCBody.innerHTML = consList
       .map((item, idx) => {
-        let resHtml = `<span class="status-pill status-ok">✓ 正常</span>`;
+        let resHtml = statusPillHtml("PASS");
         if (item.status === "FAIL") {
           const issLines = (item.issues && item.issues.length ? item.issues : [item.detail])
             .map((t) => `<li><span class="issue-dot-err">•</span><div>${escHtml(t)}</div></li>`)
             .join("");
-          resHtml = `<span class="status-pill status-err">✕ 异常</span><ul class="audit-issue-list">${issLines}</ul>`;
+          resHtml = `${statusPillHtml("FAIL")}<ul class="audit-issue-list">${issLines}</ul>`;
         } else if (item.status === "PENDING_VERIFY") {
-          resHtml = `<span class="status-pill status-warn">! 待核</span><ul class="audit-issue-list"><li><span class="issue-dot-warn">•</span><div>${escHtml(item.detail)}</div></li></ul>`;
+          resHtml = `${statusPillHtml("PENDING")}<ul class="audit-issue-list"><li><span class="issue-dot-warn">•</span><div>${escHtml(item.detail)}</div></li></ul>`;
         }
         return `
           <tr>
             <td class="audit-td-num">${item.seq || idx + 1}</td>
-            <td><strong>${escHtml(item.check_point)}</strong></td>
+            <td>${escHtml(item.check_point)}</td>
             <td>${renderInvolvedAttachmentsHtml(item.involved_attachments, data.case_id, attById)}</td>
             <td class="audit-td-center">${prioChipHtml(item.priority)}</td>
             <td>${resHtml}</td>
@@ -621,27 +641,25 @@ function renderIntakeResult() {
 
   // 6. D. 跨附件逻辑检查
   const logicList = data.cross_logic_audits || [];
-  const logicFailCnt = logicList.filter((d) => d.status === "FAIL").length;
-  document.getElementById("secDBadge").textContent = `共 ${logicList.length} 项 · 异常 ${logicFailCnt} 项`;
   const secDBody = document.getElementById("sectionDBody");
   if (!logicList.length) {
-    secDBody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--text-sub);padding:18px">当前工单暂无跨附件逻辑检查项（重新上传可触发全量跨附件逻辑校验）。</td></tr>`;
+    secDBody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--text-sub);padding:18px">当前工单暂无跨附件逻辑检查项。</td></tr>`;
   } else {
     secDBody.innerHTML = logicList
       .map((item, idx) => {
-        let resHtml = `<span class="status-pill status-ok">✓ 正常</span>`;
+        let resHtml = statusPillHtml("PASS");
         if (item.status === "FAIL") {
           const issLines = (item.issues && item.issues.length ? item.issues : [item.detail])
             .map((t) => `<li><span class="issue-dot-err">•</span><div>${escHtml(t)}</div></li>`)
             .join("");
-          resHtml = `<span class="status-pill status-err">✕ 异常</span><ul class="audit-issue-list">${issLines}</ul>`;
+          resHtml = `${statusPillHtml("FAIL")}<ul class="audit-issue-list">${issLines}</ul>`;
         } else if (item.status === "PENDING_VERIFY") {
-          resHtml = `<span class="status-pill status-warn">! 待核</span><ul class="audit-issue-list"><li><span class="issue-dot-warn">•</span><div>${escHtml(item.detail)}</div></li></ul>`;
+          resHtml = `${statusPillHtml("PENDING")}<ul class="audit-issue-list"><li><span class="issue-dot-warn">•</span><div>${escHtml(item.detail)}</div></li></ul>`;
         }
         return `
           <tr>
             <td class="audit-td-num">${item.seq || idx + 1}</td>
-            <td><strong>${escHtml(item.check_point)}</strong></td>
+            <td>${escHtml(item.check_point)}</td>
             <td>${renderInvolvedAttachmentsHtml(item.involved_attachments, data.case_id, attById)}</td>
             <td class="audit-td-center">${prioChipHtml(item.priority)}</td>
             <td>${resHtml}</td>
@@ -861,6 +879,19 @@ document.getElementById("confirmOverride").addEventListener("click", async () =>
 
 document.getElementById("btnOpenLiabilityModal").addEventListener("click", () => {
   document.getElementById("liabilityModal").classList.remove("hidden");
+});
+document.getElementById("floatingAssistantBtn").addEventListener("click", () => {
+  if (STATE.intakeResult) {
+    document.getElementById("liabilityModal").classList.remove("hidden");
+  } else {
+    toast("请先上传工信部 Word 正文和附件压缩包，或选择历史案例");
+  }
+});
+document.getElementById("closeAttDetailModal").addEventListener("click", () => {
+  document.getElementById("attDetailModal").classList.add("hidden");
+});
+document.getElementById("attDetailModal").addEventListener("click", (e) => {
+  if (e.target.id === "attDetailModal") document.getElementById("attDetailModal").classList.add("hidden");
 });
 document.getElementById("closeLiabilityModal").addEventListener("click", () => {
   document.getElementById("liabilityModal").classList.add("hidden");
@@ -1348,6 +1379,7 @@ function closeImageLightbox() {
     if (e.key !== "Escape") return;
     if (!modal.classList.contains("hidden")) closeImageLightbox();
     else if (!document.getElementById("audioPreviewModal").classList.contains("hidden")) closeAudioPreviewModal();
+    else if (!document.getElementById("attDetailModal").classList.contains("hidden")) document.getElementById("attDetailModal").classList.add("hidden");
     else if (!document.getElementById("overrideModal").classList.contains("hidden")) closeOverrideModal();
     else if (!document.getElementById("liabilityModal").classList.contains("hidden")) document.getElementById("liabilityModal").classList.add("hidden");
   });
