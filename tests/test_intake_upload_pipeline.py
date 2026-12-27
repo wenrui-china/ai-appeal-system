@@ -282,6 +282,16 @@ class TestIntakeUploadPipeline(unittest.TestCase):
                 mp_json = json.loads(mp_resp)
                 self.assertEqual(mp_json["summary"]["attachment_total"], 1)
                 self.assertEqual(mp_json["summary"]["archive_filenames"], ["全部凭证.zip"])
+                # 验证 v2.2 A/B/C/D 四维聚合输出与单附件证明方向
+                agg = mp_json["aggregated_summary"]
+                self.assertIn(agg["conclusion"], ("FAIL", "PENDING", "PASS"))
+                self.assertEqual(len(agg["summary_bullets"]), 4)
+                self.assertGreaterEqual(agg["confidence_score"], 60)
+                self.assertTrue(mp_json["attachment_audits"][0]["proof_direction"])
+                self.assertIn("aggregated_issues", mp_json["attachment_audits"][0])
+                self.assertIsInstance(mp_json["cross_consistency_audits"], list)
+                self.assertIsInstance(mp_json["cross_logic_audits"], list)
+                self.assertGreaterEqual(len(mp_json["cross_logic_audits"]), 1)
 
                 # 验证实时 SSE 流式上传进度端点 (/api/v1/cases/upload-and-audit-stream)
                 st_scope = {
@@ -317,16 +327,29 @@ class TestIntakeUploadPipeline(unittest.TestCase):
                 self.assertEqual(st_status, 200, st_text)
                 self.assertIn("event: progress", st_text)
                 self.assertIn("parsing_attachment", st_text)
+                self.assertIn("aggregated", st_text)
                 self.assertIn("短信.txt", st_text)
                 self.assertIn("event: completed", st_text)
 
-                # 验证首页与 JS 返回 no-store 强防缓存头，且已包含悬浮进度弹窗与原图 Lightbox
+                # 验证首页与 JS 返回 no-store 强防缓存头，且包含三步式上传页 + A/B/C/D 聚合稽核结果页 + 悬浮进度/原图/音频预览
                 s_idx, b_idx, h_idx = await call("GET", "/")
                 self.assertEqual(s_idx, 200)
                 self.assertIn("no-store", h_idx.get("cache-control", "").lower())
                 idx_html = b_idx.decode("utf-8")
-                self.assertIn("intakeProgressModal", idx_html)
-                self.assertIn("imageLightboxModal", idx_html)
+                for marker in (
+                    "intakeStepUpload",
+                    "intakeStepResult",
+                    "intakeProgressModal",
+                    "imageLightboxModal",
+                    "audioPreviewModal",
+                    "auditHeroBanner",
+                    "auditSummaryCallout",
+                    "sectionAReportTable",
+                    "sectionBAttTable",
+                    "sectionCConsTable",
+                    "sectionDLogicTable",
+                ):
+                    self.assertIn(marker, idx_html)
 
             asyncio.run(scenario())
 

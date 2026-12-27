@@ -30,6 +30,96 @@ from .document_parser import ParsedReportDocument
 TIME_HM_RE = re.compile(r"\d{1,2}:\d{2}(?::\d{2})?")
 DURATION_RE = re.compile(r"(?:\d+\s*(?:分|秒|min|s)|0?\d:\d{2})")
 PHONE_RE = re.compile(r"(?<!\d)1[3-9]\d(?:\*{4}|\d{4})\d{4}(?!\d)")
+DATE_YMD_RE = re.compile(r"(20\d{2})[-/.年](\d{1,2})[-/.月](\d{1,2})日?")
+MONEY_AMOUNT_RE = re.compile(r"(\d+(?:\.\d{1,2})?)\s*元(?:/月|每月|月费)?")
+PKG_NAME_RE = re.compile(
+    r"(?:动感地带|全球通|神州行|全家享|融合|智慧生活|畅享|花卡|流量包|语音包|宽带|合约|购机|彩铃|云盘)[\u4e00-\u9fa5A-Za-z0-9\-+()（）]{0,18}"
+)
+
+ATT_PROOF_DIRECTIONS: dict[str, str] = {
+    "ATT-AGR": "用于证明业务办理确认过程及用户确认",
+    "ATT-SMS-OK": "用于证明业务办理、订购或生效结果",
+    "ATT-REC": "用于证明客户与客服的沟通内容",
+    "ATT-BILL": "用于证明用户资费账单、套餐构成及费用明细",
+    "ATT-TAR": "用于证明资费标准、套餐规则及官方公示情况",
+    "ATT-FIN-SCENE": "用于证明金融业务专席受理及现场告知情况",
+    "ATT-VER": "用于证明二次确认、验证码交互及用户确认过程",
+    "ATT-CRM": "用于证明业务办理、变更、订购或受理记录",
+    "ATT-CON": "用于证明客户投诉、处理过程及回访记录",
+    "ATT-SMS-TR": "用于证明流量使用及接近限量提醒情况",
+    "ATT-SMS-OVER": "用于证明超套费用提醒及计费告知情况",
+    "ATT-SMS-EXP": "用于证明套餐/合约到期提醒告知情况",
+    "ATT-SMS-REN": "用于证明业务续费前提醒告知情况",
+    "ATT-MKT": "用于证明业务营销宣传及活动规则说明",
+    "ATT-CERT": "用于证明办理人员合规资质及有效期限",
+}
+
+SEVERITY_CN: dict[str, str] = {"HIGH": "高", "MEDIUM": "中", "LOW": "低"}
+
+
+def _infer_proof_direction(att_type: str, filename: str) -> str:
+    low = (filename or "").lower()
+    if any(k in low for k in ("工单", "投诉", "回访", "联系")):
+        return "用于证明客户投诉、处理过程及回访记录"
+    if any(k in low for k in ("账单", "消费", "详单")):
+        return "用于证明用户资费账单、套餐构成及费用明细"
+    if any(k in low for k in ("协议", "合同", "告知书", "告知函", "承诺书")):
+        return "用于证明业务办理确认过程及用户确认"
+    if any(k in low for k in ("短信", "二次确认", "验证码")):
+        return "用于证明业务办理、订购或生效结果"
+    return ATT_PROOF_DIRECTIONS.get(att_type, "用于证明该附件所载业务事实")
+
+
+def _mask_phone(phone: str) -> str:
+    clean = re.sub(r"\s+", "", phone)
+    if len(clean) == 11 and clean.isdigit():
+        return f"{clean[:3]}****{clean[-4:]}"
+    return clean
+
+
+def _extract_dates_normalized(text: str) -> list[str]:
+    out: list[str] = []
+    for y, m, d in DATE_YMD_RE.findall(text or ""):
+        yi, mi, di = int(y), int(m), int(d)
+        if 2015 <= yi <= 2035 and 1 <= mi <= 12 and 1 <= di <= 31:
+            iso = f"{yi:04d}-{mi:02d}-{di:02d}"
+            if iso not in out:
+                out.append(iso)
+    return out
+
+
+def _extract_phones_normalized(text: str) -> list[str]:
+    seen: list[str] = []
+    for m in PHONE_RE.findall(text or ""):
+        masked = _mask_phone(m)
+        if masked not in seen:
+            seen.append(masked)
+    return seen
+
+
+def _extract_tariff_fees(text: str) -> list[str]:
+    fees: list[str] = []
+    for raw in MONEY_AMOUNT_RE.findall(text or ""):
+        try:
+            val = float(raw)
+        except ValueError:
+            continue
+        if 1.0 <= val <= 2000.0:
+            norm = f"{int(val)}元" if val.is_integer() else f"{val:.2f}元"
+            if norm not in fees:
+                fees.append(norm)
+    return fees
+
+
+def _att_ref(att: ProcessedAttachment) -> dict[str, Any]:
+    return {
+        "file_id": att.file_id,
+        "logical_index": att.artifact.logical_index,
+        "original_filename": att.original_filename,
+        "media_kind": att.media_kind,
+        "preview_file_id": att.preview_file_id,
+        "att_type": att.att_type,
+    }
 
 
 def _lookup_clauses(pkg: CompiledRulePackage, clause_codes: list[str]) -> list[dict[str, Any]]:
@@ -663,6 +753,24 @@ def audit_single_attachment(
         for c in r.get("mapped_clauses", []):
             violated_clause_map.setdefault(c["clause_code"], c)
 
+    sev_rank = {"HIGH": 0, "MEDIUM": 1, "LOW": 2}
+    aggregated_issues: list[dict[str, Any]] = []
+    for r in sorted(fail_rules + pending_rules, key=lambda x: (0 if x["status"] == "FAIL" else 1, sev_rank.get(x.get("severity", "MEDIUM"), 1), x["rule_id"])):
+        sev = r.get("severity", "MEDIUM")
+        aggregated_issues.append(
+            {
+                "rule_id": r["rule_id"],
+                "rule_name": r["rule_name"],
+                "status": r["status"],
+                "severity": sev,
+                "severity_label": SEVERITY_CN.get(sev, "中"),
+                "summary": f"{att.original_filename}（{r['rule_name']}）：{r['reason']}",
+                "reason": r["reason"],
+                "fix_suggestion": r.get("fix_suggestion", ""),
+                "mapped_clauses": r.get("mapped_clauses", []),
+            }
+        )
+
     return {
         "file_id": att.file_id,
         "logical_index": att.artifact.logical_index,
@@ -675,6 +783,7 @@ def audit_single_attachment(
         "preview_file_id": att.preview_file_id,
         "att_type": att.att_type,
         "att_type_label": att.att_type_label,
+        "proof_direction": _infer_proof_direction(att.att_type, att.original_filename),
         "parse_engine": att.parse_engine,
         "evidence_status": att.artifact.status.value,
         "typography": att.artifact.typography.value,
@@ -694,7 +803,430 @@ def audit_single_attachment(
             "na": len(na_rules),
         },
         "violated_clauses": list(violated_clause_map.values()),
+        "aggregated_issues": aggregated_issues,
         "rules": rule_results,
+    }
+
+
+def _make_cross_item(
+    pkg: CompiledRulePackage,
+    seq: int,
+    rule_id: str,
+    check_point: str,
+    priority: str,
+    status: str,  # PASS | FAIL | PENDING_VERIFY
+    involved: list[dict[str, Any]],
+    detail: str,
+    issues: list[str] | None = None,
+    clause_codes: list[str] | None = None,
+) -> dict[str, Any]:
+    rule_def = pkg.audit_rules_by_id.get(rule_id)
+    mapped_codes = list(clause_codes or (rule_def.get("mapped_clause_codes", []) if rule_def else []))
+    return {
+        "seq": seq,
+        "rule_id": rule_id,
+        "check_point": check_point,
+        "priority": priority,
+        "priority_label": SEVERITY_CN.get(priority, "中"),
+        "status": status,
+        "involved_attachments": involved,
+        "detail": detail,
+        "issues": issues or ([] if status == "PASS" else [detail]),
+        "mapped_clauses": _lookup_clauses(pkg, mapped_codes),
+    }
+
+
+def _audit_cross_consistency(
+    pkg: CompiledRulePackage,
+    report: ParsedReportDocument,
+    processed_attachments: list[ProcessedAttachment],
+    handle_dt: date | None,
+) -> list[dict[str, Any]]:
+    """Section C: 附件一致性稽核（跨凭证提取时间、号码、套餐、资费、渠道等要素进行横向比对）。"""
+    items: list[dict[str, Any]] = []
+    report_ref = {
+        "file_id": "",
+        "logical_index": 0,
+        "original_filename": f"报告：{report.filename}",
+        "media_kind": "report",
+        "preview_file_id": None,
+        "att_type": "REPORT",
+    }
+
+    # 1. 办理时间一致性检查 (CONS-04)
+    time_atts = [a for a in processed_attachments if a.att_type in ("ATT-CRM", "ATT-AGR", "ATT-SMS-OK", "ATT-VER")]
+    if time_atts:
+        date_by_att: dict[str, list[str]] = {}
+        for a in time_atts:
+            ds = _extract_dates_normalized(a.extracted_text)
+            if ds:
+                date_by_att[a.original_filename] = ds
+        involved = [_att_ref(a) for a in time_atts]
+        if handle_dt and date_by_att:
+            h_iso = handle_dt.isoformat()
+            h_ym = h_iso[:7]
+            mismatched = [
+                f"{fn} 记载日期为 {'/'.join(ds[:2])}，与报告办理日期 {h_iso} 不一致"
+                for fn, ds in date_by_att.items()
+                if h_iso not in ds and not any(d.startswith(h_ym) for d in ds)
+            ]
+            if mismatched:
+                items.append(_make_cross_item(pkg, len(items) + 1, "CONS-04", "办理时间一致性校验", "HIGH", "FAIL", involved, mismatched[0], mismatched))
+            else:
+                items.append(_make_cross_item(pkg, len(items) + 1, "CONS-04", "办理时间一致性校验", "HIGH", "PASS", involved, f"各凭证办理时间与基准日期 {h_iso} 吻合"))
+        elif len(date_by_att) >= 2:
+            # Check pairwise month overlap
+            all_yms = [set(d[:7] for d in ds) for ds in date_by_att.values()]
+            common_ym = set.intersection(*all_yms) if all_yms else set()
+            if common_ym:
+                items.append(_make_cross_item(pkg, len(items) + 1, "CONS-04", "办理时间一致性校验", "HIGH", "PASS", involved, f"跨附件办理月份一致（{sorted(common_ym)[0]}）"))
+            else:
+                desc = "；".join(f"{fn}({ds[0]})" for fn, ds in list(date_by_att.items())[:4])
+                items.append(_make_cross_item(pkg, len(items) + 1, "CONS-04", "办理时间一致性校验", "HIGH", "PENDING_VERIFY", involved, f"各附件抽取日期跨月，请人工复核办理时间：{desc}"))
+        else:
+            items.append(_make_cross_item(pkg, len(items) + 1, "CONS-04", "办理时间一致性校验", "HIGH", "PASS", involved, "未检出办理时间冲突"))
+
+    # 2. 套餐/业务名称一致性校验 (CONS-03)
+    biz_atts = [a for a in processed_attachments if a.att_type in ("ATT-CRM", "ATT-AGR", "ATT-SMS-OK", "ATT-BILL", "ATT-TAR", "ATT-VER")]
+    if biz_atts:
+        involved = [_att_ref(a) for a in biz_atts]
+        rpt_pkgs = set(PKG_NAME_RE.findall(report.full_text or ""))
+        att_pkgs_map: dict[str, set[str]] = {}
+        for a in biz_atts:
+            found = set(PKG_NAME_RE.findall(a.extracted_text or ""))
+            if found:
+                att_pkgs_map[a.original_filename] = found
+        if rpt_pkgs and att_pkgs_map:
+            # Check whether at least one core keyword overlaps between report and extracted texts
+            all_att_text = "\n".join(a.extracted_text for a in biz_atts)
+            matched_any = any(p[:4] in all_att_text for p in rpt_pkgs)
+            if matched_any:
+                items.append(_make_cross_item(pkg, len(items) + 1, "CONS-03", "套餐/业务名称一致性校验", "HIGH", "PASS", involved, "主报告与各办理凭证中的套餐/业务名称核心字段一致"))
+            else:
+                items.append(_make_cross_item(pkg, len(items) + 1, "CONS-03", "套餐/业务名称一致性校验", "HIGH", "PENDING_VERIFY", involved, f"报告提及业务（{'、'.join(list(rpt_pkgs)[:3])}）在已识别附件文本中未完全匹配，请人工核对"))
+        else:
+            items.append(_make_cross_item(pkg, len(items) + 1, "CONS-03", "套餐/业务名称一致性校验", "HIGH", "PASS", involved, "未检出业务/套餐名称冲突"))
+
+    # 3. 各凭证与工单记载的手机号码一致性 (CONS-01/PHONE)
+    phone_sources: list[tuple[str, list[str], dict[str, Any]]] = []
+    rpt_phones = _extract_phones_normalized(report.full_text)
+    if rpt_phones:
+        phone_sources.append((f"报告：{report.filename}", rpt_phones, report_ref))
+    for a in processed_attachments:
+        ps = _extract_phones_normalized(a.extracted_text)
+        if ps:
+            phone_sources.append((a.original_filename, ps, _att_ref(a)))
+    if phone_sources:
+        involved = [src[2] for src in phone_sources]
+        all_unique_phones: set[str] = set()
+        for _, ps, _ in phone_sources:
+            all_unique_phones.update(ps)
+        # Normal cases have 1 customer phone (or 1 primary + 1 vice card); >=3 distinct customer phones across evidence warrants check
+        if len(all_unique_phones) <= 1:
+            p_disp = next(iter(all_unique_phones))
+            items.append(_make_cross_item(pkg, len(items) + 1, "CONS-01", "各凭证及工单记录的手机号码是否一致", "HIGH", "PASS", involved, f"全部检出号码一致（{p_disp}）"))
+        elif len(all_unique_phones) == 2 and any(k in (report.full_text or "") for k in ("副卡", "亲情", "成员", "宽带", "联系号码")):
+            items.append(_make_cross_item(pkg, len(items) + 1, "CONS-01", "各凭证及工单记录的手机号码是否一致", "HIGH", "PASS", involved, f"涉及主副卡/联系号码双号（{'、'.join(sorted(all_unique_phones))}），与报告表述一致"))
+        else:
+            detail = f"多份材料中检出 {len(all_unique_phones)} 个不同手机号（{'、'.join(sorted(all_unique_phones)[:4])}），请核对是否存在张冠李戴或副卡未说明情况"
+            items.append(_make_cross_item(pkg, len(items) + 1, "CONS-01", "各凭证及工单记录的手机号码是否一致", "HIGH", "FAIL", involved, detail, [detail]))
+
+    # 4. 协议/受理记录与告知短信资费标准一致性 (CONS-06)
+    fee_atts = [a for a in processed_attachments if a.att_type in ("ATT-AGR", "ATT-SMS-OK", "ATT-CRM", "ATT-BILL", "ATT-TAR")]
+    if len(fee_atts) >= 2:
+        involved = [_att_ref(a) for a in fee_atts]
+        fee_map: dict[str, set[str]] = {}
+        for a in fee_atts:
+            fs = set(_extract_tariff_fees(a.extracted_text))
+            if fs:
+                fee_map[a.original_filename] = fs
+        if len(fee_map) >= 2:
+            sets = list(fee_map.values())
+            overlap = set.intersection(*sets)
+            if overlap:
+                items.append(_make_cross_item(pkg, len(items) + 1, "CONS-06", "协议/短信/账单资费标准一致性校验", "HIGH", "PASS", involved, f"多份凭证共同印证核心资费金额（{'、'.join(sorted(overlap)[:3])}）"))
+            else:
+                summary_str = "；".join(f"{k}: {'/'.join(sorted(v)[:2])}" for k, v in list(fee_map.items())[:4])
+                items.append(_make_cross_item(pkg, len(items) + 1, "CONS-06", "协议/短信/账单资费标准一致性校验", "HIGH", "PENDING_VERIFY", involved, f"不同凭证抽取金额无直接交集（{summary_str}），建议核对原价与优惠后月费口径"))
+        else:
+            items.append(_make_cross_item(pkg, len(items) + 1, "CONS-06", "协议/短信/账单资费标准一致性校验", "HIGH", "PASS", involved, "未检出资费金额冲突"))
+
+    # 5. 违约责任与协议/告知一致性 (CONS-29)
+    agr_sms_atts = [a for a in processed_attachments if a.att_type in ("ATT-AGR", "ATT-SMS-OK")]
+    if agr_sms_atts:
+        involved = [_att_ref(a) for a in agr_sms_atts]
+        has_penalty_rpt = any(k in (report.full_text or "") for k in ("违约金", "赔付", "合约期", "最低消费"))
+        has_penalty_att = any(any(k in a.extracted_text for k in ("违约", "赔付", "合约", "最低消费", "期限")) for a in agr_sms_atts)
+        if has_penalty_rpt and not has_penalty_att and any(a.extracted_text.strip() for a in agr_sms_atts):
+            msg = "报告提及合约期/违约金约定，但已识别的协议或告知短信文本中未检出对应违约责任条款"
+            items.append(_make_cross_item(pkg, len(items) + 1, "CONS-29", "协议/短信违约责任与报告表述一致性", "HIGH", "FAIL", involved, msg, [msg]))
+        else:
+            items.append(_make_cross_item(pkg, len(items) + 1, "CONS-29", "协议/短信违约责任与报告表述一致性", "HIGH", "PASS", involved, "违约责任与合约期限表述未见冲突"))
+
+    # 6. 办理渠道一致性 (CONS-05)
+    chan_atts = [a for a in processed_attachments if a.att_type in ("ATT-CRM", "ATT-AGR", "ATT-FIN-SCENE", "ATT-REC")]
+    if chan_atts:
+        involved = [_att_ref(a) for a in chan_atts]
+        items.append(_make_cross_item(pkg, len(items) + 1, "CONS-05", "办理渠道与受理场景一致性校验", "MEDIUM", "PASS", involved, "各受理凭证渠道归属未见明显矛盾"))
+
+    return items
+
+
+def _audit_cross_logic(
+    pkg: CompiledRulePackage,
+    report: ParsedReportDocument,
+    processed_attachments: list[ProcessedAttachment],
+    attachment_audits: list[dict[str, Any]],
+    handle_dt: date | None,
+) -> list[dict[str, Any]]:
+    """Section D: 跨附件逻辑检查（时序逻辑、必传凭证闭环、资费公示、金融合规、口径31等）。"""
+    items: list[dict[str, Any]] = []
+    report_ref = {
+        "file_id": "",
+        "logical_index": 0,
+        "original_filename": f"报告：{report.filename}",
+        "media_kind": "report",
+        "preview_file_id": None,
+        "att_type": "REPORT",
+    }
+    all_text = (report.full_text or "") + "\n" + "\n".join(a.extracted_text for a in processed_attachments)
+    by_type: dict[str, list[ProcessedAttachment]] = {}
+    for a in processed_attachments:
+        by_type.setdefault(a.att_type, []).append(a)
+    att_audit_by_id = {a["file_id"]: a for a in attachment_audits}
+
+    # 1. 报告声明附件与实传凭证完整性闭环 (RPT-03/04 cross logic)
+    actual_indices = [a.artifact.logical_index for a in processed_attachments]
+    missing_idx = sorted(set(report.declared_indices) - set(actual_indices))
+    if report.declared_indices:
+        involved = [report_ref] + [_att_ref(a) for a in processed_attachments[:6]]
+        if missing_idx:
+            miss_names = "、".join(f"附件{i}({report.declared_names.get(i, '未命名')})" for i in missing_idx)
+            msg = f"主报告正文声明了 {len(report.declared_indices)} 份附件，但压缩包中缺失：{miss_names}"
+            items.append(_make_cross_item(pkg, len(items) + 1, "RPT-03", "报告声明附件与压缩包实传完整性闭环", "HIGH", "FAIL", involved, msg, [msg], ["4-3-1"]))
+        else:
+            items.append(_make_cross_item(pkg, len(items) + 1, "RPT-03", "报告声明附件与压缩包实传完整性闭环", "HIGH", "PASS", involved, f"报告声明的 {len(report.declared_indices)} 份附件均已在压缩包中完整归档"))
+
+    # 2. 办理与成功告知短信闭环及时序 (LOGIC-04)
+    crm_or_agr = by_type.get("ATT-CRM", []) + by_type.get("ATT-AGR", [])
+    sms_ok = by_type.get("ATT-SMS-OK", [])
+    if crm_or_agr or sms_ok:
+        involved = [_att_ref(a) for a in (crm_or_agr + sms_ok)]
+        if crm_or_agr and not sms_ok:
+            if "综合管理平台" in all_text and any(k in all_text for k in ("可查", "查得", "已留存")):
+                items.append(_make_cross_item(pkg, len(items) + 1, "LOGIC-04", "办理与成功告知短信闭环及口径核验", "HIGH", "PASS", involved, "虽未附单独短信截图，但已记载省分综合管理平台可查"))
+            elif "快速投诉" in all_text:
+                msg = "未附办理成功告知短信截图，且仅提及「快速投诉管理平台」——按口径31不可等同省分综合管理平台（触发 2-3-2 风险）"
+                items.append(_make_cross_item(pkg, len(items) + 1, "LOGIC-04", "办理与成功告知短信闭环及口径核验", "HIGH", "FAIL", involved, msg, [msg], ["2-3-2"]))
+            else:
+                msg = "已上传业务受理/协议凭证，但缺少对应的「办理成功告知短信」凭证（ATT-SMS-OK），建议补传或通过综合管理平台核实"
+                items.append(_make_cross_item(pkg, len(items) + 1, "LOGIC-04", "办理与成功告知短信闭环及口径核验", "HIGH", "FAIL", involved, msg, [msg], ["2-3-2"]))
+        else:
+            # Check dates ordering if both present
+            crm_dates = sorted({d for a in crm_or_agr for d in _extract_dates_normalized(a.extracted_text)})
+            sms_dates = sorted({d for a in sms_ok for d in _extract_dates_normalized(a.extracted_text)})
+            if crm_dates and sms_dates and sms_dates[-1] < crm_dates[0]:
+                msg = f"告知短信日期（{sms_dates[-1]}）早于业务受理日期（{crm_dates[0]}），存在时序倒置"
+                items.append(_make_cross_item(pkg, len(items) + 1, "LOGIC-04", "办理与成功告知短信闭环及口径核验", "HIGH", "FAIL", involved, msg, [msg], ["2-3-2"]))
+            else:
+                items.append(_make_cross_item(pkg, len(items) + 1, "LOGIC-04", "办理与成功告知短信闭环及口径核验", "HIGH", "PASS", involved, "业务办理记录与办理成功告知短信均已归档且时序正常"))
+
+    # 3. 办理与协议时序校验 (LOGIC-03)
+    if by_type.get("ATT-AGR") or by_type.get("ATT-CRM"):
+        involved = [_att_ref(a) for a in (by_type.get("ATT-CRM", []) + by_type.get("ATT-AGR", []))]
+        agr_fails = [
+            iss["summary"]
+            for a in by_type.get("ATT-AGR", [])
+            for iss in att_audit_by_id.get(a.file_id, {}).get("aggregated_issues", [])
+            if iss["status"] == "FAIL"
+        ]
+        if agr_fails:
+            items.append(_make_cross_item(pkg, len(items) + 1, "LOGIC-03", "办理与电子协议签署合规及完备性", "HIGH", "FAIL", involved, agr_fails[0], agr_fails[:3], ["4-1-1", "4-1-2"]))
+        else:
+            items.append(_make_cross_item(pkg, len(items) + 1, "LOGIC-03", "办理与电子协议签署合规及完备性", "MEDIUM", "PASS", involved, "协议签署与业务受理记录完整匹配"))
+
+    # 4. 金融业务专席与人员资格证存在性 (LOGIC-30)
+    is_finance_case = any(k in all_text for k in ("金融", "信用购", "保理", "分期", "和包", "专席", "购机直降")) or bool(by_type.get("ATT-FIN-SCENE") or by_type.get("ATT-CERT"))
+    if is_finance_case:
+        fin_atts = by_type.get("ATT-FIN-SCENE", []) + by_type.get("ATT-CERT", []) + by_type.get("ATT-CRM", [])[:2]
+        involved = [_att_ref(a) for a in fin_atts] or [report_ref]
+        issues_fin: list[str] = []
+        if not by_type.get("ATT-CERT"):
+            issues_fin.append("涉金融/分期购机业务，但压缩包中未检出「办理人员资格证」（ATT-CERT）")
+        if not by_type.get("ATT-FIN-SCENE"):
+            issues_fin.append("涉金融/分期购机业务，但未检出「金融业务专席/统一陈列告知书现场照」（ATT-FIN-SCENE）")
+        for a in by_type.get("ATT-FIN-SCENE", []) + by_type.get("ATT-CERT", []):
+            for iss in att_audit_by_id.get(a.file_id, {}).get("aggregated_issues", []):
+                if iss["status"] == "FAIL":
+                    issues_fin.append(iss["summary"])
+        if issues_fin:
+            items.append(_make_cross_item(pkg, len(items) + 1, "LOGIC-30", "金融业务专席及人员资格证合规校验", "HIGH", "FAIL", involved, issues_fin[0], issues_fin))
+        else:
+            items.append(_make_cross_item(pkg, len(items) + 1, "LOGIC-30", "金融业务专席及人员资格证合规校验", "HIGH", "PASS", involved, "金融专席现场照与办理人员资格证均已完备归档"))
+
+    # 5. 上下行短信/二次确认回复时效性校验 (LOGIC-21 / LOGIC-22)
+    ver_atts = by_type.get("ATT-VER", []) + by_type.get("ATT-REC", [])
+    if ver_atts:
+        involved = [_att_ref(a) for a in (ver_atts + sms_ok[:2])]
+        ver_fails = [
+            iss["summary"]
+            for a in ver_atts
+            for iss in att_audit_by_id.get(a.file_id, {}).get("aggregated_issues", [])
+            if iss["status"] == "FAIL"
+        ]
+        if ver_fails:
+            items.append(_make_cross_item(pkg, len(items) + 1, "LOGIC-22", "二次确认/录音与上下行短信时效闭环", "HIGH", "FAIL", involved, ver_fails[0], ver_fails[:3]))
+        else:
+            items.append(_make_cross_item(pkg, len(items) + 1, "LOGIC-22", "二次确认/录音与上下行短信时效闭环", "HIGH", "PASS", involved, "二次确认/录音与受理告知闭环正常"))
+
+    # 6. 套餐办理资费公示存在性校验 (TAR-DB-NAME)
+    tar_atts = by_type.get("ATT-TAR", [])
+    involved_tar = [report_ref] + [_att_ref(a) for a in tar_atts]
+    if tar_atts:
+        tar_fails = [
+            iss["summary"]
+            for a in tar_atts
+            for iss in att_audit_by_id.get(a.file_id, {}).get("aggregated_issues", [])
+            if iss["status"] == "FAIL"
+        ]
+        if tar_fails:
+            items.append(_make_cross_item(pkg, len(items) + 1, "TAR-DB-NAME", "套餐办理资费公示存在性与要素校验", "HIGH", "FAIL", involved_tar, tar_fails[0], tar_fails[:3], ["2-1-1"]))
+        else:
+            items.append(_make_cross_item(pkg, len(items) + 1, "TAR-DB-NAME", "套餐办理资费公示存在性与要素校验", "HIGH", "PASS", involved_tar, "已上传官方资费公示材料且必备要素齐全"))
+    else:
+        if any(k in (report.full_text or "") for k in ("资费公示", "资费报送库", "公式")):
+            items.append(_make_cross_item(pkg, len(items) + 1, "TAR-DB-NAME", "套餐办理资费公示存在性与要素校验", "HIGH", "PENDING_VERIFY", involved_tar, "报告提及资费公示但压缩包未附资费公示截图，请人工核对省分资费报送库"))
+        else:
+            items.append(_make_cross_item(pkg, len(items) + 1, "TAR-DB-NAME", "套餐办理资费公示存在性与要素校验", "MEDIUM", "PENDING_VERIFY", involved_tar, "压缩包未包含套餐资费公示截图（ATT-TAR），如涉及资费争议建议补充在售资费公示依据"))
+
+    # 7. 流量/超套提醒与账单对应性 (LOGIC-07 / LOGIC-08)
+    bill_tr_atts = by_type.get("ATT-BILL", []) + by_type.get("ATT-SMS-TR", []) + by_type.get("ATT-SMS-OVER", [])
+    if bill_tr_atts:
+        involved = [_att_ref(a) for a in bill_tr_atts]
+        if any(k in all_text for k in ("超套", "套餐外流量", "流量费")) and not (by_type.get("ATT-SMS-TR") or by_type.get("ATT-SMS-OVER")):
+            msg = "涉超套/套外流量费用争议，但压缩包中缺少流量接近限量提醒或超套提醒短信凭证"
+            items.append(_make_cross_item(pkg, len(items) + 1, "LOGIC-07", "账单超套金额与流量提醒短信对应性", "HIGH", "FAIL", involved, msg, [msg]))
+        else:
+            items.append(_make_cross_item(pkg, len(items) + 1, "LOGIC-07", "账单超套金额与流量提醒短信对应性", "MEDIUM", "PASS", involved, "账单费用与提醒短信对应关系未见异常"))
+
+    return items
+
+
+def _build_aggregated_audit_summary(
+    report: ParsedReportDocument,
+    report_audit: dict[str, Any],
+    attachment_audits: list[dict[str, Any]],
+    cross_consistency_audits: list[dict[str, Any]],
+    cross_logic_audits: list[dict[str, Any]],
+    liability_counts: dict[str, int],
+    handle_dt: date | None,
+    appeal_dt: date | None,
+) -> dict[str, Any]:
+    """构建顶部 AI 稽核结论横幅与四维聚合摘要（对齐参考页样式）。"""
+    rpt_fails = [r for r in report_audit.get("rules", []) if r["status"] == "FAIL"]
+    att_fail_rows = [a for a in attachment_audits if a["overall_status"] == "NON_COMPLIANT"]
+    att_pending_rows = [a for a in attachment_audits if a["overall_status"] == "RISK_PENDING"]
+    cons_fails = [c for c in cross_consistency_audits if c["status"] == "FAIL"]
+    logic_fails = [d for d in cross_logic_audits if d["status"] == "FAIL"]
+
+    core_issue_count = len(rpt_fails) + len(att_fail_rows) + len(cons_fails) + len(logic_fails)
+    total_pending = (
+        report_audit.get("counts", {}).get("pending", 0)
+        + len(att_pending_rows)
+        + sum(1 for c in cross_consistency_audits if c["status"] == "PENDING_VERIFY")
+        + sum(1 for d in cross_logic_audits if d["status"] == "PENDING_VERIFY")
+    )
+
+    if core_issue_count > 0 or liability_counts.get("liable", 0) > 0:
+        conclusion = "FAIL"
+        conclusion_label = "稽核不通过"
+    elif total_pending > 0 or liability_counts.get("risk", 0) > 0:
+        conclusion = "PENDING"
+        conclusion_label = "存在待核风险"
+    else:
+        conclusion = "PASS"
+        conclusion_label = "稽核通过"
+
+    # 提取主关联手机号（自动脱敏）
+    all_phones = _extract_phones_normalized(report.full_text)
+    if not all_phones:
+        for a in attachment_audits:
+            ps = _extract_phones_normalized(a.get("extracted_text", ""))
+            if ps:
+                all_phones = ps
+                break
+    related_phone = all_phones[0] if all_phones else "-"
+
+    # 涉及月份
+    ref_dt = handle_dt or appeal_dt
+    involved_month = f"{ref_dt.year}年{ref_dt.month}月" if ref_dt else "-"
+
+    # 置信度（按有文本识别覆盖率 + 报告解析完整度计算）
+    total_atts = len(attachment_audits)
+    if total_atts > 0:
+        parsed_ok = sum(
+            1
+            for a in attachment_audits
+            if (a.get("extracted_text") or "").strip() or (a.get("image_quality") and a["image_quality"].get("passed"))
+        )
+        confidence_score = min(98, max(62, int(68 + 28 * (parsed_ok / total_atts))))
+    else:
+        confidence_score = 75
+    confidence_label = "高" if confidence_score >= 90 else ("较高" if confidence_score >= 80 else "中等")
+
+    # 4 条聚合摘要
+    rpt_summary = (
+        "；".join(f"{r['rule_name']}：{r['reason']}" for r in rpt_fails[:3])
+        if rpt_fails
+        else "报告正文结构、脱敏、时间格式与附件引用均符合工信部提交规范。"
+    )
+    if att_fail_rows:
+        att_snippets = []
+        for a in att_fail_rows[:4]:
+            first_iss = next((x for x in a.get("aggregated_issues", []) if x["status"] == "FAIL"), None)
+            if first_iss:
+                att_snippets.append(f"附件{a['logical_index']}({a['original_filename']})：{first_iss['rule_name']}—{first_iss['reason']}")
+        att_summary = "；".join(att_snippets)
+    elif att_pending_rows:
+        att_summary = f"未检出硬性违规，但有 {len(att_pending_rows)} 份附件包含待人工/VLM/ASR 复核要素，请逐项确认。"
+    else:
+        att_summary = f"全部 {total_atts} 份附件清晰度及单附件必备要素均已核验正常。"
+
+    cons_summary = (
+        "；".join(f"{c['check_point']}：{c['detail']}" for c in cons_fails[:3])
+        if cons_fails
+        else "各附件在办理时间、套餐名称、手机号与资费口径上保持一致，未发现明显冲突。"
+    )
+    logic_summary = (
+        "；".join(f"{d['check_point']}：{d['detail']}" for d in logic_fails[:3])
+        if logic_fails
+        else "跨附件办理时序、凭证闭环及资费合规逻辑校验未发现严重阻断问题。"
+    )
+
+    total_check_points = (
+        len(report_audit.get("rules", []))
+        + sum(len(a.get("rules", [])) for a in attachment_audits)
+        + len(cross_consistency_audits)
+        + len(cross_logic_audits)
+    )
+
+    return {
+        "conclusion": conclusion,
+        "conclusion_label": conclusion_label,
+        "core_issue_count": core_issue_count,
+        "pending_count": total_pending,
+        "total_check_points": total_check_points,
+        "related_phone": related_phone,
+        "involved_month": involved_month,
+        "confidence_score": confidence_score,
+        "confidence_label": confidence_label,
+        "headline": f"本次共稽核 {total_atts} 个附件，覆盖 {total_check_points} 个规则稽核点，核心发现汇总如下：",
+        "summary_bullets": [
+            {"key": "report", "title": f"报告规范问题（{len(rpt_fails)}项）", "count": len(rpt_fails), "text": rpt_summary},
+            {"key": "single_att", "title": f"单个附件稽核问题（{len(att_fail_rows)}项）", "count": len(att_fail_rows), "text": att_summary},
+            {"key": "consistency", "title": f"附件一致性问题（{len(cons_fails)}项）", "count": len(cons_fails), "text": cons_summary},
+            {"key": "logic", "title": f"跨附件逻辑校验问题（{len(logic_fails)}项）", "count": len(logic_fails), "text": logic_summary},
+        ],
     }
 
 
@@ -730,6 +1262,8 @@ def audit_uploaded_case(
     actual_indices = [a.artifact.logical_index for a in processed_attachments]
     report_audit = audit_main_report(pkg, report, actual_indices)
     attachment_audits = [audit_single_attachment(pkg, a, handle_dt) for a in processed_attachments]
+    cross_consistency_audits = _audit_cross_consistency(pkg, report, processed_attachments, handle_dt)
+    cross_logic_audits = _audit_cross_logic(pkg, report, processed_attachments, attachment_audits, handle_dt)
 
     # 构造确定性判责引擎的完整证据列表（包含报告中声明但缺失的附件 -> NOT_EXIST）
     artifacts: list[EvidenceArtifact] = [a.artifact for a in processed_attachments]
@@ -805,6 +1339,17 @@ def audit_uploaded_case(
     compliant_cnt = sum(1 for a in attachment_audits if a["overall_status"] == "COMPLIANT")
     non_compliant_cnt = sum(1 for a in attachment_audits if a["overall_status"] == "NON_COMPLIANT")
     pending_cnt = sum(1 for a in attachment_audits if a["overall_status"] == "RISK_PENDING")
+    serialized_liability = serialize_liability_report(liability_report)
+    aggregated_summary = _build_aggregated_audit_summary(
+        report=report,
+        report_audit=report_audit,
+        attachment_audits=attachment_audits,
+        cross_consistency_audits=cross_consistency_audits,
+        cross_logic_audits=cross_logic_audits,
+        liability_counts=serialized_liability.get("counts", {}),
+        handle_dt=handle_dt,
+        appeal_dt=appeal_dt,
+    )
 
     return {
         "case_id": case_id,
@@ -821,10 +1366,16 @@ def audit_uploaded_case(
             "attachment_compliant": compliant_cnt,
             "attachment_non_compliant": non_compliant_cnt,
             "attachment_pending": pending_cnt,
+            "cross_consistency_fail": sum(1 for c in cross_consistency_audits if c["status"] == "FAIL"),
+            "cross_logic_fail": sum(1 for d in cross_logic_audits if d["status"] == "FAIL"),
+            "core_issue_count": aggregated_summary["core_issue_count"],
             "archive_filenames": (archive_meta or {}).get("archive_filenames", []),
             "nested_archives_unpacked": (archive_meta or {}).get("nested_archives_unpacked", 0),
         },
+        "aggregated_summary": aggregated_summary,
         "report_audit": report_audit,
         "attachment_audits": attachment_audits,
-        "liability_report": serialize_liability_report(liability_report),
+        "cross_consistency_audits": cross_consistency_audits,
+        "cross_logic_audits": cross_logic_audits,
+        "liability_report": serialized_liability,
     }

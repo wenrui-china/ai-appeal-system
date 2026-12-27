@@ -249,7 +249,7 @@ def create_app(
             "package_id": pkg.package_id,
             "province_code": pkg.province_code,
             "version": pkg.version,
-            "ui_version": "20261212d",
+            "ui_version": "20261227a",
             "checksum_sha256": pkg.checksum_sha256,
             "policy_switches": pkg.policy_switches,
             "stats": pkg.raw.get("stats", {}),
@@ -325,8 +325,8 @@ def create_app(
 
         _emit({
             "stage": "auditing_rules",
-            "progress": 86,
-            "message": f"正在对 {len(processed_atts)} 份凭证逐条匹配 200 条工信部稽核规则并执行 M3 五态模拟判责…",
+            "progress": 84,
+            "message": f"正在对 {len(processed_atts)} 份附件逐项匹配工信部规则并聚合问题清单…",
         })
         result = audit_uploaded_case(
             pkg=pkg,
@@ -338,6 +338,12 @@ def create_app(
             audit_mode=audit_mode.strip() or "MIIT_EXTERNAL",
             archive_meta=archive_meta,
         )
+        agg = result.get("aggregated_summary", {})
+        _emit({
+            "stage": "aggregated",
+            "progress": 91,
+            "message": f"A/B/C/D 四维聚合稽核完成：发现 {agg.get('core_issue_count', 0)} 项核心问题（{agg.get('conclusion_label', '')}）",
+        })
 
         _emit({"stage": "saving", "progress": 95, "message": "正在写入 SQLite 审计库与原图预览索引…"})
         storage.save_case_result(

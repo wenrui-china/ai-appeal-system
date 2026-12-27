@@ -3,45 +3,46 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI+有责申诉预审与判责工作台 · 中国移动多省基线版</title>
-  <link rel="stylesheet" href="./styles.css?v=20261212d" />
+  <title>5G+ 凭证中心 · AI+有责申诉预审与稽核工作台</title>
+  <link rel="stylesheet" href="./styles.css?v=20261227a" />
 </head>
 <body>
   <div class="shell">
-    <!-- Left Navigation Command Rail -->
+    <!-- Left Navigation Rail (China Mobile Blue Reference Style) -->
     <aside class="rail">
       <div class="brand">
-        <div class="brand-mark">审</div>
+        <div class="brand-mark">5G<sup>+</sup></div>
+        <div class="brand-sep"></div>
         <div>
-          <div class="brand-title">AI+有责申诉</div>
-          <div class="brand-sub">PRE-AUDIT & LIABILITY</div>
+          <div class="brand-title">凭证中心</div>
+          <div class="brand-sub">AI 有责申诉预审</div>
         </div>
       </div>
 
       <nav class="nav" role="tablist" aria-label="主功能切换">
         <button class="nav-item active" data-view="intake" role="tab" aria-selected="true">
-          <span class="nav-idx">00</span>
+          <span class="nav-icon" aria-hidden="true">✦</span>
           <span class="nav-meta">
-            <strong>案例上传与合规解析</strong>
-            <small>1份Word正文 + 1份凭证压缩包</small>
+            <strong>AI报告判责</strong>
+            <small>上传分析 · A/B/C/D四维稽核</small>
           </span>
         </button>
         <button class="nav-item" data-view="preaudit" role="tab" aria-selected="false">
-          <span class="nav-idx">01</span>
+          <span class="nav-icon" aria-hidden="true">◈</span>
           <span class="nav-meta">
             <strong>提交前双轨预审</strong>
             <small>200条稽核 · 139条款模拟判责</small>
           </span>
         </button>
         <button class="nav-item" data-view="callback" role="tab" aria-selected="false">
-          <span class="nav-idx">02</span>
+          <span class="nav-icon" aria-hidden="true">◔</span>
           <span class="nav-meta">
             <strong>回访四要素与复盘</strong>
             <small>工信部 · 80端口 · 10086下派</small>
           </span>
         </button>
         <button class="nav-item" data-view="rules" role="tab" aria-selected="false">
-          <span class="nav-idx">03</span>
+          <span class="nav-icon" aria-hidden="true">❖</span>
           <span class="nav-meta">
             <strong>多省规则与评测门禁</strong>
             <small>L1/L2 热配置 · Golden Set</small>
@@ -57,7 +58,7 @@
         <div id="apiStatusLine" class="sha-line">检测后端连接中…</div>
         <div id="ruleShaLine" class="sha-line">SHA256: 56eb2067…afd8</div>
         <div class="mode-switch">
-          <label for="auditModeSelect">审理模式</label>
+          <label for="auditModeSelect">审理口径模式</label>
           <select id="auditModeSelect">
             <option value="MIIT_EXTERNAL" selected>工信部外部直判口径 (默认)</option>
             <option value="PROV_SELF_CHECK">省内自查质检口径</option>
@@ -68,134 +69,277 @@
 
     <!-- Main Workspace Area -->
     <main class="workspace">
-      <!-- ==================== VIEW 0: CASE UPLOAD & PER-ATTACHMENT AUDIT ==================== -->
+      <!-- ==================== VIEW 0: 3-STEP UPLOAD -> PROGRESS -> AI稽核结果 ==================== -->
       <section id="view-intake" class="view active">
-        <header class="topbar">
-          <div>
-            <div class="eyebrow">REAL CASE INTAKE & PER-ATTACHMENT COMPLIANCE · 真实工单解析闭环</div>
-            <h1>案例上传与逐附件工信部规则合规判定</h1>
-          </div>
-          <div class="topbar-actions">
-            <select id="historyCaseSelect" class="history-select" aria-label="已上传历史案例">
-              <option value="">历史案例（SQLite）…</option>
-            </select>
-            <button id="btnRunDemoUpload" class="btn-secondary">一键生成示例 Word+ZIP 实测</button>
-            <button id="btnToggleUploadCard" class="btn-secondary hidden">展开/收起上传区</button>
-          </div>
-        </header>
-
-        <!-- Upload Entry Card -->
-        <div id="uploadFormCard" class="panel upload-panel">
-          <div class="upload-grid">
-            <div class="dropzone" id="reportDropzone">
-              <div class="drop-icon">WORD</div>
-              <div class="drop-title">1. 上传申诉正文（Word 文档 · 必选）</div>
-              <div class="drop-sub">支持 <code>.docx</code> / <code>.doc</code>（兼容 <code>.txt</code>），自动解析申诉正文、声明的附件清单、脱敏及日期规范</div>
-              <input id="inputReportFile" type="file" accept=".docx,.doc,.txt,.md,.pdf" class="hidden" />
-              <button type="button" id="btnPickReport" class="btn-secondary" style="margin-top:10px">选择 Word 申诉正文</button>
-              <div id="selectedReportChip" class="selected-file-chip hidden"></div>
+        <!-- STEP 1: DEDICATED UPLOAD PAGE -->
+        <div id="intakeStepUpload" class="intake-step-upload">
+          <header class="topbar">
+            <div>
+              <div class="eyebrow">AI REPORT AUDIT · 工信部申诉材料上传与智能聚合稽核</div>
+              <h1>上传申诉正文与附件压缩包</h1>
             </div>
+            <div class="topbar-actions">
+              <select id="historyCaseSelect" class="history-select" aria-label="查看已存历史案例">
+                <option value="">查看历史稽核记录…</option>
+              </select>
+              <button id="btnRunDemoUpload" class="btn-secondary">一键生成示例 Word+ZIP 实测</button>
+            </div>
+          </header>
 
-            <div class="dropzone" id="archiveDropzone">
-              <div class="drop-icon">ZIP</div>
-              <div class="drop-title">2. 上传全部凭证压缩包（必选）</div>
-              <div class="drop-sub">支持 <code>.zip</code> / <code>.rar</code> / <code>.7z</code> / <code>.tar.gz</code>，自动解压全部子目录与嵌套包（修复 Windows 中文乱码），逐件识别截图、PDF、语音并判定工信部规则</div>
-              <input id="inputArchiveFile" type="file" accept=".zip,.rar,.7z,.tar,.tgz,.gz" class="hidden" />
-              <button type="button" id="btnPickArchive" class="btn-secondary" style="margin-top:10px">选择凭证压缩包</button>
-              <div id="selectedArchiveChip" class="selected-file-chip hidden"></div>
-              <div class="drop-count">
-                <input id="inputAttFiles" type="file" multiple accept=".png,.jpg,.jpeg,.webp,.bmp,.pdf,.mp3,.mp4,.wav,.m4a,.amr,.ogg,.docx,.doc,.txt,.zip" class="hidden" />
-                <button type="button" id="btnPickAtts" class="override-btn" style="margin-top:6px">+ 额外补充零散凭证（可选）</button>
-                <span id="attCountHint" style="margin-left:6px"></span>
+          <!-- 3-Step Flow Indicator -->
+          <div class="flow-stepper" aria-label="三步操作流程">
+            <div class="flow-step active">
+              <span class="flow-num">1</span>
+              <div>
+                <strong>上传工信部 Word 文档 + 全部附件压缩包</strong>
+                <small>自动解压目录、修复中文乱码</small>
+              </div>
+            </div>
+            <div class="flow-arrow" aria-hidden="true">→</div>
+            <div class="flow-step">
+              <span class="flow-num">2</span>
+              <div>
+                <strong>实时读取与多模态分析进度</strong>
+                <small>逐个附件 OCR / PDF / 录音识别</small>
+              </div>
+            </div>
+            <div class="flow-arrow" aria-hidden="true">→</div>
+            <div class="flow-step">
+              <span class="flow-num">3</span>
+              <div>
+                <strong>生成 AI 稽核结果汇总页</strong>
+                <small>A 报告 · B 逐附件聚合 · C 一致性 · D 跨附件逻辑</small>
               </div>
             </div>
           </div>
 
-          <div id="stagedAttWrap" class="staged-wrap hidden">
-            <div class="staged-head">
-              <strong>额外补充的零散凭证（将与压缩包内全部凭证合并审理）</strong>
-              <button type="button" id="btnClearAtts" class="override-btn">清空散件</button>
-            </div>
-            <div id="stagedAttList" class="staged-list"></div>
-          </div>
+          <!-- Upload Entry Card -->
+          <div id="uploadFormCard" class="panel upload-panel">
+            <div class="upload-grid">
+              <div class="dropzone" id="reportDropzone">
+                <div class="drop-icon drop-icon-word">DOCX</div>
+                <div class="drop-title">1. 上传工信部申诉正文（Word 文档 · 必选）</div>
+                <div class="drop-sub">支持 <code>.docx</code> / <code>.doc</code>（兼容 <code>.txt</code>），自动解析争议点、声明的附件清单、脱敏与日期规范</div>
+                <input id="inputReportFile" type="file" accept=".docx,.doc,.txt,.md,.pdf" class="hidden" />
+                <button type="button" id="btnPickReport" class="btn-outline-blue" style="margin-top:12px">选择 Word 申诉文档</button>
+                <div id="selectedReportChip" class="selected-file-chip hidden"></div>
+              </div>
 
-          <div class="intake-meta-row">
-            <label class="inline-field">工单编号（选填）
-              <input id="inputCaseId" type="text" placeholder="留空自动生成，如 SD-202605-0099" />
-            </label>
-            <label class="inline-field">业务办理日期（选填）
-              <input id="inputHandleDate" type="date" />
-            </label>
-            <label class="inline-field">用户申诉日期（选填）
-              <input id="inputAppealDate" type="date" />
-            </label>
-            <div class="intake-submit-wrap">
-              <button type="button" id="btnSubmitUpload" class="btn-primary btn-lg">开始解析并逐附件判责</button>
+              <div class="dropzone" id="archiveDropzone">
+                <div class="drop-icon drop-icon-zip">ZIP</div>
+                <div class="drop-title">2. 上传全部凭证附件压缩包（必选）</div>
+                <div class="drop-sub">支持 <code>.zip</code> / <code>.rar</code> / <code>.7z</code> / <code>.tar.gz</code>，自动解压嵌套目录，逐件识别截图、PDF、录音并聚合提示问题</div>
+                <input id="inputArchiveFile" type="file" accept=".zip,.rar,.7z,.tar,.tgz,.gz" class="hidden" />
+                <button type="button" id="btnPickArchive" class="btn-outline-blue" style="margin-top:12px">选择附件压缩包</button>
+                <div id="selectedArchiveChip" class="selected-file-chip hidden"></div>
+                <div class="drop-count">
+                  <input id="inputAttFiles" type="file" multiple accept=".png,.jpg,.jpeg,.webp,.bmp,.pdf,.mp3,.mp4,.wav,.m4a,.amr,.ogg,.docx,.doc,.txt,.zip" class="hidden" />
+                  <button type="button" id="btnPickAtts" class="override-btn" style="margin-top:8px">+ 额外补充零散附件（可选）</button>
+                  <span id="attCountHint" style="margin-left:6px"></span>
+                </div>
+              </div>
             </div>
-          </div>
 
-          <details class="ai-config-details">
-            <summary>可选：配置视觉模型（VLM）与语音转写（ASR）OpenAI 兼容接口（不填亦可先跑本地解析 + 确定性规则核验）</summary>
-            <div class="ai-config-grid">
-              <label class="inline-field">VLM Base URL（如 http://localhost:8000/v1）
-                <input id="cfgVlmUrl" type="text" placeholder="留空则跳过 VLM，图片仅做 GEN-01 清晰度检测" />
-              </label>
-              <label class="inline-field">VLM Model
-                <input id="cfgVlmModel" type="text" value="Qwen2.5-VL-72B-Instruct" />
-              </label>
-              <label class="inline-field">VLM API Key
-                <input id="cfgVlmKey" type="password" placeholder="EMPTY" />
-              </label>
-              <label class="inline-field">ASR Base URL（Whisper / FunASR 兼容）
-                <input id="cfgAsrUrl" type="text" placeholder="留空则跳过 ASR，支持附带同名 .txt 转写" />
-              </label>
-              <label class="inline-field">ASR Model
-                <input id="cfgAsrModel" type="text" value="whisper-1" />
-              </label>
-              <label class="inline-field">ASR API Key
-                <input id="cfgAsrKey" type="password" placeholder="EMPTY" />
-              </label>
+            <div id="stagedAttWrap" class="staged-wrap hidden">
+              <div class="staged-head">
+                <strong>额外补充的零散凭证（将与压缩包内全部附件合并稽核）</strong>
+                <button type="button" id="btnClearAtts" class="override-btn">清空散件</button>
+              </div>
+              <div id="stagedAttList" class="staged-list"></div>
             </div>
-          </details>
+
+            <div class="intake-meta-row">
+              <label class="inline-field">工单编号（选填）
+                <input id="inputCaseId" type="text" placeholder="留空自动生成，如 SD-202605-0099" />
+              </label>
+              <label class="inline-field">业务办理日期（选填）
+                <input id="inputHandleDate" type="date" />
+              </label>
+              <label class="inline-field">用户申诉日期（选填）
+                <input id="inputAppealDate" type="date" />
+              </label>
+              <div class="intake-submit-wrap">
+                <button type="button" id="btnSubmitUpload" class="btn-primary btn-lg">开始读取分析并生成稽核报告</button>
+              </div>
+            </div>
+
+            <details class="ai-config-details">
+              <summary>可选：配置视觉大模型（VLM）与语音转写（ASR）接口（不配置默认启用本地离线 RapidOCR + 全量规则引擎）</summary>
+              <div class="ai-config-grid">
+                <label class="inline-field">VLM Base URL（如 http://localhost:8000/v1）
+                  <input id="cfgVlmUrl" type="text" placeholder="留空则默认走本地离线 RapidOCR" />
+                </label>
+                <label class="inline-field">VLM Model
+                  <input id="cfgVlmModel" type="text" value="Qwen2.5-VL-72B-Instruct" />
+                </label>
+                <label class="inline-field">VLM API Key
+                  <input id="cfgVlmKey" type="password" placeholder="EMPTY" />
+                </label>
+                <label class="inline-field">ASR Base URL（Whisper / FunASR 兼容）
+                  <input id="cfgAsrUrl" type="text" placeholder="留空则支持附带同名 .txt 转写" />
+                </label>
+                <label class="inline-field">ASR Model
+                  <input id="cfgAsrModel" type="text" value="whisper-1" />
+                </label>
+                <label class="inline-field">ASR API Key
+                  <input id="cfgAsrKey" type="password" placeholder="EMPTY" />
+                </label>
+              </div>
+            </details>
+          </div>
         </div>
 
-        <!-- Parsing & Per-Attachment Compliance Results -->
-        <div id="intakeResultArea" class="hidden">
-          <div id="intakeSummaryStrip" class="kpi-strip"></div>
-
-          <div class="panel" style="margin-bottom:14px">
-            <div class="panel-head">
-              <h2>逐附件工信部规则合规判定明细</h2>
-              <div class="mini-tabs" id="attFilterTabs">
-                <button class="mini-tab active" data-attfilter="ALL">全部附件</button>
-                <button class="mini-tab" data-attfilter="NON_COMPLIANT">仅看不符合</button>
-                <button class="mini-tab" data-attfilter="RISK_PENDING">仅看待核验</button>
-                <button class="mini-tab" data-attfilter="COMPLIANT">仅看合规</button>
-              </div>
+        <!-- STEP 3: AI稽核结果 PAGE (MATCHING REFERENCE SCREENSHOTS) -->
+        <div id="intakeStepResult" class="audit-result-page hidden">
+          <!-- Top Breadcrumb & Actions Bar -->
+          <div class="audit-page-bar">
+            <div class="audit-page-bar-left">
+              <button type="button" id="btnBackToUpload" class="audit-back-btn" title="返回上传新工单">
+                <span aria-hidden="true">‹</span>
+                <span>AI稽核结果</span>
+              </button>
+              <span id="auditResultCasePill" class="audit-case-pill mono"></span>
             </div>
-            <div id="attachmentAuditGrid" class="att-audit-list"></div>
+            <div class="audit-page-bar-right">
+              <select id="resultHistorySelect" class="history-select" aria-label="切换历史案例">
+                <option value="">切换历史案例…</option>
+              </select>
+              <button type="button" id="btnGotoLiabilityTab" class="btn-primary">AI判责</button>
+              <button type="button" id="btnReturnUpload" class="btn-secondary">返回</button>
+            </div>
           </div>
 
-          <div class="intake-bottom-grid">
-            <div class="panel">
-              <div class="panel-head">
-                <h2>主申诉报告（Word）合规检查与解析原文</h2>
-                <span id="intakeReportBadge" class="badge badge-cobalt">REPORT</span>
-              </div>
-              <div id="intakeReportRules" class="track-content" style="max-height:360px;margin-bottom:12px"></div>
-              <details>
-                <summary style="cursor:pointer;font-size:12px;color:var(--text-sub);font-weight:600">展开查看 Word 申诉报告解析全文</summary>
-                <pre id="intakeReportText" class="parsed-text-box" style="margin-top:8px;max-height:260px"></pre>
-              </details>
-            </div>
+          <!-- Hero Conclusion Card -->
+          <div id="auditHeroBanner" class="audit-hero-card"></div>
 
-            <div class="panel">
+          <!-- Inner Underline Tabs: 报告内容 | 附件稽核 | AI判责详情 -->
+          <div class="audit-underline-tabs" id="auditResultTabs" role="tablist">
+            <button type="button" class="audit-utab" data-audittab="report" role="tab" aria-selected="false">报告内容</button>
+            <button type="button" class="audit-utab active" data-audittab="audit" role="tab" aria-selected="true">附件稽核</button>
+            <button type="button" class="audit-utab" data-audittab="liability" role="tab" aria-selected="false">AI判责详情 (139条款)</button>
+          </div>
+
+          <!-- Tab 1: 报告内容 -->
+          <div id="auditTabReport" class="audit-tab-pane hidden">
+            <div class="audit-section-card">
+              <div class="audit-doc-meta" id="auditDocMeta"></div>
+              <pre id="intakeReportText" class="audit-report-fulltext"></pre>
+            </div>
+          </div>
+
+          <!-- Tab 2: 附件稽核 (Summary + A / B / C / D) -->
+          <div id="auditTabAudit" class="audit-tab-pane">
+            <!-- Aggregated Summary Callout -->
+            <div id="auditSummaryCallout" class="audit-summary-callout"></div>
+
+            <!-- Section A: 报告稽核结果 -->
+            <section class="audit-section-block">
+              <div class="audit-sec-heading">
+                <span class="audit-sec-icon">📋</span>
+                <h2>A. 报告稽核结果</h2>
+                <span id="secABadge" class="audit-sec-count"></span>
+              </div>
+              <div class="audit-table-wrap">
+                <table class="audit-table" id="sectionAReportTable">
+                  <thead>
+                    <tr>
+                      <th style="width:76px;text-align:center">序号</th>
+                      <th style="width:28%">稽核点</th>
+                      <th style="width:120px;text-align:center">优先级</th>
+                      <th>稽核结果</th>
+                    </tr>
+                  </thead>
+                  <tbody id="sectionABody"></tbody>
+                </table>
+              </div>
+            </section>
+
+            <!-- Section B: 单个附件稽核结果 -->
+            <section class="audit-section-block">
+              <div class="audit-sec-heading">
+                <span class="audit-sec-icon">📎</span>
+                <h2>B. 单个附件稽核结果</h2>
+                <span id="secBBadge" class="audit-sec-count"></span>
+                <div class="audit-sec-filters" id="attFilterTabs">
+                  <button type="button" class="audit-filter-pill active" data-attfilter="ALL">全部</button>
+                  <button type="button" class="audit-filter-pill" data-attfilter="NON_COMPLIANT">仅看异常</button>
+                  <button type="button" class="audit-filter-pill" data-attfilter="RISK_PENDING">仅看待核</button>
+                  <button type="button" class="audit-filter-pill" data-attfilter="COMPLIANT">仅看正常</button>
+                </div>
+              </div>
+              <div class="audit-table-wrap">
+                <table class="audit-table" id="sectionBAttTable">
+                  <thead>
+                    <tr>
+                      <th style="width:76px;text-align:center">编号</th>
+                      <th style="width:27%">附件名称</th>
+                      <th style="width:25%">证明方向</th>
+                      <th>稽核结果</th>
+                    </tr>
+                  </thead>
+                  <tbody id="sectionBBody"></tbody>
+                </table>
+              </div>
+            </section>
+
+            <!-- Section C: 附件一致性稽核 -->
+            <section class="audit-section-block">
+              <div class="audit-sec-heading">
+                <span class="audit-sec-icon">⚖</span>
+                <h2>C. 附件一致性稽核</h2>
+                <span id="secCBadge" class="audit-sec-count"></span>
+              </div>
+              <div class="audit-table-wrap">
+                <table class="audit-table" id="sectionCConsTable">
+                  <thead>
+                    <tr>
+                      <th style="width:76px;text-align:center">序号</th>
+                      <th style="width:20%">稽核点</th>
+                      <th style="width:26%">涉及附件</th>
+                      <th style="width:96px;text-align:center">优先级</th>
+                      <th>稽核结果</th>
+                    </tr>
+                  </thead>
+                  <tbody id="sectionCBody"></tbody>
+                </table>
+              </div>
+            </section>
+
+            <!-- Section D: 跨附件逻辑检查 -->
+            <section class="audit-section-block">
+              <div class="audit-sec-heading">
+                <span class="audit-sec-icon">☍</span>
+                <h2>D. 跨附件逻辑检查</h2>
+                <span id="secDBadge" class="audit-sec-count"></span>
+              </div>
+              <div class="audit-table-wrap">
+                <table class="audit-table" id="sectionDLogicTable">
+                  <thead>
+                    <tr>
+                      <th style="width:76px;text-align:center">序号</th>
+                      <th style="width:20%">稽核点</th>
+                      <th style="width:26%">涉及附件</th>
+                      <th style="width:96px;text-align:center">优先级</th>
+                      <th>稽核结果</th>
+                    </tr>
+                  </thead>
+                  <tbody id="sectionDBody"></tbody>
+                </table>
+              </div>
+            </section>
+
+            <div class="audit-disclaimer">ⓘ 结果由 AI 规则引擎与本地解析自动生成，请结合人工复核确认</div>
+          </div>
+
+          <!-- Tab 3: AI判责详情 (M3 5-State Liability Verdict + Overrides) -->
+          <div id="auditTabLiability" class="audit-tab-pane hidden">
+            <div class="audit-section-card">
               <div class="panel-head">
-                <h2>工信部口径五态模拟判责总览（M3 确定性终裁）</h2>
+                <h2>工信部口径五态模拟判责总览（M3 确定性终裁 · 139条款）</h2>
                 <span id="intakeLiabilityBadge" class="badge badge-crimson">五态收口</span>
               </div>
-              <div id="intakeLiabilitySummary" class="summary-banner" style="margin-bottom:10px"></div>
-              <div id="intakeLiabilityBody" class="track-content" style="max-height:420px"></div>
+              <div id="intakeLiabilitySummary" class="summary-banner" style="margin-bottom:12px"></div>
+              <div id="intakeLiabilityBody" class="track-content"></div>
             </div>
           </div>
         </div>
@@ -410,13 +554,13 @@
     </div>
   </div>
 
-  <!-- Centered Floating Real-Time Parsing Progress Modal -->
-  <div id="intakeProgressModal" class="progress-modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="实时解析进度">
+  <!-- Centered Floating Real-Time Parsing Progress Modal (Step 2) -->
+  <div id="intakeProgressModal" class="progress-modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="实时读取分析进度">
     <div class="progress-modal-card">
       <div class="progress-modal-head">
         <div class="progress-title-row">
           <span id="intakeProgressSpinner" class="progress-dot-pulse"></span>
-          <strong>实时解析与逐附件合规判责</strong>
+          <strong>正在读取分析并聚合附件稽核结果</strong>
         </div>
         <div class="progress-stats mono">
           <span id="intakeProgressElapsed">0.0s</span>
@@ -425,6 +569,12 @@
         </div>
       </div>
       <div class="progress-modal-body">
+        <div class="progress-milestones" id="progressMilestones">
+          <span class="pm-pill active" data-pm="report">1. 解析正文</span>
+          <span class="pm-pill" data-pm="parse">2. 解包与附件识别</span>
+          <span class="pm-pill" data-pm="audit">3. A/B/C/D 聚合稽核</span>
+          <span class="pm-pill" data-pm="done">4. 生成稽核结果页</span>
+        </div>
         <div id="intakeProgressHeadline" class="progress-active-banner">准备上传并解析…</div>
         <div class="sse-track" style="height:10px;margin:10px 0 12px">
           <div id="intakeProgressFill" class="sse-fill" style="width:0%"></div>
@@ -455,7 +605,22 @@
     </div>
   </div>
 
+  <!-- In-Page Audio Player Modal for Audio Attachments -->
+  <div id="audioPreviewModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="语音凭证试听">
+    <div class="modal-card" style="width:520px">
+      <div class="modal-head">
+        <h3 id="audioPreviewTitle">语音凭证试听</h3>
+        <button type="button" id="closeAudioPreviewModal" class="icon-close" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body">
+        <audio id="audioPreviewPlayer" controls style="width:100%;margin-bottom:10px"></audio>
+        <div id="audioPreviewMeta" class="mono" style="font-size:12px;color:var(--text-sub);margin-bottom:8px"></div>
+        <pre id="audioPreviewText" class="parsed-text-box hidden"></pre>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast hidden"></div>
-  <script src="./app.js?v=20261212d"></script>
+  <script src="./app.js?v=20261227a"></script>
 </body>
 </html>

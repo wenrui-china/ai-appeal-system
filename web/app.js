@@ -1,6 +1,6 @@
 // AI+有责申诉预审与判责工作台 — 交互原型（支持 FastAPI 同端口实算 + 离线零构建降级）
 
-const UI_VERSION = "20261212d";
+const UI_VERSION = "20261227a";
 
 const STATE = {
   view: "intake",
@@ -16,7 +16,9 @@ const STATE = {
   liveEvalByRev: {}, // rev -> { deterministic_audit, liability_report }
   liveGoldenSet: null,
   overrides: {}, // clause_code -> { reasonTag, detail }
-  // Real intake upload state
+  // Real intake upload & 3-step result state
+  intakeStep: "upload", // 'upload' | 'result'
+  intakeAuditTab: "audit", // 'report' | 'audit' | 'liability'
   intakeReportFile: null,
   intakeArchiveFile: null,
   intakeAttachments: [], // [{ file, overrideType }]
@@ -1266,156 +1268,536 @@ function renderRuleItemHtml(r) {
     </div>`;
 }
 
+function showIntakeStep(step) {
+  STATE.intakeStep = step;
+  const uploadEl = document.getElementById("intakeStepUpload");
+  const resultEl = document.getElementById("intakeStepResult");
+  if (step === "result" && STATE.intakeResult) {
+    uploadEl.classList.add("hidden");
+    resultEl.classList.remove("hidden");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } else {
+    resultEl.classList.add("hidden");
+    uploadEl.classList.remove("hidden");
+  }
+}
+
+function switchAuditTab(tab) {
+  STATE.intakeAuditTab = tab;
+  document.querySelectorAll("#auditResultTabs .audit-utab").forEach((b) => {
+    const active = b.dataset.audittab === tab;
+    b.classList.toggle("active", active);
+    b.setAttribute("aria-selected", String(active));
+  });
+  document.getElementById("auditTabReport").classList.toggle("hidden", tab !== "report");
+  document.getElementById("auditTabAudit").classList.toggle("hidden", tab !== "audit");
+  document.getElementById("auditTabLiability").classList.toggle("hidden", tab !== "liability");
+}
+
+function prioChipHtml(sev) {
+  const s = String(sev || "MEDIUM").toUpperCase();
+  if (s === "HIGH" || s === "高") return `<span class="prio-chip prio-high">高</span>`;
+  if (s === "LOW" || s === "低") return `<span class="prio-chip prio-low">低</span>`;
+  return `<span class="prio-chip prio-med">中</span>`;
+}
+
+function sevMiniHtml(sev) {
+  const s = String(sev || "MEDIUM").toUpperCase();
+  if (s === "HIGH" || s === "高") return `<span class="issue-sev-mini high">高</span>`;
+  if (s === "LOW" || s === "低") return `<span class="issue-sev-mini low">低</span>`;
+  return `<span class="issue-sev-mini med">中</span>`;
+}
+
+function inferFallbackProofDir(att) {
+  if (att.proof_direction) return att.proof_direction;
+  const map = {
+    "ATT-AGR": "用于证明业务办理确认过程及用户确认",
+    "ATT-SMS-OK": "用于证明业务办理、订购或生效结果",
+    "ATT-REC": "用于证明客户与客服的沟通内容",
+    "ATT-BILL": "用于证明用户资费账单、套餐构成及费用明细",
+    "ATT-TAR": "用于证明资费标准、套餐规则及官方公示情况",
+    "ATT-FIN-SCENE": "用于证明金融业务专席受理及现场告知情况",
+    "ATT-VER": "用于证明二次确认、验证码交互及用户确认过程",
+    "ATT-CRM": "用于证明业务办理、变更、订购或受理记录",
+    "ATT-CON": "用于证明客户投诉、处理过程及回访记录",
+  };
+  return map[att.att_type] || "用于证明该附件所载业务事实";
+}
+
+function ensureAggregatedModel(data) {
+  const rptRules = data.report_audit?.rules || [];
+  const atts = data.attachment_audits || [];
+  const cons = data.cross_consistency_audits || [];
+  const logics = data.cross_logic_audits || [];
+  if (data.aggregated_summary) return data.aggregated_summary;
+
+  const rptFails = rptRules.filter((r) => r.status === "FAIL");
+  const attFailRows = atts.filter((a) => a.overall_status === "NON_COMPLIANT");
+  const attPendingRows = atts.filter((a) => a.overall_status === "RISK_PENDING");
+  const consFails = cons.filter((c) => c.status === "FAIL");
+  const logicFails = logics.filter((d) => d.status === "FAIL");
+  const coreCount = rptFails.length + attFailRows.length + consFails.length + logicFails.length;
+  const liableCnt = data.liability_report?.counts?.liable || 0;
+  const conclusion = coreCount > 0 || liableCnt > 0 ? "FAIL" : attPendingRows.length > 0 ? "PENDING" : "PASS";
+  const conclusionLabel = conclusion === "FAIL" ? "稽核不通过" : conclusion === "PENDING" ? "存在待核风险" : "稽核通过";
+  const refDate = data.business_handle_date || data.appeal_submitted_date || "";
+  const ymMatch = refDate.match(/^(\d{4})-(\d{1,2})/);
+  const involvedMonth = ymMatch ? `${ymMatch[1]}年${Number(ymMatch[2])}月` : "-";
+  const totalChecks = rptRules.length + atts.reduce((acc, a) => acc + (a.rules || []).length, 0) + cons.length + logics.length;
+
+  return {
+    conclusion,
+    conclusion_label: conclusionLabel,
+    core_issue_count: coreCount,
+    pending_count: attPendingRows.length,
+    total_check_points: totalChecks,
+    related_phone: "-",
+    involved_month: involvedMonth,
+    confidence_score: 85,
+    confidence_label: "较高",
+    headline: `本次共稽核 ${atts.length} 个附件，覆盖 ${totalChecks} 个规则稽核点，核心发现汇总如下：`,
+    summary_bullets: [
+      {
+        key: "report",
+        title: `报告规范问题（${rptFails.length}项）`,
+        count: rptFails.length,
+        text: rptFails.length ? rptFails.map((r) => `${r.rule_name}：${r.reason}`).join("；") : "报告正文结构、脱敏、时间格式与附件引用均正常。",
+      },
+      {
+        key: "single_att",
+        title: `单个附件稽核问题（${attFailRows.length}项）`,
+        count: attFailRows.length,
+        text: attFailRows.length
+          ? attFailRows.map((a) => `附件${a.logical_index}(${a.original_filename})存在 ${a.counts?.fail || 1} 项违规`).join("；")
+          : "未检出单个附件硬性违规。",
+      },
+      {
+        key: "consistency",
+        title: `附件一致性问题（${consFails.length}项）`,
+        count: consFails.length,
+        text: consFails.length ? consFails.map((c) => `${c.check_point}：${c.detail}`).join("；") : "跨附件核心要素一致。",
+      },
+      {
+        key: "logic",
+        title: `跨附件逻辑校验问题（${logicFails.length}项）`,
+        count: logicFails.length,
+        text: logicFails.length ? logicFails.map((d) => `${d.check_point}：${d.detail}`).join("；") : "跨附件时序与闭环逻辑校验正常。",
+      },
+    ],
+  };
+}
+
+function openAudioPreviewModal(src, title, meta, transcript) {
+  const modal = document.getElementById("audioPreviewModal");
+  const player = document.getElementById("audioPreviewPlayer");
+  const textEl = document.getElementById("audioPreviewText");
+  document.getElementById("audioPreviewTitle").textContent = title || "语音凭证试听";
+  document.getElementById("audioPreviewMeta").textContent = meta || "";
+  player.src = src;
+  if (transcript && transcript.trim()) {
+    textEl.textContent = transcript;
+    textEl.classList.remove("hidden");
+  } else {
+    textEl.classList.add("hidden");
+  }
+  modal.classList.remove("hidden");
+}
+
+function closeAudioPreviewModal() {
+  const modal = document.getElementById("audioPreviewModal");
+  const player = document.getElementById("audioPreviewPlayer");
+  player.pause();
+  player.src = "";
+  modal.classList.add("hidden");
+}
+
+function renderInvolvedAttachmentsHtml(involved, caseId, attById) {
+  if (!involved || !involved.length) return `<span style="color:var(--text-faint)">—</span>`;
+  const cid = encodeURIComponent(caseId);
+  return `<div class="involved-att-stack">${involved
+    .map((item) => {
+      if (item.media_kind === "report") {
+        return `<div class="involved-att-item"><span class="involved-tag-ico" style="background:#eff6ff;color:#1677ff">文</span><span>${escHtml(item.original_filename)}</span></div>`;
+      }
+      const fullAtt = attById[item.file_id];
+      const prevId = item.preview_file_id || fullAtt?.preview_file_id;
+      const isVisual = (item.media_kind === "image" || item.media_kind === "pdf") && prevId;
+      const url = isVisual ? `/api/v1/cases/${cid}/files/${encodeURIComponent(prevId)}` : "";
+      const audioUrl = item.media_kind === "audio" && item.file_id ? `/api/v1/cases/${cid}/files/${encodeURIComponent(item.file_id)}` : "";
+      let iconHtml = `<span class="involved-tag-ico" style="background:#e0e7ff;color:#4338ca">档</span>`;
+      if (item.media_kind === "image" && url) {
+        iconHtml = `<img class="involved-mini-ico" src="${url}" alt="" />`;
+      } else if (item.media_kind === "pdf") {
+        iconHtml = `<span class="involved-tag-ico" style="background:#fee2e2;color:#dc2626">PDF</span>`;
+      } else if (item.media_kind === "audio") {
+        iconHtml = `<span class="involved-tag-ico" style="background:#dbeafe;color:#1d4ed8">音</span>`;
+      }
+      if (isVisual) {
+        return `<div class="involved-att-item">${iconHtml}<button type="button" class="involved-att-clickable" data-lightbox-src="${url}" data-lightbox-title="${escHtml(`附件${item.logical_index} · ${item.original_filename}`)}" data-lightbox-meta="">${escHtml(item.original_filename)}</button></div>`;
+      }
+      if (audioUrl) {
+        return `<div class="involved-att-item">${iconHtml}<button type="button" class="involved-att-clickable" data-audio-src="${audioUrl}" data-audio-title="${escHtml(`附件${item.logical_index} · ${item.original_filename}`)}" data-audio-meta="${escHtml(fullAtt?.audio_info?.summary || "")}" data-audio-text="${escHtml(fullAtt?.extracted_text || "")}">${escHtml(item.original_filename)}</button></div>`;
+      }
+      return `<div class="involved-att-item">${iconHtml}<span>${escHtml(item.original_filename)}</span></div>`;
+    })
+    .join("")}</div>`;
+}
+
+function bindPreviewTriggers(rootEl) {
+  rootEl.querySelectorAll("[data-lightbox-src]").forEach((el) => {
+    el.addEventListener("click", (e) => {
+      e.preventDefault();
+      openImageLightbox(el.dataset.lightboxSrc, el.dataset.lightboxTitle, el.dataset.lightboxMeta);
+    });
+  });
+  rootEl.querySelectorAll("[data-audio-src]").forEach((el) => {
+    el.addEventListener("click", (e) => {
+      e.preventDefault();
+      openAudioPreviewModal(el.dataset.audioSrc, el.dataset.audioTitle, el.dataset.audioMeta, el.dataset.audioText);
+    });
+  });
+}
+
 function renderIntakeResult() {
   const data = STATE.intakeResult;
-  const area = document.getElementById("intakeResultArea");
-  const toggleBtn = document.getElementById("btnToggleUploadCard");
   if (!data) {
-    area.classList.add("hidden");
-    toggleBtn.classList.add("hidden");
+    showIntakeStep("upload");
     return;
   }
-  area.classList.remove("hidden");
-  toggleBtn.classList.remove("hidden");
+  showIntakeStep("result");
+  switchAuditTab(STATE.intakeAuditTab || "audit");
 
-  const s = data.summary || {};
-  const repCounts = data.liability_report?.counts || { liable: 0, risk: 0, observe: 0 };
-  const rptStatusTxt =
-    s.report_status === "NON_COMPLIANT"
-      ? `不符合 (${s.report_fail_count} 条违规)`
-      : s.report_status === "RISK_PENDING"
-      ? "待复核"
-      : "符合规范";
+  const agg = ensureAggregatedModel(data);
+  const cid = encodeURIComponent(data.case_id);
+  document.getElementById("auditResultCasePill").textContent = `${data.case_id} · ${data.rule_package_version || "v3.0.0-sd"}`;
 
-  document.getElementById("intakeSummaryStrip").innerHTML = `
-    <div class="kpi-card">
-      <div class="kpi-label">当前工单 / 申诉报告合规</div>
-      <div class="kpi-value ${s.report_fail_count > 0 ? "" : "jade"}" style="${s.report_fail_count > 0 ? "color:var(--crimson)" : ""}">${escHtml(rptStatusTxt)}</div>
-      <div class="kpi-sub mono">${escHtml(data.case_id)} · ${escHtml(data.report_audit?.filename || "")}</div>
+  // 1. Hero Conclusion Card (Reference Top Banner)
+  const concCls =
+    agg.conclusion === "FAIL"
+      ? "audit-conclusion-fail"
+      : agg.conclusion === "PENDING"
+      ? "audit-conclusion-pending"
+      : "audit-conclusion-pass";
+  const concIcon = agg.conclusion === "FAIL" ? "✕" : agg.conclusion === "PENDING" ? "!" : "✓";
+  const heroSub =
+    agg.core_issue_count > 0
+      ? `基于规则引擎与本地解析双重核验，发现 <strong>${agg.core_issue_count} 项核心问题</strong>`
+      : agg.pending_count > 0
+      ? `未检出阻断性违规，但存在 <strong style="color:#d97706">${agg.pending_count} 项待人工复核</strong>`
+      : `基于规则引擎与本地解析双重核验，<strong style="color:#16a34a">全部核验项均正常通过</strong>`;
+
+  document.getElementById("auditHeroBanner").innerHTML = `
+    <div class="audit-hero-left">
+      <div class="audit-hero-bot" aria-hidden="true">
+        <svg viewBox="0 0 72 72" width="66" height="66" fill="none">
+          <defs>
+            <linearGradient id="botBody" x1="12" y1="8" x2="60" y2="64" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#ffffff"/>
+              <stop offset="1" stop-color="#dbeafe"/>
+            </linearGradient>
+            <linearGradient id="botScreen" x1="18" y1="22" x2="54" y2="46" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#0f172a"/>
+              <stop offset="1" stop-color="#1e3a8a"/>
+            </linearGradient>
+          </defs>
+          <ellipse cx="36" cy="64" rx="20" ry="4" fill="#bfdbfe" opacity="0.65"/>
+          <rect x="14" y="14" width="44" height="40" rx="18" fill="url(#botBody)" stroke="#93c5fd" stroke-width="2"/>
+          <rect x="21" y="23" width="30" height="20" rx="10" fill="url(#botScreen)"/>
+          <circle cx="30" cy="33" r="3.5" fill="#38bdf8"/>
+          <circle cx="42" cy="33" r="3.5" fill="#38bdf8"/>
+          <circle cx="36" cy="10" r="3.5" fill="#1677ff"/>
+          <path d="M36 13.5V15" stroke="#1677ff" stroke-width="2"/>
+        </svg>
+      </div>
+      <div>
+        <div class="audit-hero-title-row">
+          <span>AI稽核结论：</span>
+          <span class="${concCls}">${escHtml(agg.conclusion_label)} <span class="audit-conclusion-icon">${concIcon}</span></span>
+        </div>
+        <div class="audit-hero-sub">${heroSub}</div>
+        <div class="audit-hero-hint">请按下方 A/B/C/D 聚合问题清单与处理建议完善举证后重新提交</div>
+      </div>
     </div>
-    <div class="kpi-card">
-      <div class="kpi-label">附件不符合工信部规则</div>
-      <div class="kpi-value" style="color:${s.attachment_non_compliant > 0 ? "var(--crimson)" : "var(--jade)"}">${s.attachment_non_compliant ?? 0} / ${s.attachment_total ?? 0}</div>
-      <div class="kpi-sub">合规 ${s.attachment_compliant ?? 0} · 待核 ${s.attachment_pending ?? 0}${(s.archive_filenames || []).length ? ` · 解包自 ${escHtml(s.archive_filenames.join(", "))}` : ""}</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-label">M3 模拟判责 · 正式有责</div>
-      <div class="kpi-value" style="color:${repCounts.liable > 0 ? "var(--crimson)" : "var(--jade)"}">${repCounts.liable} 条</div>
-      <div class="kpi-sub">风险待核 ${repCounts.risk} 条 · 规则包 ${escHtml(data.rule_package_version || "")}</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-label">推断业务/申诉日期</div>
-      <div class="kpi-value cobalt" style="font-size:16px">${escHtml(data.business_handle_date || "未识别")}</div>
-      <div class="kpi-sub">申诉日：${escHtml(data.appeal_submitted_date || "未识别")} · 已持久化 SQLite</div>
+    <div class="audit-hero-metrics">
+      <div class="audit-metric-item">
+        <span class="audit-metric-icon am-red">!</span>
+        <div>
+          <div class="audit-metric-label">核心问题</div>
+          <div class="audit-metric-val">${agg.core_issue_count} 项</div>
+        </div>
+      </div>
+      <div class="audit-metric-item">
+        <span class="audit-metric-icon am-green">☎</span>
+        <div>
+          <div class="audit-metric-label">关联号码</div>
+          <div class="audit-metric-val mono">${escHtml(agg.related_phone || "-")}</div>
+        </div>
+      </div>
+      <div class="audit-metric-item">
+        <span class="audit-metric-icon am-teal">📅</span>
+        <div>
+          <div class="audit-metric-label">涉及月份</div>
+          <div class="audit-metric-val">${escHtml(agg.involved_month || "-")}</div>
+        </div>
+      </div>
+      <div class="audit-metric-item">
+        <span class="audit-metric-icon am-blue">✓</span>
+        <div>
+          <div class="audit-metric-label">报告置信度</div>
+          <div class="audit-metric-val">${agg.confidence_score ?? 87}% <span class="conf-tag">${escHtml(agg.confidence_label || "较高")}</span></div>
+        </div>
+      </div>
     </div>
   `;
 
-  // Per-attachment cards
-  const atts = (data.attachment_audits || []).filter((a) =>
+  // 2. Aggregated Summary Callout Box (稽核结果)
+  document.getElementById("auditSummaryCallout").innerHTML = `
+    <div class="audit-summary-head">
+      <span class="audit-sec-icon">▤</span>
+      <span>稽核结果</span>
+    </div>
+    <div class="audit-summary-headline">${escHtml(agg.headline)}</div>
+    <ul class="audit-summary-list">
+      ${(agg.summary_bullets || [])
+        .map(
+          (b) => `
+        <li>
+          <span class="summary-dot ${b.count > 0 ? "has-err" : ""}"></span>
+          <div><strong>${escHtml(b.title)}：</strong>${escHtml(b.text)}</div>
+        </li>`
+        )
+        .join("")}
+    </ul>
+  `;
+
+  // 3. Section A: 报告稽核结果
+  const rpt = data.report_audit || {};
+  const rptRules = rpt.rules || [];
+  const rptFailCnt = rptRules.filter((r) => r.status === "FAIL").length;
+  document.getElementById("secABadge").textContent = `共 ${rptRules.length} 项 · 异常 ${rptFailCnt} 项`;
+  document.getElementById("sectionABody").innerHTML = rptRules
+    .map((r, idx) => {
+      let resHtml = `<span class="status-pill status-ok">✓ 正常</span>`;
+      if (r.status === "FAIL") {
+        resHtml = `
+          <span class="status-pill status-err">✕ 异常</span>
+          <ul class="audit-issue-list">
+            <li><span class="issue-dot-err">•</span><div>${escHtml(r.reason)}${r.fix_suggestion ? ` <span style="color:#64748b">（建议：${escHtml(r.fix_suggestion)}）</span>` : ""}</div></li>
+          </ul>`;
+      } else if (r.status === "PENDING_VERIFY") {
+        resHtml = `
+          <span class="status-pill status-warn">! 待核</span>
+          <ul class="audit-issue-list">
+            <li><span class="issue-dot-warn">•</span><div>${escHtml(r.reason)}</div></li>
+          </ul>`;
+      }
+      return `
+        <tr>
+          <td class="audit-td-num">${idx + 1}</td>
+          <td><strong>${escHtml(r.rule_name)}</strong> <span class="mono" style="font-size:11px;color:#94a3b8">${escHtml(r.rule_id)}</span></td>
+          <td class="audit-td-center">${prioChipHtml(r.severity)}</td>
+          <td>${resHtml}</td>
+        </tr>`;
+    })
+    .join("");
+
+  // 4. Section B: 单个附件稽核结果 (Aggregated 1 Row Per Attachment!)
+  const allAtts = data.attachment_audits || [];
+  const attById = {};
+  allAtts.forEach((a) => { attById[a.file_id] = a; });
+  const filteredAtts = allAtts.filter((a) =>
     STATE.intakeAttFilter === "ALL" ? true : a.overall_status === STATE.intakeAttFilter
   );
-  const grid = document.getElementById("attachmentAuditGrid");
-  if (atts.length === 0) {
-    grid.innerHTML = `<div class="finding-card">当前筛选条件下无附件记录。</div>`;
+  const attFailTotal = allAtts.filter((a) => a.overall_status === "NON_COMPLIANT").length;
+  const attPendingTotal = allAtts.filter((a) => a.overall_status === "RISK_PENDING").length;
+  document.getElementById("secBBadge").textContent = `共 ${allAtts.length} 份附件 · 异常 ${attFailTotal} · 待核 ${attPendingTotal}`;
+
+  const secBBody = document.getElementById("sectionBBody");
+  if (!filteredAtts.length) {
+    secBBody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--text-sub);padding:24px">当前筛选条件下无附件记录。</td></tr>`;
   } else {
-    grid.innerHTML = atts
+    secBBody.innerHTML = filteredAtts
       .map((a) => {
-        const cardCls =
-          a.overall_status === "NON_COMPLIANT"
-            ? "status-fail"
-            : a.overall_status === "RISK_PENDING"
-            ? "status-pending"
-            : "status-pass";
-        const badgeHtml =
-          a.overall_status === "NON_COMPLIANT"
-            ? `<span class="badge badge-crimson">不符合 · ${a.counts.fail} 条违规${a.counts.pending ? ` / ${a.counts.pending} 待核` : ""}</span>`
-            : a.overall_status === "RISK_PENDING"
-            ? `<span class="badge badge-amber">待核验 · ${a.counts.pending} 条</span>`
-            : `<span class="badge badge-jade">符合工信部规则 (${a.counts.pass} 项通过)</span>`;
+        const isImg = a.media_kind === "image" && a.preview_file_id;
+        const isPdf = a.media_kind === "pdf";
+        const isAudio = a.media_kind === "audio";
+        const prevUrl = a.preview_file_id ? `/api/v1/cases/${cid}/files/${encodeURIComponent(a.preview_file_id)}` : "";
+        const rawUrl = `/api/v1/cases/${cid}/files/${encodeURIComponent(a.file_id)}`;
+        const metaTxt = a.image_quality
+          ? `${a.image_quality.width}×${a.image_quality.height} px · 清晰度 ${a.image_quality.sharpness_score}`
+          : isPdf
+          ? `PDF 第1页预览 · 共 ${a.page_count} 页`
+          : fmtSize(a.size_bytes);
 
-        let previewHtml = "";
-        const cid = encodeURIComponent(data.case_id);
-        if ((a.media_kind === "image" || a.media_kind === "pdf") && a.preview_file_id) {
-          const url = `/api/v1/cases/${cid}/files/${encodeURIComponent(a.preview_file_id)}`;
-          const metaTxt = a.image_quality
-            ? `${a.image_quality.width}×${a.image_quality.height} px · 清晰度 ${a.image_quality.sharpness_score}`
-            : a.media_kind === "pdf"
-            ? `PDF 第1页 · 共 ${a.page_count} 页`
-            : "";
-          previewHtml += `
-            <div class="att-preview-wrap" data-lightbox-src="${url}" data-lightbox-title="${escHtml(`附件${a.logical_index} · ${a.original_filename}`)}" data-lightbox-meta="${escHtml(metaTxt)}" title="点击放大查看原图（滚轮缩放 / 拖拽平移）">
-              <img class="att-preview-img" src="${url}" alt="${escHtml(a.original_filename)}" />
-              <span class="att-preview-hint">🔍 点击放大原图</span>
-            </div>`;
-          if (a.media_kind === "pdf") {
-            previewHtml += `<div class="mono" style="font-size:11px;color:var(--text-sub)">PDF 共 ${a.page_count} 页 · 首页 200DPI 渲染图（遵循口径39）</div>`;
-          }
-        } else if (a.media_kind === "audio") {
-          const url = `/api/v1/cases/${cid}/files/${encodeURIComponent(a.file_id)}`;
-          previewHtml += `<audio class="att-audio-player" controls src="${url}"></audio>`;
-          if (a.audio_info) {
-            previewHtml += `<div class="mono" style="font-size:11px;color:var(--text-sub)">${escHtml(a.audio_info.summary)}</div>`;
-          }
-        }
-        if (a.image_quality) {
-          previewHtml += `<div class="mono" style="font-size:11px;color:var(--text-sub)">分辨率：${a.image_quality.width}×${a.image_quality.height} px · 清晰度：${a.image_quality.sharpness_score}</div>`;
-        }
-        if (a.extracted_text) {
-          previewHtml += `<pre class="parsed-text-box">${escHtml(a.extracted_text)}</pre>`;
-        }
-        if ((a.notes || []).length) {
-          previewHtml += `<div class="att-note-list">${a.notes.map((n) => `<div>• ${escHtml(n)}</div>`).join("")}</div>`;
+        let iconHtml = "";
+        let nameBtnHtml = "";
+        if (isImg) {
+          iconHtml = `<img class="att-mini-thumb" src="${prevUrl}" alt="${escHtml(a.original_filename)}" data-lightbox-src="${prevUrl}" data-lightbox-title="${escHtml(`附件${a.logical_index} · ${a.original_filename}`)}" data-lightbox-meta="${escHtml(metaTxt)}" title="点击放大原图预览" />`;
+          nameBtnHtml = `<button type="button" class="att-link-btn" data-lightbox-src="${prevUrl}" data-lightbox-title="${escHtml(`附件${a.logical_index} · ${a.original_filename}`)}" data-lightbox-meta="${escHtml(metaTxt)}" title="点击放大原图预览">${escHtml(a.original_filename)}</button>`;
+        } else if (isPdf && prevUrl) {
+          iconHtml = `<span class="att-file-badge att-badge-pdf" data-lightbox-src="${prevUrl}" data-lightbox-title="${escHtml(`附件${a.logical_index} · ${a.original_filename}`)}" data-lightbox-meta="${escHtml(metaTxt)}" title="点击放大预览 PDF 首页">PDF</span>`;
+          nameBtnHtml = `<button type="button" class="att-link-btn" data-lightbox-src="${prevUrl}" data-lightbox-title="${escHtml(`附件${a.logical_index} · ${a.original_filename}`)}" data-lightbox-meta="${escHtml(metaTxt)}" title="点击放大预览 PDF 首页">${escHtml(a.original_filename)}</button>`;
+        } else if (isAudio) {
+          iconHtml = `<span class="att-file-badge att-badge-audio" data-audio-src="${rawUrl}" data-audio-title="${escHtml(`附件${a.logical_index} · ${a.original_filename}`)}" data-audio-meta="${escHtml(a.audio_info?.summary || "")}" data-audio-text="${escHtml(a.extracted_text || "")}" title="点击试听录音">🔊</span>`;
+          nameBtnHtml = `<button type="button" class="att-link-btn" data-audio-src="${rawUrl}" data-audio-title="${escHtml(`附件${a.logical_index} · ${a.original_filename}`)}" data-audio-meta="${escHtml(a.audio_info?.summary || "")}" data-audio-text="${escHtml(a.extracted_text || "")}" title="点击试听录音">${escHtml(a.original_filename)}</button>`;
+        } else {
+          iconHtml = `<span class="att-file-badge att-badge-doc">DOC</span>`;
+          nameBtnHtml = `<span style="font-weight:600;color:#1d4ed8">${escHtml(a.original_filename)}</span>`;
         }
 
-        const failRules = (a.rules || []).filter((r) => r.status === "FAIL");
-        const pendingRules = (a.rules || []).filter((r) => r.status === "PENDING_VERIFY");
-        const passOrNa = (a.rules || []).filter((r) => r.status === "PASS" || r.status === "NOT_APPLICABLE");
+        // Aggregated issues (fallback to rules for old SQLite cases)
+        const issues =
+          a.aggregated_issues ||
+          (a.rules || [])
+            .filter((r) => r.status === "FAIL" || r.status === "PENDING_VERIFY")
+            .map((r) => ({
+              rule_id: r.rule_id,
+              rule_name: r.rule_name,
+              status: r.status,
+              severity: r.severity,
+              summary: `${a.original_filename}（${r.rule_name}）：${r.reason}`,
+              mapped_clauses: r.mapped_clauses || [],
+            }));
+        const failIssues = issues.filter((x) => x.status === "FAIL");
+        const pendingIssues = issues.filter((x) => x.status === "PENDING_VERIFY");
 
-        const rulesHtml = `
-          ${failRules.length ? `<div class="subhead" style="margin:0;color:var(--crimson)">不符合工信部规则项 (${failRules.length})</div>${failRules.map(renderRuleItemHtml).join("")}` : ""}
-          ${pendingRules.length ? `<div class="subhead" style="margin:4px 0 0;color:var(--amber)">待人工/模型复核项 (${pendingRules.length})</div>${pendingRules.map(renderRuleItemHtml).join("")}` : ""}
-          ${
-            passOrNa.length
-              ? `<details style="margin-top:4px"><summary style="cursor:pointer;font-size:12px;font-weight:600;color:var(--jade)">展开已通过 / 不适用规则明细 (${passOrNa.length} 条)</summary><div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">${passOrNa.map(renderRuleItemHtml).join("")}</div></details>`
-              : ""
-          }
-          ${!(a.rules || []).length ? `<div class="finding-card">该附件类型暂无绑定的单附件规则。</div>` : ""}
-        `;
+        let resultCellHtml = `<span class="status-pill status-ok">✓ 正常</span>`;
+        if (a.overall_status === "NON_COMPLIANT") {
+          resultCellHtml = `
+            <span class="status-pill status-err">✕ 异常</span>
+            <ul class="audit-issue-list">
+              ${failIssues
+                .map((iss) => {
+                  const clauseTags = (iss.mapped_clauses || [])
+                    .map((c) => `<span class="badge badge-crimson mono" style="margin-left:4px;font-size:10.5px">${escHtml(c.clause_code)}</span>`)
+                    .join("");
+                  return `<li><span class="issue-dot-err">•</span>${sevMiniHtml(iss.severity)}<div>${escHtml(iss.summary)}${clauseTags}</div></li>`;
+                })
+                .join("")}
+            </ul>`;
+        } else if (a.overall_status === "RISK_PENDING") {
+          resultCellHtml = `
+            <span class="status-pill status-warn">! 待核</span>
+            <ul class="audit-issue-list">
+              ${pendingIssues
+                .slice(0, 4)
+                .map((iss) => `<li><span class="issue-dot-warn">•</span>${sevMiniHtml(iss.severity)}<div>${escHtml(iss.summary)}</div></li>`)
+                .join("")}
+              ${pendingIssues.length > 4 ? `<li style="color:#64748b">… 另有 ${pendingIssues.length - 4} 项待核要点（展开下方详情查看）</li>` : ""}
+            </ul>`;
+        }
+
+        // Compact collapsible drawer for OCR text / audio / all rules
+        const detailMeta = [
+          `${a.att_type} · ${a.att_type_label}`,
+          `引擎：${a.parse_engine}`,
+          a.image_quality ? `${a.image_quality.width}×${a.image_quality.height}px` : fmtSize(a.size_bytes),
+        ].join(" ｜ ");
+        const drawerHtml = `
+          <details class="att-detail-disclosure">
+            <summary>查看识别内容与全部规则 (${a.counts?.total ?? (a.rules || []).length} 条)</summary>
+            <div class="att-detail-drawer">
+              <div class="mono" style="font-size:11px;color:#64748b">${escHtml(detailMeta)}</div>
+              ${a.extracted_text ? `<pre class="parsed-text-box" style="max-height:140px">${escHtml(a.extracted_text)}</pre>` : ""}
+              ${(a.notes || []).length ? `<div class="att-note-list">${a.notes.map((n) => `<div>• ${escHtml(n)}</div>`).join("")}</div>` : ""}
+              <div style="display:flex;flex-direction:column;gap:5px">${(a.rules || []).map(renderRuleItemHtml).join("")}</div>
+            </div>
+          </details>`;
 
         return `
-          <div class="att-audit-card ${cardCls}">
-            <div class="att-card-head">
-              <div class="att-card-title">
-                <span>附件${a.logical_index} · ${escHtml(a.original_filename)}</span>
-                <span class="badge badge-cobalt mono">${escHtml(a.att_type)} · ${escHtml(a.att_type_label)}</span>
-                <span class="badge badge-muted mono">${escHtml(a.parse_engine)} · ${fmtSize(a.size_bytes)}</span>
-                ${a.archive_rel_path && a.archive_rel_path !== a.original_filename ? `<span class="badge badge-muted mono" title="压缩包内路径">包内：${escHtml(a.archive_rel_path)}</span>` : ""}
+          <tr>
+            <td class="audit-td-num">${a.logical_index}</td>
+            <td>
+              <div class="att-name-cell">
+                ${iconHtml}
+                <div>
+                  ${nameBtnHtml}
+                  <div class="mono" style="font-size:10.5px;color:#94a3b8;margin-top:2px">${escHtml(a.att_type)} · ${escHtml(a.att_type_label)}</div>
+                </div>
               </div>
-              ${badgeHtml}
-            </div>
-            <div class="att-card-body">
-              <div class="att-preview-col">${previewHtml || '<div class="finding-card">无可视预览</div>'}</div>
-              <div class="att-rules-col">${rulesHtml}</div>
-            </div>
-          </div>`;
+            </td>
+            <td class="att-proof-dir">${escHtml(inferFallbackProofDir(a))}</td>
+            <td>${resultCellHtml}${drawerHtml}</td>
+          </tr>`;
       })
       .join("");
-    grid.querySelectorAll(".att-preview-wrap[data-lightbox-src]").forEach((el) => {
-      el.addEventListener("click", () => {
-        openImageLightbox(el.dataset.lightboxSrc, el.dataset.lightboxTitle, el.dataset.lightboxMeta);
-      });
-    });
+    bindPreviewTriggers(secBBody);
   }
 
-  // Main report audit
-  const rpt = data.report_audit || {};
-  const rptBadge = document.getElementById("intakeReportBadge");
-  rptBadge.textContent = `解析引擎：${rpt.parse_engine || "—"} · 违规 ${rpt.counts?.fail ?? 0} 条`;
-  rptBadge.className = `badge ${(rpt.counts?.fail ?? 0) > 0 ? "badge-crimson" : "badge-jade"}`;
-  document.getElementById("intakeReportRules").innerHTML = (rpt.rules || []).map(renderRuleItemHtml).join("");
+  // 5. Section C: 附件一致性稽核
+  const consList = data.cross_consistency_audits || [];
+  const consFailCnt = consList.filter((c) => c.status === "FAIL").length;
+  document.getElementById("secCBadge").textContent = `共 ${consList.length} 项 · 异常 ${consFailCnt} 项`;
+  const secCBody = document.getElementById("sectionCBody");
+  if (!consList.length) {
+    secCBody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--text-sub);padding:18px">当前工单暂无跨附件一致性比对项（重新上传可触发全量跨附件一致性核验）。</td></tr>`;
+  } else {
+    secCBody.innerHTML = consList
+      .map((item, idx) => {
+        let resHtml = `<span class="status-pill status-ok">✓ 正常</span>`;
+        if (item.status === "FAIL") {
+          const issLines = (item.issues && item.issues.length ? item.issues : [item.detail])
+            .map((t) => `<li><span class="issue-dot-err">•</span><div>${escHtml(t)}</div></li>`)
+            .join("");
+          resHtml = `<span class="status-pill status-err">✕ 异常</span><ul class="audit-issue-list">${issLines}</ul>`;
+        } else if (item.status === "PENDING_VERIFY") {
+          resHtml = `<span class="status-pill status-warn">! 待核</span><ul class="audit-issue-list"><li><span class="issue-dot-warn">•</span><div>${escHtml(item.detail)}</div></li></ul>`;
+        }
+        return `
+          <tr>
+            <td class="audit-td-num">${item.seq || idx + 1}</td>
+            <td><strong>${escHtml(item.check_point)}</strong></td>
+            <td>${renderInvolvedAttachmentsHtml(item.involved_attachments, data.case_id, attById)}</td>
+            <td class="audit-td-center">${prioChipHtml(item.priority)}</td>
+            <td>${resHtml}</td>
+          </tr>`;
+      })
+      .join("");
+    bindPreviewTriggers(secCBody);
+  }
+
+  // 6. Section D: 跨附件逻辑检查
+  const logicList = data.cross_logic_audits || [];
+  const logicFailCnt = logicList.filter((d) => d.status === "FAIL").length;
+  document.getElementById("secDBadge").textContent = `共 ${logicList.length} 项 · 异常 ${logicFailCnt} 项`;
+  const secDBody = document.getElementById("sectionDBody");
+  if (!logicList.length) {
+    secDBody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--text-sub);padding:18px">当前工单暂无跨附件逻辑检查项（重新上传可触发全量跨附件逻辑校验）。</td></tr>`;
+  } else {
+    secDBody.innerHTML = logicList
+      .map((item, idx) => {
+        let resHtml = `<span class="status-pill status-ok">✓ 正常</span>`;
+        if (item.status === "FAIL") {
+          const issLines = (item.issues && item.issues.length ? item.issues : [item.detail])
+            .map((t) => `<li><span class="issue-dot-err">•</span><div>${escHtml(t)}</div></li>`)
+            .join("");
+          resHtml = `<span class="status-pill status-err">✕ 异常</span><ul class="audit-issue-list">${issLines}</ul>`;
+        } else if (item.status === "PENDING_VERIFY") {
+          resHtml = `<span class="status-pill status-warn">! 待核</span><ul class="audit-issue-list"><li><span class="issue-dot-warn">•</span><div>${escHtml(item.detail)}</div></li></ul>`;
+        }
+        return `
+          <tr>
+            <td class="audit-td-num">${item.seq || idx + 1}</td>
+            <td><strong>${escHtml(item.check_point)}</strong></td>
+            <td>${renderInvolvedAttachmentsHtml(item.involved_attachments, data.case_id, attById)}</td>
+            <td class="audit-td-center">${prioChipHtml(item.priority)}</td>
+            <td>${resHtml}</td>
+          </tr>`;
+      })
+      .join("");
+    bindPreviewTriggers(secDBody);
+  }
+
+  // 7. Tab 1: 报告内容
+  document.getElementById("auditDocMeta").innerHTML = `
+    <span><strong>文档名称：</strong>${escHtml(rpt.filename || "—")}</span>
+    <span><strong>解析引擎：</strong><span class="mono">${escHtml(rpt.parse_engine || "—")}</span></span>
+    <span><strong>声明附件清单：</strong>${(rpt.declared_indices || []).length ? rpt.declared_indices.map((i) => `附件${i}`).join("、") : "未检出显式声明"}</span>
+    <span><strong>推断办理日：</strong>${escHtml(data.business_handle_date || "未识别")}</span>
+  `;
   document.getElementById("intakeReportText").textContent = rpt.full_text || "(空)";
 
-  // M3 Liability report + persistent overrides
+  // 8. Tab 3: M3 139条款 AI判责详情 + persistent overrides
   const rep = data.liability_report || {};
   const ovMap = {};
   (data.overrides || []).forEach((o) => {
@@ -1508,16 +1890,20 @@ async function refreshHistoryCases(selectedId = "") {
     const res = await fetch("/api/v1/cases?limit=30");
     if (!res.ok) return;
     const data = await res.json();
-    const sel = document.getElementById("historyCaseSelect");
     const opts = [
       `<option value="">历史案例（已存 ${data.cases.length} 件）…</option>`,
       ...data.cases.map(
         (c) =>
-          `<option value="${escHtml(c.case_id)}">${escHtml(c.case_id)} · 附件不符 ${c.non_compliant_att_count}/${c.attachment_count} · 有责 ${c.liable_count}</option>`
+          `<option value="${escHtml(c.case_id)}">${escHtml(c.case_id)} · 附件异常 ${c.non_compliant_att_count}/${c.attachment_count} · 有责 ${c.liable_count}</option>`
       ),
-    ];
-    sel.innerHTML = opts.join("");
-    if (selectedId) sel.value = selectedId;
+    ].join("");
+    ["historyCaseSelect", "resultHistorySelect"].forEach((id) => {
+      const sel = document.getElementById(id);
+      if (sel) {
+        sel.innerHTML = opts;
+        if (selectedId) sel.value = selectedId;
+      }
+    });
   } catch (_) {}
 }
 
@@ -1528,8 +1914,16 @@ async function loadHistoryCaseById(caseId) {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     STATE.intakeResult = await res.json();
     STATE.intakeAttFilter = "ALL";
+    STATE.intakeAuditTab = "audit";
+    document.querySelectorAll("#attFilterTabs .audit-filter-pill").forEach((b) => {
+      b.classList.toggle("active", b.dataset.attfilter === "ALL");
+    });
     renderIntakeResult();
-    toast(`已加载历史工单 ${caseId}`);
+    ["historyCaseSelect", "resultHistorySelect"].forEach((id) => {
+      const sel = document.getElementById(id);
+      if (sel) sel.value = caseId;
+    });
+    toast(`已加载历史稽核报告 ${caseId}`);
   } catch (err) {
     toast(`加载工单失败：${err.message}`);
   }
@@ -1611,21 +2005,54 @@ async function loadIntakeInitData() {
     });
   });
 
-  document.getElementById("historyCaseSelect").addEventListener("change", (e) => {
-    if (e.target.value) loadHistoryCaseById(e.target.value);
+  ["historyCaseSelect", "resultHistorySelect"].forEach((id) => {
+    const sel = document.getElementById(id);
+    if (sel) {
+      sel.addEventListener("change", (e) => {
+        if (e.target.value) loadHistoryCaseById(e.target.value);
+      });
+    }
   });
 
-  document.getElementById("btnToggleUploadCard").addEventListener("click", () => {
-    document.getElementById("uploadFormCard").classList.toggle("hidden");
+  ["btnBackToUpload", "btnReturnUpload"].forEach((id) => {
+    const btn = document.getElementById(id);
+    if (btn) btn.addEventListener("click", () => showIntakeStep("upload"));
   });
 
-  document.querySelectorAll("#attFilterTabs .mini-tab").forEach((btn) => {
+  document.getElementById("btnGotoLiabilityTab").addEventListener("click", () => {
+    switchAuditTab("liability");
+  });
+
+  document.querySelectorAll("#auditResultTabs .audit-utab").forEach((btn) => {
+    btn.addEventListener("click", () => switchAuditTab(btn.dataset.audittab));
+  });
+
+  document.querySelectorAll("#attFilterTabs .audit-filter-pill").forEach((btn) => {
     btn.addEventListener("click", () => {
       STATE.intakeAttFilter = btn.dataset.attfilter;
-      document.querySelectorAll("#attFilterTabs .mini-tab").forEach((b) => b.classList.toggle("active", b === btn));
+      document.querySelectorAll("#attFilterTabs .audit-filter-pill").forEach((b) => b.classList.toggle("active", b === btn));
       renderIntakeResult();
     });
   });
+
+  document.getElementById("closeAudioPreviewModal").addEventListener("click", closeAudioPreviewModal);
+  document.getElementById("audioPreviewModal").addEventListener("click", (e) => {
+    if (e.target.id === "audioPreviewModal") closeAudioPreviewModal();
+  });
+
+  function updateProgressMilestones(stage) {
+    const order = ["report", "parse", "audit", "done"];
+    let activeKey = "report";
+    if (["unpacking", "parsing_attachment", "parsed_attachment"].includes(stage)) activeKey = "parse";
+    else if (["auditing_rules", "aggregated"].includes(stage)) activeKey = "audit";
+    else if (["saving", "completed"].includes(stage)) activeKey = "done";
+    const activeIdx = order.indexOf(activeKey);
+    document.querySelectorAll("#progressMilestones .pm-pill").forEach((el) => {
+      const idx = order.indexOf(el.dataset.pm);
+      el.classList.toggle("done", idx < activeIdx || stage === "completed");
+      el.classList.toggle("active", idx === activeIdx && stage !== "completed");
+    });
+  }
 
   // Restore saved VLM/ASR endpoints from localStorage
   ["cfgVlmUrl", "cfgVlmModel", "cfgAsrUrl", "cfgAsrModel"].forEach((id) => {
@@ -1658,6 +2085,7 @@ async function loadIntakeInitData() {
     fill.style.width = "1%";
     elapsedEl.textContent = "0.0s";
     logEl.innerHTML = "";
+    updateProgressMilestones("parse_report");
 
     clearInterval(progressTimer);
     progressStartMs = performance.now();
@@ -1733,13 +2161,15 @@ async function loadIntakeInitData() {
 
       if (evtName === "progress") {
         const pct = Math.min(Math.max(Number(payload.progress ?? 0), 1), 99);
+        updateProgressMilestones(payload.stage || "");
         document.getElementById("intakeProgressHeadline").textContent = payload.message || "处理中…";
         document.getElementById("intakeProgressPct").textContent = `${pct}%`;
         document.getElementById("intakeProgressFill").style.width = `${pct}%`;
         appendProgressLog(payload.message || payload.stage, payload.stage === "parsed_attachment" ? "done" : "active");
       } else if (evtName === "completed") {
+        updateProgressMilestones("completed");
         finalResult = payload.result;
-        finishIntakeProgress(payload.message || "全部解析与判责完成！", false);
+        finishIntakeProgress(payload.message || "全部解析与聚合稽核完成，正在展示结果页…", false);
       } else if (evtName === "error") {
         streamError = new Error(payload.message || "解析失败");
       }
@@ -1827,15 +2257,20 @@ async function loadIntakeInitData() {
 
       STATE.intakeResult = await consumeUploadSseStream(fd);
       STATE.intakeAttFilter = "ALL";
+      STATE.intakeAuditTab = "audit";
+      document.querySelectorAll("#attFilterTabs .audit-filter-pill").forEach((b) => {
+        b.classList.toggle("active", b.dataset.attfilter === "ALL");
+      });
       renderIntakeResult();
       await refreshHistoryCases(STATE.intakeResult.case_id);
-      toast(`解包解析完成！共核验 ${STATE.intakeResult.summary.attachment_total} 份凭证，不符合 ${STATE.intakeResult.summary.attachment_non_compliant} 份`);
+      const aggSum = ensureAggregatedModel(STATE.intakeResult);
+      toast(`AI稽核完成（${aggSum.conclusion_label}）：发现 ${aggSum.core_issue_count} 项核心问题`);
     } catch (err) {
       finishIntakeProgress(`上传解析失败：${err.message}`, true);
       toast(`上传解析失败：${err.message}`);
     } finally {
       btn.disabled = false;
-      btn.textContent = "开始解析并逐附件判责";
+      btn.textContent = "开始读取分析并生成稽核报告";
     }
   });
 
@@ -1852,9 +2287,13 @@ async function loadIntakeInitData() {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       STATE.intakeResult = await res.json();
       STATE.intakeAttFilter = "ALL";
+      STATE.intakeAuditTab = "audit";
+      document.querySelectorAll("#attFilterTabs .audit-filter-pill").forEach((b) => {
+        b.classList.toggle("active", b.dataset.attfilter === "ALL");
+      });
       renderIntakeResult();
       await refreshHistoryCases(STATE.intakeResult.case_id);
-      toast(`示例 Word + 凭证ZIP 解包解析完成（${STATE.intakeResult.case_id}）`);
+      toast(`示例 Word + 凭证ZIP 聚合稽核完成（${STATE.intakeResult.case_id}）`);
     } catch (err) {
       toast(`示例实测失败：${err.message}`);
     } finally {
