@@ -348,8 +348,15 @@ class TestIntakeUploadPipeline(unittest.TestCase):
                     "sectionBAttTable",
                     "sectionCConsTable",
                     "sectionDLogicTable",
+                    "自动生成申诉报告",
+                    "投理助手",
+                    "AI报告判责",
+                    "地市统计报表",
                 ):
                     self.assertIn(marker, idx_html)
+                # 验证已裁剪无关旧模块，仅保留 AI报告判责 单一闭环演示
+                for removed in ("view-preaudit", "view-callback", "view-rules"):
+                    self.assertNotIn(removed, idx_html)
 
             asyncio.run(scenario())
 

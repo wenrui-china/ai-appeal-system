@@ -49,105 +49,104 @@ html, body {
 /* Layout Shell */
 .shell {
   display: grid;
-  grid-template-columns: 248px 1fr;
+  grid-template-columns: 204px 1fr;
   min-height: 100vh;
 }
 
-/* Left Command Rail (China Mobile Blue Enterprise Theme) */
+/* Left Command Rail: Exact 5G+ 凭证中心 reference blue sidebar */
 .rail {
-  background: linear-gradient(180deg, #1b7fff 0%, #2a8dff 52%, #3a9cff 100%);
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  background: linear-gradient(180deg, #2b8cf7 0%, #3194fb 55%, #379bff 100%);
   color: #ffffff;
-  padding: 20px 14px;
+  padding: 0 0 18px;
   display: flex;
   flex-direction: column;
-  border-right: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 2px 0 14px rgba(22, 119, 255, 0.12);
+  user-select: none;
 }
 
 .brand {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 10px;
-  padding: 2px 6px 18px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
-  margin-bottom: 16px;
+  padding: 18px 14px 16px;
+  margin-bottom: 6px;
 }
 
-.brand-mark {
-  font-size: 20px;
+.brand-5g {
+  display: inline-flex;
+  align-items: flex-start;
+  line-height: 1;
+  color: #ffffff;
+}
+.brand-5g-text {
+  font-size: 22px;
   font-weight: 800;
-  color: #fff;
-  letter-spacing: -0.02em;
+  font-style: italic;
+  letter-spacing: -0.04em;
+}
+.brand-5g-plus {
+  display: inline-flex;
+  margin-left: 1px;
+  font-weight: 800;
+  font-size: 11px;
   line-height: 1;
 }
-.brand-mark sup { font-size: 12px; font-weight: 800; margin-left: 1px; }
-.brand-sep { width: 1px; height: 22px; background: rgba(255, 255, 255, 0.45); }
+.brand-5g-plus sup:last-child {
+  font-size: 9px;
+  margin-top: -2px;
+  opacity: 0.9;
+}
+.brand-sep {
+  width: 1px;
+  height: 17px;
+  background: rgba(255, 255, 255, 0.55);
+}
+.brand-title {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+}
 
-.brand-title { font-size: 16px; font-weight: 700; letter-spacing: 0.04em; color: #fff; }
-.brand-sub { font-size: 10px; color: rgba(255, 255, 255, 0.8); letter-spacing: 0.04em; }
-
-.nav { display: flex; flex-direction: column; gap: 6px; }
+.nav { display: flex; flex-direction: column; gap: 2px; }
 .nav-item {
   width: 100%;
   text-align: left;
   background: transparent;
-  border: 1px solid transparent;
-  border-radius: 9px;
-  padding: 10px 12px;
-  color: rgba(255, 255, 255, 0.88);
+  border: none;
+  border-radius: 0;
+  padding: 12px 18px;
+  color: rgba(255, 255, 255, 0.92);
   display: flex;
-  gap: 10px;
+  gap: 11px;
   align-items: center;
+  font-size: 13.5px;
+  font-weight: 500;
   cursor: pointer;
-  transition: all 150ms ease;
+  transition: background 140ms ease;
 }
-.nav-item:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
+.nav-item:hover { background: rgba(255, 255, 255, 0.12); color: #ffffff; }
 .nav-item.active {
-  background: rgba(255, 255, 255, 0.24);
-  border-color: rgba(255, 255, 255, 0.32);
-  color: #fff;
-  box-shadow: 0 2px 8px rgba(0, 56, 145, 0.15);
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 0 rgba(255, 255, 255, 0.12);
 }
-.nav-icon { font-size: 15px; width: 20px; text-align: center; flex-shrink: 0; }
-.nav-meta strong { display: block; font-size: 13.5px; font-weight: 600; color: #fff; }
-.nav-meta small { display: block; font-size: 11px; color: rgba(255, 255, 255, 0.78); margin-top: 2px; }
+.nav-svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  opacity: 0.95;
+}
 
-.rail-footer {
-  margin-top: auto;
-  padding: 12px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
+.modal-card-wide {
+  width: 780px;
+  max-width: 94vw;
 }
-.env-pill {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  color: #ffffff;
-}
-.dot-live {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #4ade80;
-  box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.3);
-}
-.sha-line { font-family: var(--font-mono); font-size: 10.5px; color: rgba(255, 255, 255, 0.8); }
-.mode-switch label { display: block; font-size: 11px; color: rgba(255, 255, 255, 0.85); margin-bottom: 4px; }
-.mode-switch select {
-  width: 100%;
-  background: rgba(255, 255, 255, 0.18);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.32);
-  border-radius: 6px;
-  padding: 6px 8px;
-  font-size: 12px;
-}
-.mode-switch select option { color: #1d2939; background: #fff; }
 
 /* Workspace */
 .workspace { padding: 22px 26px 40px; max-width: 1640px; }
