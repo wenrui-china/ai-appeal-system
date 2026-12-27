@@ -1,6 +1,6 @@
 // 5G+ 凭证中心 · AI报告判责（独立上传页 -> 实时分析进度 -> A/B/C/D 四维聚合 AI稽核结果页）
 
-const UI_VERSION = "20261227f";
+const UI_VERSION = "20261227g";
 
 const STATE = {
   apiOnline: false,
@@ -98,21 +98,44 @@ function renderStagedFiles() {
   }
 
   const readyHint = document.getElementById("uploadReadyHint");
+  const readyDot = document.getElementById("uploadReadyDot");
   if (readyHint) {
     if (STATE.intakeReportFile && STATE.intakeArchiveFile) {
       const cidTxt = STATE.detectedCaseId ? `（工单 ${STATE.detectedCaseId}）` : "";
-      readyHint.textContent = `✓ 材料已就绪${cidTxt}，可直接点击右侧「开始解析」生成 AI稽核结果`;
+      readyHint.textContent = `材料已就绪${cidTxt}，点击右侧「开始解析」生成 AI稽核结果`;
       readyHint.classList.add("ready");
+      if (readyDot) readyDot.classList.add("ready");
     } else if (STATE.intakeReportFile || STATE.intakeArchiveFile) {
       readyHint.textContent = STATE.intakeReportFile
         ? "已选择 Word 申诉正文，请继续上传全部附件压缩包"
         : "已选择附件压缩包，请继续上传 Word 申诉正文";
       readyHint.classList.remove("ready");
+      if (readyDot) readyDot.classList.remove("ready");
     } else {
-      readyHint.textContent = "请上传 1 份 Word 申诉正文与 1 份全部附件压缩包，上传后下方将即时展示正文与缩略图";
+      readyHint.textContent = "请上传 1 份 Word 申诉正文与 1 份全部附件压缩包，上传后下方将即时呈现申诉正文与附件缩略图";
       readyHint.classList.remove("ready");
+      if (readyDot) readyDot.classList.remove("ready");
     }
   }
+}
+
+function formatAppealBodyHtml(rawText) {
+  const lines = String(rawText || "")
+    .split(/\r?\n/)
+    .map((ln) => ln.trim())
+    .filter(Boolean);
+  if (!lines.length) {
+    return `<p class="appeal-paper-para">（未检测到申诉正文）</p>`;
+  }
+  const headingRe = /^(?:[一二三四五六七八九十]+[、.．\s]*.*|(?:用户)?申诉(?:原文|内容|诉求)[：:]?)$/;
+  return lines
+    .map((ln, idx) => {
+      if (idx === 0 && headingRe.test(ln) && ln.length <= 28) {
+        return `<h3 class="appeal-paper-heading">${escHtml(ln)}</h3>`;
+      }
+      return `<p class="appeal-paper-para">${escHtml(ln)}</p>`;
+    })
+    .join("");
 }
 
 let previewReqSeq = 0;
@@ -159,15 +182,18 @@ async function triggerUploadPreview() {
     if (rpt) {
       const appealBody = rpt.appeal_body || rpt.full_text || "(未检测到申诉正文)";
       wordBox.classList.remove("hidden");
-      document.getElementById("uploadPreviewWordMeta").textContent = `${rpt.filename} ｜ 共 ${appealBody.length} 字`;
-      document.getElementById("uploadPreviewWordText").textContent = appealBody;
+      document.getElementById("uploadPreviewWordMeta").innerHTML = `
+        <span class="preview-meta-pill">${escHtml(rpt.filename)}</span>
+        <span class="preview-meta-pill">共 ${appealBody.length} 字</span>
+      `;
+      document.getElementById("uploadPreviewWordText").innerHTML = formatAppealBodyHtml(appealBody);
     } else {
       wordBox.classList.add("hidden");
     }
 
     if (atts.length > 0) {
       attBox.classList.remove("hidden");
-      document.getElementById("uploadPreviewAttMeta").textContent = `共解压 ${atts.length} 份附件`;
+      document.getElementById("uploadPreviewAttMeta").textContent = `共 ${atts.length} 份`;
       const grid = document.getElementById("uploadPreviewThumbGrid");
       grid.innerHTML = atts
         .map((a) => {
@@ -892,6 +918,14 @@ async function bootstrapLiveBackend() {
     }
     STATE.apiOnline = true;
     await refreshHistoryCases();
+
+    // 支持外部系统通过 /yzss/<case_id> 或 /yzss?case=<case_id> 直接打开指定工单
+    const pathMatch = window.location.pathname.match(/^\/(?:yzss|bgpz)\/([^/?#]+)$/);
+    const queryCase = new URLSearchParams(window.location.search).get("case");
+    const targetCase = (pathMatch && decodeURIComponent(pathMatch[1])) || queryCase;
+    if (targetCase) {
+      await loadHistoryCaseById(targetCase);
+    }
   } catch (_) {
     STATE.apiOnline = false;
   }
@@ -1216,8 +1250,10 @@ document.getElementById("audioPreviewModal").addEventListener("click", (e) => {
       toast("请先选择 1 份全部附件压缩包（ZIP/RAR/7Z）");
       return;
     }
-    const btns = [document.getElementById("btnSubmitUpload"), document.getElementById("btnParseFromPreview")].filter(Boolean);
-    btns.forEach((b) => { b.disabled = true; b.textContent = "解析中…"; });
+    const btn = document.getElementById("btnSubmitUpload");
+    const origBtnHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.textContent = "解析中…";
 
     resetIntakeProgress(`正在启动「${STATE.intakeReportFile.name} + ${STATE.intakeArchiveFile.name}」实时解析…`);
 
@@ -1249,12 +1285,12 @@ document.getElementById("audioPreviewModal").addEventListener("click", (e) => {
       finishIntakeProgress(`上传解析失败：${err.message}`, true);
       toast(`上传解析失败：${err.message}`);
     } finally {
-      btns.forEach((b) => { b.disabled = false; b.textContent = "开始解析"; });
+      btn.disabled = false;
+      btn.innerHTML = origBtnHtml;
     }
   }
 
   document.getElementById("btnSubmitUpload").addEventListener("click", runParseAction);
-  document.getElementById("btnParseFromPreview").addEventListener("click", runParseAction);
 
   document.getElementById("btnRunDemoUpload").addEventListener("click", async () => {
     if (!STATE.apiOnline) {

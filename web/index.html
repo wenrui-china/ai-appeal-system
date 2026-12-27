@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>5G+ 凭证中心 · AI报告判责</title>
-  <link rel="stylesheet" href="./styles.css?v=20261227f" />
+  <link rel="stylesheet" href="/styles.css?v=20261227g" />
 </head>
 <body>
   <div class="shell">
@@ -109,34 +109,34 @@
               </div>
             </div>
 
-            <!-- 3-Step Flow Bar -->
+            <!-- Sleek 3-Step Progress Rail -->
             <div class="flow-stepper" aria-label="三步流程">
               <div class="flow-step active">
-                <span class="flow-num">1</span>
+                <span class="flow-num">01</span>
                 <div>
-                  <strong>上传申诉 Word 正文 + 全部附件压缩包</strong>
-                  <small>自动解压嵌套目录并修复中文乱码</small>
+                  <strong>上传 Word 正文与附件压缩包</strong>
+                  <small>自动解包目录 · 提取申诉原文与缩略图</small>
                 </div>
               </div>
-              <span class="flow-arrow" aria-hidden="true">›</span>
+              <span class="flow-line" aria-hidden="true"></span>
               <div class="flow-step">
-                <span class="flow-num">2</span>
+                <span class="flow-num">02</span>
                 <div>
                   <strong>实时读取与逐附件分析进度</strong>
-                  <small>实时展示每个附件的解析与核验动作</small>
+                  <small>实时播报逐件识别与四维核验动作</small>
                 </div>
               </div>
-              <span class="flow-arrow" aria-hidden="true">›</span>
+              <span class="flow-line" aria-hidden="true"></span>
               <div class="flow-step">
-                <span class="flow-num">3</span>
+                <span class="flow-num">03</span>
                 <div>
                   <strong>生成 AI稽核结果 聚合页</strong>
-                  <small>A 报告稽核 · B 单个附件稽核 · C 一致性 · D 跨附件逻辑</small>
+                  <small>A 报告 · B 逐附件 · C 一致性 · D 跨附件逻辑</small>
                 </div>
               </div>
             </div>
 
-            <!-- Clean Minimalist Upload Card -->
+            <!-- Elevated Minimalist Upload Dock -->
             <div id="uploadFormCard" class="upload-surface">
               <div class="upload-grid">
                 <div class="dropzone" id="reportDropzone">
@@ -145,7 +145,7 @@
                     <div class="drop-title">上传工信部申诉正文</div>
                     <span class="drop-tag">Word · 必选</span>
                   </div>
-                  <div class="drop-sub">支持 <code>.docx</code> / <code>.doc</code>（兼容 <code>.txt</code>），支持拖拽或点击选择，自动提取申诉正文与附件清单</div>
+                  <div class="drop-sub">支持 <code>.docx</code> / <code>.doc</code>（兼容 <code>.txt</code>），拖拽或点击选择，自动截取申诉原文</div>
                   <input id="inputReportFile" type="file" accept=".docx,.doc,.txt,.md,.pdf" class="hidden" />
                   <div class="drop-actions">
                     <button type="button" id="btnPickReport" class="btn-outline-blue">选择 Word 申诉文档</button>
@@ -159,7 +159,7 @@
                     <div class="drop-title">上传全部附件压缩包</div>
                     <span class="drop-tag">ZIP / RAR · 必选</span>
                   </div>
-                  <div class="drop-sub">支持 <code>.zip</code> / <code>.rar</code> / <code>.7z</code> / <code>.tar.gz</code>，自动解压全部附件并生成缩略图预览</div>
+                  <div class="drop-sub">支持 <code>.zip</code> / <code>.rar</code> / <code>.7z</code> / <code>.tar.gz</code>，自动解压全部附件并生成缩略图</div>
                   <input id="inputArchiveFile" type="file" accept=".zip,.rar,.7z,.tar,.tgz,.gz" class="hidden" />
                   <div class="drop-actions">
                     <button type="button" id="btnPickArchive" class="btn-outline-blue">选择附件压缩包</button>
@@ -169,12 +169,18 @@
               </div>
 
               <div class="upload-action-bar">
-                <div id="uploadReadyHint" class="upload-ready-hint">请上传 1 份 Word 申诉正文与 1 份全部附件压缩包，上传后下方将即时展示正文与缩略图</div>
-                <button type="button" id="btnSubmitUpload" class="btn-ref-primary btn-lg">开始解析</button>
+                <div class="upload-ready-wrap">
+                  <span id="uploadReadyDot" class="ready-dot"></span>
+                  <div id="uploadReadyHint" class="upload-ready-hint">请上传 1 份 Word 申诉正文与 1 份全部附件压缩包，上传后下方将即时呈现申诉正文与附件缩略图</div>
+                </div>
+                <button type="button" id="btnSubmitUpload" class="btn-cta-parse">
+                  <svg viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 2.5l1.6 4.4L15 8.5l-4.4 1.6L9 14.5l-1.6-4.4L3 8.5l4.4-1.6L9 2.5z" stroke-linejoin="round"/></svg>
+                  <span>开始解析</span>
+                </button>
               </div>
             </div>
 
-            <!-- Post-Upload Instant Preview Section (Word Appeal Content + All Archive Attachment Thumbnails) -->
+            <!-- Post-Upload Editorial Preview Stage (Zero Duplicate Parse Button!) -->
             <div id="uploadPreviewSection" class="upload-preview-section hidden">
               <div class="upload-preview-head">
                 <div class="upload-preview-title">
@@ -184,23 +190,30 @@
                   <h2>已上传材料预览</h2>
                   <span id="uploadPreviewStatus" class="upload-preview-badge">正在读取上传材料…</span>
                 </div>
-                <button type="button" id="btnParseFromPreview" class="btn-ref-primary btn-lg">开始解析</button>
               </div>
 
-              <!-- 1. 申诉正文 -->
+              <!-- 1. 申诉正文 (Refined Editorial Paper Card) -->
               <div id="uploadPreviewWordBox" class="preview-block hidden">
-                <div class="preview-block-head">
-                  <strong>申诉正文</strong>
-                  <span id="uploadPreviewWordMeta" class="mono"></span>
+                <div class="preview-sec-bar">
+                  <div class="preview-sec-title">
+                    <span class="preview-accent-pillar" aria-hidden="true"></span>
+                    <h3>申诉正文</h3>
+                    <span class="preview-sec-chip">用户申诉原文</span>
+                  </div>
+                  <div id="uploadPreviewWordMeta" class="preview-sec-meta"></div>
                 </div>
-                <pre id="uploadPreviewWordText" class="preview-word-text"></pre>
+                <article id="uploadPreviewWordText" class="appeal-paper"></article>
               </div>
 
-              <!-- 2. 压缩包内全部附件缩略图 -->
+              <!-- 2. 附件缩略图 (Polished Gallery Grid) -->
               <div id="uploadPreviewAttBox" class="preview-block hidden">
-                <div class="preview-block-head">
-                  <strong>压缩包附件缩略图总览（点击图片可放大原图预览）</strong>
-                  <span id="uploadPreviewAttMeta" class="mono"></span>
+                <div class="preview-sec-bar">
+                  <div class="preview-sec-title">
+                    <span class="preview-accent-pillar" aria-hidden="true"></span>
+                    <h3>附件缩略图</h3>
+                    <span id="uploadPreviewAttMeta" class="preview-sec-chip"></span>
+                  </div>
+                  <span class="preview-sec-tip">点击任意图片/PDF可悬浮放大原图，点击语音可试听</span>
                 </div>
                 <div id="uploadPreviewThumbGrid" class="preview-thumb-grid"></div>
               </div>
@@ -492,6 +505,6 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="./app.js?v=20261227f"></script>
+  <script src="/app.js?v=20261227g"></script>
 </body>
 </html>

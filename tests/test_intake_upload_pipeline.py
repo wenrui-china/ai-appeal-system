@@ -355,11 +355,20 @@ class TestIntakeUploadPipeline(unittest.TestCase):
                     "地市统计报表",
                 ):
                     self.assertIn(marker, idx_html)
-                # 验证已裁剪无关旧模块，仅保留 AI报告判责 单一闭环演示
-                for removed in ("view-preaudit", "view-callback", "view-rules"):
+                # 验证已裁剪无关旧模块，仅保留 AI报告判责 单一闭环演示，且无重复开始解析按钮
+                for removed in ("view-preaudit", "view-callback", "view-rules", "btnParseFromPreview"):
                     self.assertNotIn(removed, idx_html)
                 self.assertIn("uploadPreviewSection", idx_html)
                 self.assertIn("uploadPreviewThumbGrid", idx_html)
+                self.assertIn('href="/styles.css', idx_html)
+                self.assertIn('src="/app.js', idx_html)
+
+                # 验证拼音简写路由 /yzss、/yzss/<case_id>、/bgpz 均可直接访问且防缓存
+                for route in ("/yzss", "/yzss/2026061402003003", "/bgpz"):
+                    s_r, b_r, h_r = await call("GET", route)
+                    self.assertEqual(s_r, 200, route)
+                    self.assertIn("no-store", h_r.get("cache-control", "").lower())
+                    self.assertIn("AI报告判责", b_r.decode("utf-8"))
 
                 # 验证上传后即时预览接口 + 2026061402003003 精确复原三张参考图内容
                 sc_boundary = "----AppealShowcaseBoundary"

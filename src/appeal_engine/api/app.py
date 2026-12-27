@@ -229,7 +229,11 @@ def create_app(
     async def no_cache_frontend_assets(request: Any, call_next: Any) -> Any:
         response = await call_next(request)
         path = request.url.path
-        if path == "/" or path.endswith((".html", ".js", ".css")):
+        if (
+            path == "/"
+            or path.startswith(("/yzss", "/bgpz"))
+            or path.endswith((".html", ".js", ".css"))
+        ):
             response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
             response.headers["Pragma"] = "no-cache"
             response.headers["Expires"] = "0"
@@ -256,7 +260,7 @@ def create_app(
             "package_id": pkg.package_id,
             "province_code": pkg.province_code,
             "version": pkg.version,
-            "ui_version": "20261227f",
+            "ui_version": "20261227g",
             "checksum_sha256": pkg.checksum_sha256,
             "policy_switches": pkg.policy_switches,
             "stats": pkg.raw.get("stats", {}),
@@ -1198,6 +1202,17 @@ def create_app(
         )
 
     if web_dir is not None and Path(web_dir).is_dir():
+        index_html_path = Path(web_dir) / "index.html"
+
+        @app.get("/yzss")
+        @app.get("/yzss/")
+        @app.get("/yzss/{case_id}")
+        @app.get("/bgpz")
+        @app.get("/bgpz/")
+        def serve_pinyin_entry(case_id: str = "") -> Any:
+            """拼音简写统一入口路由（/yzss = 有责申诉，/bgpz = 报告判责），便于外部系统打通链接。"""
+            return FileResponse(path=str(index_html_path), media_type="text/html; charset=utf-8")
+
         app.mount("/", StaticFiles(directory=str(web_dir), html=True), name="web")
 
     return app
