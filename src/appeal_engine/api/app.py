@@ -40,9 +40,8 @@ from ..intake.attachment_processor import (
 )
 from ..intake.document_parser import parse_report_file
 from ..intake.showcase_presets import (
-    SHOWCASE_CASE_ID,
-    build_showcase_2026061402003003_result,
-    is_showcase_2026061402003003,
+    build_showcase_result,
+    detect_showcase_case_id,
 )
 from ..models import (
     AppealCaseContext,
@@ -326,12 +325,13 @@ def create_app(
         })
 
         arc_names_hint = [orig for _, orig, _, _ in saved_atts]
-        showcase_hit = is_showcase_2026061402003003(
+        showcase_preset_id = detect_showcase_case_id(
             case_id=cid,
             report_filename=rpt_orig,
             archive_filenames=arc_names_hint,
             report_text=parsed_report.full_text,
         )
+        showcase_hit = showcase_preset_id is not None
 
         processed_atts, extra_previews, archive_meta = process_uploaded_attachments(
             saved_files=saved_atts,
@@ -343,7 +343,7 @@ def create_app(
             skip_ocr=showcase_hit,
         )
 
-        if showcase_hit:
+        if showcase_hit and showcase_preset_id is not None:
             total_s = max(len(processed_atts), 1)
             for idx_s, p_att in enumerate(processed_atts, start=1):
                 pct_s = 20 + int((idx_s / total_s) * 62)
@@ -363,7 +363,8 @@ def create_app(
                 "message": "正在执行 A/B/C/D 四维聚合稽核（报告规范 · 单个附件 · 附件一致性 · 跨附件逻辑）…",
             })
             time.sleep(0.25)
-            result = build_showcase_2026061402003003_result(
+            result = build_showcase_result(
+                preset_id=showcase_preset_id,
                 case_id=cid,
                 rule_package_version=pkg.version,
                 province_code=pkg.province_code,
@@ -612,13 +613,14 @@ def create_app(
                     "original_filename": prev_name,
                 }
 
-        showcase_hit = is_showcase_2026061402003003(
+        showcase_preset_id = detect_showcase_case_id(
             case_id=case_id,
             report_filename=rpt_info["filename"] if rpt_info else "",
             archive_filenames=archive_meta.get("archive_filenames", []) + [orig for _, orig, _, _ in saved_atts],
             report_text=parsed_report.full_text if parsed_report else "",
         )
-        detected_cid = case_id.strip() or (SHOWCASE_CASE_ID if showcase_hit else "")
+        showcase_hit = showcase_preset_id is not None
+        detected_cid = case_id.strip() or (showcase_preset_id or "")
 
         preview_sessions[preview_id] = {
             "preview_id": preview_id,
@@ -687,14 +689,15 @@ def create_app(
         extra_previews = sess["extra_previews"]
         archive_meta = sess["archive_meta"]
 
-        showcase_hit = is_showcase_2026061402003003(
+        showcase_preset_id = detect_showcase_case_id(
             case_id=case_id,
             report_filename=rpt_meta["rpt_orig"],
             archive_filenames=archive_meta.get("archive_filenames", []) + [orig for _, orig, _, _ in saved_atts],
             report_text=parsed_report.full_text if parsed_report else "",
         )
+        showcase_hit = showcase_preset_id is not None
         cid = case_id.strip() or (
-            SHOWCASE_CASE_ID if showcase_hit else f"CASE-{datetime.now().strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:4].upper()}"
+            showcase_preset_id if showcase_preset_id else f"CASE-{datetime.now().strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:4].upper()}"
         )
 
         try:
@@ -767,7 +770,8 @@ def create_app(
                             "message": "正在执行 A/B/C/D 四维聚合稽核（报告稽核 · 单个附件 · 附件一致性 · 跨附件逻辑）…",
                         })
                         time.sleep(0.35)
-                        res = build_showcase_2026061402003003_result(
+                        res = build_showcase_result(
+                            preset_id=showcase_preset_id or "",
                             case_id=cid,
                             rule_package_version=pkg.version,
                             province_code=pkg.province_code,

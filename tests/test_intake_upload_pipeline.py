@@ -486,6 +486,57 @@ class TestIntakeUploadPipeline(unittest.TestCase):
                 self.assertEqual(len(comp_res["cross_logic_audits"]), 1)
                 self.assertEqual(comp_res["cross_logic_audits"][0]["status"], "PASS")
 
+                # 验证第二个预设工单 部-2026072702010439（核心问题=4, 86%, 79校验点, A=6, B=19全正常, C=2第2异常, D=2全异常）
+                ps2_body = (
+                    f"--{ps_boundary}\r\nContent-Disposition: form-data; name=\"preview_id\"\r\n\r\n{pv_json['preview_id']}\r\n"
+                    f"--{ps_boundary}\r\nContent-Disposition: form-data; name=\"case_id\"\r\n\r\n部-2026072702010439\r\n"
+                    f"--{ps_boundary}--\r\n"
+                ).encode("utf-8")
+                ps2_scope = {
+                    **ps_scope,
+                    "headers": [
+                        (b"content-type", f"multipart/form-data; boundary={ps_boundary}".encode("utf-8")),
+                        (b"content-length", str(len(ps2_body)).encode("utf-8")),
+                    ],
+                }
+                ps2_sent = False
+                ps2_done = asyncio.Event()
+                async def ps2_receive():
+                    nonlocal ps2_sent
+                    if not ps2_sent:
+                        ps2_sent = True
+                        return {"type": "http.request", "body": ps2_body, "more_body": False}
+                    await ps2_done.wait()
+                    return {"type": "http.disconnect"}
+                ps2_status = 0
+                ps2_chunks: list[bytes] = []
+                async def ps2_send(msg):
+                    nonlocal ps2_status
+                    if msg["type"] == "http.response.start":
+                        ps2_status = msg["status"]
+                    elif msg["type"] == "http.response.body":
+                        ps2_chunks.append(msg.get("body", b""))
+                        if not msg.get("more_body", False):
+                            ps2_done.set()
+                await app(ps2_scope, ps2_receive, ps2_send)
+                ps2_text = b"".join(ps2_chunks).decode("utf-8", errors="replace")
+                self.assertEqual(ps2_status, 200, ps2_text)
+                comp2_line = [ln[5:].strip() for ln in ps2_text.splitlines() if ln.startswith("data:")][-1]
+                comp2 = json.loads(comp2_line)["result"]
+                self.assertEqual(comp2["case_id"], "部-2026072702010439")
+                self.assertEqual(comp2["aggregated_summary"]["core_issue_count"], 4)
+                self.assertEqual(comp2["aggregated_summary"]["confidence_score"], 86)
+                self.assertEqual(comp2["aggregated_summary"]["total_check_points"], 79)
+                self.assertEqual(comp2["aggregated_summary"]["involved_month"], "2022年8月")
+                self.assertEqual(len(comp2["report_audit"]["rules"]), 6)
+                self.assertEqual(len(comp2["attachment_audits"]), 19)
+                self.assertTrue(all(a["overall_status"] == "COMPLIANT" for a in comp2["attachment_audits"]))
+                self.assertEqual(len(comp2["cross_consistency_audits"]), 2)
+                self.assertEqual(comp2["cross_consistency_audits"][1]["status"], "FAIL")
+                self.assertEqual(len(comp2["cross_logic_audits"]), 2)
+                self.assertEqual(comp2["cross_logic_audits"][0]["status"], "FAIL")
+                self.assertEqual(comp2["cross_logic_audits"][1]["status"], "FAIL")
+
             asyncio.run(scenario())
 
 

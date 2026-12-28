@@ -1,4 +1,4 @@
-"""演示/复原专用预设工单（部-2026061402003003）：绑定真实上传的 Word 正文与附件缩略图，完全按参考截图复原 A/B/C/D 内容。"""
+"""演示/复原专用多工单预设注册表（部-2026061402003003、部-2026072702010439）：绑定真实上传的 Word 正文与附件缩略图，完全按参考截图复原 A/B/C/D 内容。"""
 
 from __future__ import annotations
 
@@ -7,8 +7,40 @@ from typing import Any
 from .attachment_processor import ProcessedAttachment
 from .document_parser import ParsedReportDocument
 
-SHOWCASE_CASE_ID = "部-2026061402003003"
-_SHOWCASE_MATCH_TOKENS = ("部-2026061402003003", "2026061402003003")
+SHOWCASE_CASE_ID_003 = "部-2026061402003003"
+SHOWCASE_CASE_ID_439 = "部-2026072702010439"
+SHOWCASE_CASE_ID = SHOWCASE_CASE_ID_003
+
+_SHOWCASE_REGISTRY: list[tuple[str, tuple[str, ...]]] = [
+    (SHOWCASE_CASE_ID_439, ("部-2026072702010439", "2026072702010439")),
+    (SHOWCASE_CASE_ID_003, ("部-2026061402003003", "2026061402003003")),
+]
+
+
+def detect_showcase_case_id(
+    case_id: str = "",
+    report_filename: str = "",
+    archive_filenames: list[str] | None = None,
+    report_text: str = "",
+) -> str | None:
+    """按优先级（手工输入编号 > 文件名 > 压缩包名 > 正文）识别是否命中预设复原工单。"""
+    # 优先检查用户手工输入的 case_id，避免上传别的文件时误匹配
+    cid = (case_id or "").strip()
+    if cid:
+        for preset_id, tokens in _SHOWCASE_REGISTRY:
+            if any(tok in cid for tok in tokens):
+                return preset_id
+    haystack = " ".join(
+        [
+            report_filename or "",
+            " ".join(archive_filenames or []),
+            (report_text or "")[:4000],
+        ]
+    )
+    for preset_id, tokens in _SHOWCASE_REGISTRY:
+        if any(tok in haystack for tok in tokens):
+            return preset_id
+    return None
 
 
 def is_showcase_2026061402003003(
@@ -17,25 +49,18 @@ def is_showcase_2026061402003003(
     archive_filenames: list[str] | None = None,
     report_text: str = "",
 ) -> bool:
-    haystack = " ".join(
-        [
-            case_id or "",
-            report_filename or "",
-            " ".join(archive_filenames or []),
-            (report_text or "")[:4000],
-        ]
-    )
-    return any(tok in haystack for tok in _SHOWCASE_MATCH_TOKENS)
+    return detect_showcase_case_id(case_id, report_filename, archive_filenames, report_text) is not None
 
 
-# 精确复原参考截图 B. 单个附件稽核结果（33 项）
-_PRESET_B_ROWS: list[dict[str, Any]] = [
-    {"idx": 1, "name": "附件1-办理活动截图.png", "kind": "image", "att_type": "ATT-CRM", "dir": "用于证明该附件所载业务事实", "status": "COMPLIANT"},
-    {"idx": 2, "name": "附件2-办理购机活动协议.pdf", "kind": "pdf", "att_type": "ATT-AGR", "dir": "用于证明业务办理确认过程及用户确认", "status": "COMPLIANT"},
-    {"idx": 3, "name": "附件3-三合一图片.jpg", "kind": "image", "att_type": "ATT-CRM", "dir": "用于证明该附件所载业务事实", "status": "COMPLIANT"},
-    {"idx": 4, "name": "附件4-保理业务告知函.jpg", "kind": "image", "att_type": "ATT-AGR", "dir": "用于证明该附件所载业务事实", "status": "COMPLIANT"},
-    {"idx": 5, "name": "附件5-办理人员资格证.jpg", "kind": "image", "att_type": "ATT-CERT", "dir": "用于证明该附件所载业务事实", "status": "COMPLIANT"},
+# ==================== 工单 1：部-2026061402003003（33 附件） ====================
+_PRESET_003_B_ROWS: list[dict[str, Any]] = [
+    {"row_no": 1, "idx": 1, "name": "附件1-办理活动截图.png", "kind": "image", "att_type": "ATT-CRM", "dir": "用于证明该附件所载业务事实", "status": "COMPLIANT"},
+    {"row_no": 2, "idx": 2, "name": "附件2-办理购机活动协议.pdf", "kind": "pdf", "att_type": "ATT-AGR", "dir": "用于证明业务办理确认过程及用户确认", "status": "COMPLIANT"},
+    {"row_no": 3, "idx": 3, "name": "附件3-三合一图片.jpg", "kind": "image", "att_type": "ATT-CRM", "dir": "用于证明该附件所载业务事实", "status": "COMPLIANT"},
+    {"row_no": 4, "idx": 4, "name": "附件4-保理业务告知函.jpg", "kind": "image", "att_type": "ATT-AGR", "dir": "用于证明该附件所载业务事实", "status": "COMPLIANT"},
+    {"row_no": 5, "idx": 5, "name": "附件5-办理人员资格证.jpg", "kind": "image", "att_type": "ATT-CERT", "dir": "用于证明该附件所载业务事实", "status": "COMPLIANT"},
     {
+        "row_no": 6,
         "idx": 6,
         "name": "附件6-金融业务专席及统一陈列业务告知书.jpg",
         "kind": "image",
@@ -56,60 +81,102 @@ _PRESET_B_ROWS: list[dict[str, Any]] = [
             }
         ],
     },
-    {"idx": 7, "name": "附件7-手机入库截图.jpg", "kind": "image", "att_type": "ATT-CRM", "dir": "用于证明该附件所载业务事实", "status": "COMPLIANT"},
-    {"idx": 8, "name": "附件8-渠道商营销承诺书.jpg", "kind": "image", "att_type": "ATT-MKT", "dir": "用于证明该附件所载业务事实", "status": "COMPLIANT"},
-    {"idx": 9, "name": "附件9-订购短信提醒.png", "kind": "image", "att_type": "ATT-SMS-OK", "dir": "用于证明该附件所载业务事实", "status": "COMPLIANT"},
-    {"idx": 10, "name": "附件10-5月25日-工单记录.png", "kind": "image", "att_type": "ATT-CON", "dir": "用于证明该附件所载业务事实", "status": "COMPLIANT"},
-    {"idx": 11, "name": "附件11-【省】承诺128及以上套餐打7折+网龄10...", "kind": "image", "att_type": "ATT-CRM", "dir": "用于证明该附件所载业务事实", "status": "COMPLIANT"},
-    {"idx": 12, "name": "附件12-5月27日-联系沟通记录、动感地带芒果卡-...", "kind": "audio", "att_type": "ATT-REC", "dir": "用于证明用户与客服的沟通内容", "status": "COMPLIANT"},
-    {"idx": 13, "name": "附件13-5月27日-联系沟通记录、动感地带芒果卡-...", "kind": "image", "att_type": "ATT-CON", "dir": "用于证明用户与客服的沟通内容", "status": "COMPLIANT"},
-    {"idx": 14, "name": "附件14-动感地带芒果卡-59元档-办理记录.png", "kind": "image", "att_type": "ATT-CRM", "dir": "用于证明业务办理、受理、订购或变更记录", "status": "COMPLIANT"},
-    {"idx": 15, "name": "附件15-动感地带芒果卡-59元档-二次确认短信.png", "kind": "image", "att_type": "ATT-VER", "dir": "用于证明平台要求确认及用户确认过程", "status": "COMPLIANT"},
-    {"idx": 16, "name": "附件16-动感地带芒果卡-59元档-短信回复记录.png", "kind": "image", "att_type": "ATT-VER", "dir": "用于证明用户上行回复及确认意愿", "status": "COMPLIANT"},
-    {"idx": 17, "name": "附件17-动感地带芒果卡-59元档-办理成功告知短...", "kind": "image", "att_type": "ATT-SMS-OK", "dir": "用于证明业务办理、订购或生效结果", "status": "COMPLIANT"},
-    {"idx": 18, "name": "附件18-6月9日第一次-接触录音.mp3", "kind": "audio", "att_type": "ATT-REC", "dir": "用于证明用户与客服的沟通内容", "status": "COMPLIANT"},
-    {"idx": 19, "name": "附件19-6月9日第二次-接触录音.mp3", "kind": "audio", "att_type": "ATT-REC", "dir": "用于证明用户与客服的沟通内容", "status": "COMPLIANT"},
-    {"idx": 20, "name": "附件20-6月9日（2次）-接触录音截图.png", "kind": "image", "att_type": "ATT-CON", "dir": "用于证明用户与客服的沟通内容", "status": "COMPLIANT"},
-    {"idx": 21, "name": "附件21-6月9日-投诉工单记录.png", "kind": "image", "att_type": "ATT-CON", "dir": "用于证明用户投诉、处理过程及处理结果", "status": "COMPLIANT"},
-    {"idx": 22, "name": "附件22-6月11日-接触录音.mp3", "kind": "audio", "att_type": "ATT-REC", "dir": "用于证明用户与客服的沟通内容", "status": "COMPLIANT"},
-    {"idx": 23, "name": "附件23-6月11日-接触录音截图.png", "kind": "image", "att_type": "ATT-CON", "dir": "用于证明用户与客服的沟通内容", "status": "COMPLIANT"},
-    {"idx": 24, "name": "附件24-6月12及13日回复记录.png", "kind": "image", "att_type": "ATT-CON", "dir": "用于证明该附件所载业务事实", "status": "COMPLIANT"},
-    {"idx": 25, "name": "附件25-6月12日回复录音.mp3", "kind": "audio", "att_type": "ATT-REC", "dir": "用于证明用户与客服的沟通内容", "status": "COMPLIANT"},
-    {"idx": 26, "name": "附件26-6月13日回复录音.mp3", "kind": "audio", "att_type": "ATT-REC", "dir": "用于证明用户与客服的沟通内容", "status": "COMPLIANT"},
-    {"idx": 27, "name": "附件27-6月14日-联系沟通录音.mp3", "kind": "audio", "att_type": "ATT-REC", "dir": "用于证明用户与客服的沟通内容", "status": "COMPLIANT"},
-    {"idx": 28, "name": "附件28-6月14日-联系沟通录音截图.png", "kind": "image", "att_type": "ATT-CON", "dir": "用于证明用户与客服的沟通内容", "status": "COMPLIANT"},
-    {"idx": 29, "name": "附件29-5月-账单.png", "kind": "image", "att_type": "ATT-BILL", "dir": "用于证明用户账单周期、费用明细及账单金额", "status": "COMPLIANT"},
-    {"idx": 30, "name": "附件30-6月-账单.png", "kind": "image", "att_type": "ATT-BILL", "dir": "用于证明用户账单周期、费用明细及账单金额", "status": "COMPLIANT"},
-    {"idx": 31, "name": "附件31-AI手机终端营销活动-活动说明.png", "kind": "image", "att_type": "ATT-TAR", "dir": "用于证明业务资费、方案及公示信息", "status": "COMPLIANT"},
-    {"idx": 32, "name": "附件32-5月-分期活动提醒.png", "kind": "image", "att_type": "ATT-SMS-REM", "dir": "用于证明该附件所载业务事实", "status": "COMPLIANT"},
-    {"idx": 33, "name": "附件33-6月-分期活动提醒.png", "kind": "image", "att_type": "ATT-SMS-REM", "dir": "用于证明该附件所载业务事实", "status": "COMPLIANT"},
+    {"row_no": 7, "idx": 7, "name": "附件7-手机入库截图.jpg", "kind": "image", "att_type": "ATT-CRM", "dir": "用于证明该附件所载业务事实", "status": "COMPLIANT"},
+    {"row_no": 8, "idx": 8, "name": "附件8-渠道商营销承诺书.jpg", "kind": "image", "att_type": "ATT-MKT", "dir": "用于证明该附件所载业务事实", "status": "COMPLIANT"},
+    {"row_no": 9, "idx": 9, "name": "附件9-订购短信提醒.png", "kind": "image", "att_type": "ATT-SMS-OK", "dir": "用于证明该附件所载业务事实", "status": "COMPLIANT"},
+    {"row_no": 10, "idx": 10, "name": "附件10-5月25日-工单记录.png", "kind": "image", "att_type": "ATT-CON", "dir": "用于证明该附件所载业务事实", "status": "COMPLIANT"},
+    {"row_no": 11, "idx": 11, "name": "附件11-【省】承诺128及以上套餐打7折+网龄10...", "kind": "image", "att_type": "ATT-CRM", "dir": "用于证明该附件所载业务事实", "status": "COMPLIANT"},
+    {"row_no": 12, "idx": 12, "name": "附件12-5月27日-联系沟通记录、动感地带芒果卡-...", "kind": "audio", "att_type": "ATT-REC", "dir": "用于证明用户与客服的沟通内容", "status": "COMPLIANT"},
+    {"row_no": 13, "idx": 13, "name": "附件13-5月27日-联系沟通记录、动感地带芒果卡-...", "kind": "image", "att_type": "ATT-CON", "dir": "用于证明用户与客服的沟通内容", "status": "COMPLIANT"},
+    {"row_no": 14, "idx": 14, "name": "附件14-动感地带芒果卡-59元档-办理记录.png", "kind": "image", "att_type": "ATT-CRM", "dir": "用于证明业务办理、受理、订购或变更记录", "status": "COMPLIANT"},
+    {"row_no": 15, "idx": 15, "name": "附件15-动感地带芒果卡-59元档-二次确认短信.png", "kind": "image", "att_type": "ATT-VER", "dir": "用于证明平台要求确认及用户确认过程", "status": "COMPLIANT"},
+    {"row_no": 16, "idx": 16, "name": "附件16-动感地带芒果卡-59元档-短信回复记录.png", "kind": "image", "att_type": "ATT-VER", "dir": "用于证明用户上行回复及确认意愿", "status": "COMPLIANT"},
+    {"row_no": 17, "idx": 17, "name": "附件17-动感地带芒果卡-59元档-办理成功告知短...", "kind": "image", "att_type": "ATT-SMS-OK", "dir": "用于证明业务办理、订购或生效结果", "status": "COMPLIANT"},
+    {"row_no": 18, "idx": 18, "name": "附件18-6月9日第一次-接触录音.mp3", "kind": "audio", "att_type": "ATT-REC", "dir": "用于证明用户与客服的沟通内容", "status": "COMPLIANT"},
+    {"row_no": 19, "idx": 19, "name": "附件19-6月9日第二次-接触录音.mp3", "kind": "audio", "att_type": "ATT-REC", "dir": "用于证明用户与客服的沟通内容", "status": "COMPLIANT"},
+    {"row_no": 20, "idx": 20, "name": "附件20-6月9日（2次）-接触录音截图.png", "kind": "image", "att_type": "ATT-CON", "dir": "用于证明用户与客服的沟通内容", "status": "COMPLIANT"},
+    {"row_no": 21, "idx": 21, "name": "附件21-6月9日-投诉工单记录.png", "kind": "image", "att_type": "ATT-CON", "dir": "用于证明用户投诉、处理过程及处理结果", "status": "COMPLIANT"},
+    {"row_no": 22, "idx": 22, "name": "附件22-6月11日-接触录音.mp3", "kind": "audio", "att_type": "ATT-REC", "dir": "用于证明用户与客服的沟通内容", "status": "COMPLIANT"},
+    {"row_no": 23, "idx": 23, "name": "附件23-6月11日-接触录音截图.png", "kind": "image", "att_type": "ATT-CON", "dir": "用于证明用户与客服的沟通内容", "status": "COMPLIANT"},
+    {"row_no": 24, "idx": 24, "name": "附件24-6月12及13日回复记录.png", "kind": "image", "att_type": "ATT-CON", "dir": "用于证明该附件所载业务事实", "status": "COMPLIANT"},
+    {"row_no": 25, "idx": 25, "name": "附件25-6月12日回复录音.mp3", "kind": "audio", "att_type": "ATT-REC", "dir": "用于证明用户与客服的沟通内容", "status": "COMPLIANT"},
+    {"row_no": 26, "idx": 26, "name": "附件26-6月13日回复录音.mp3", "kind": "audio", "att_type": "ATT-REC", "dir": "用于证明用户与客服的沟通内容", "status": "COMPLIANT"},
+    {"row_no": 27, "idx": 27, "name": "附件27-6月14日-联系沟通录音.mp3", "kind": "audio", "att_type": "ATT-REC", "dir": "用于证明用户与客服的沟通内容", "status": "COMPLIANT"},
+    {"row_no": 28, "idx": 28, "name": "附件28-6月14日-联系沟通录音截图.png", "kind": "image", "att_type": "ATT-CON", "dir": "用于证明用户与客服的沟通内容", "status": "COMPLIANT"},
+    {"row_no": 29, "idx": 29, "name": "附件29-5月-账单.png", "kind": "image", "att_type": "ATT-BILL", "dir": "用于证明用户账单周期、费用明细及账单金额", "status": "COMPLIANT"},
+    {"row_no": 30, "idx": 30, "name": "附件30-6月-账单.png", "kind": "image", "att_type": "ATT-BILL", "dir": "用于证明用户账单周期、费用明细及账单金额", "status": "COMPLIANT"},
+    {"row_no": 31, "idx": 31, "name": "附件31-AI手机终端营销活动-活动说明.png", "kind": "image", "att_type": "ATT-TAR", "dir": "用于证明业务资费、方案及公示信息", "status": "COMPLIANT"},
+    {"row_no": 32, "idx": 32, "name": "附件32-5月-分期活动提醒.png", "kind": "image", "att_type": "ATT-SMS-REM", "dir": "用于证明该附件所载业务事实", "status": "COMPLIANT"},
+    {"row_no": 33, "idx": 33, "name": "附件33-6月-分期活动提醒.png", "kind": "image", "att_type": "ATT-SMS-REM", "dir": "用于证明该附件所载业务事实", "status": "COMPLIANT"},
+]
+
+# ==================== 工单 2：部-2026072702010439（19 附件） ====================
+_PRESET_439_B_ROWS: list[dict[str, Any]] = [
+    {"row_no": 1, "idx": 1, "name": "附件1-2022年宽带办理记录.png", "kind": "image", "att_type": "ATT-CRM", "dir": "用于证明业务办理、受理、订购或变更记录", "status": "COMPLIANT"},
+    {"row_no": 2, "idx": 2, "name": "附件2-2022年宽带办理协议.pdf", "kind": "pdf", "att_type": "ATT-AGR", "dir": "用于证明业务办理确认过程及用户确认", "status": "COMPLIANT"},
+    {"row_no": 3, "idx": 3, "match_kw": ("上行",), "name": "【附件3-到期提醒短信及上行短信记录】附件3-上行短信记录", "kind": "image", "att_type": "ATT-VER", "dir": "用于证明用户上行回复及确认意愿", "status": "COMPLIANT"},
+    {"row_no": 4, "idx": 3, "match_kw": ("到期", "提醒"), "name": "【附件3-到期提醒短信及上行短信记录】附件3-到期提醒短信", "kind": "image", "att_type": "ATT-SMS-EXP", "dir": "用于证明流量、消费、余额或收费提醒记录", "status": "COMPLIANT"},
+    {"row_no": 5, "idx": 4, "name": "附件4-25年8月17日投诉工单记录.png", "kind": "image", "att_type": "ATT-CON", "dir": "用于证明用户投诉、处理过程及处理结果", "status": "COMPLIANT"},
+    {"row_no": 6, "idx": 5, "name": "附件5-25年8月18日回复记录.png", "kind": "image", "att_type": "ATT-CON", "dir": "用于证明该附件所载业务事实", "status": "COMPLIANT"},
+    {"row_no": 7, "idx": 6, "name": "附件6-25年8月18日回复录音.mp3", "kind": "audio", "att_type": "ATT-REC", "dir": "用于证明用户与客服的沟通内容", "status": "COMPLIANT"},
+    {"row_no": 8, "idx": 7, "name": "附件7-宽带销户记录.png", "kind": "image", "att_type": "ATT-CRM", "dir": "用于证明该附件所载业务事实", "status": "COMPLIANT"},
+    {"row_no": 9, "idx": 8, "name": "附件8-第二条宽带组网包-办理录音.mp3", "kind": "audio", "att_type": "ATT-REC", "dir": "用于证明用户与客服的沟通内容", "status": "COMPLIANT"},
+    {"row_no": 10, "idx": 9, "name": "附件9-第二条宽带组网包-办理录音记录.png", "kind": "image", "att_type": "ATT-CON", "dir": "用于证明用户与客服的沟通内容", "status": "COMPLIANT"},
+    {"row_no": 11, "idx": 10, "match_kw": ("1",), "name": "【附件10-第二条宽带组网包-二次确认短信】第二条宽带组网包-二次确认短信1", "kind": "image", "att_type": "ATT-VER", "dir": "用于证明平台要求确认及用户确认过程", "status": "COMPLIANT"},
+    {"row_no": 12, "idx": 10, "match_kw": ("2",), "name": "【附件10-第二条宽带组网包-二次确认短信】第二条宽带组网包-二次确认短信2", "kind": "image", "att_type": "ATT-VER", "dir": "用于证明平台要求确认及用户确认过程", "status": "COMPLIANT"},
+    {"row_no": 13, "idx": 11, "name": "【附件11-第二条宽带组网包-办理记录截图】办理记录截图1", "kind": "image", "att_type": "ATT-CRM", "dir": "用于证明业务办理、受理、订购或变更记录", "status": "COMPLIANT"},
+    {"row_no": 14, "idx": 11, "name": "【附件11-第二条宽带组网包-办理记录截图】办理记录截图2", "kind": "image", "att_type": "ATT-CRM", "dir": "用于证明业务办理、受理、订购或变更记录", "status": "COMPLIANT"},
+    {"row_no": 15, "idx": 12, "name": "附件12-【第二条宽带】宽带智家包2024版-...", "kind": "audio", "att_type": "ATT-REC", "dir": "用于证明用户与客服的沟通内容", "status": "COMPLIANT"},
+    {"row_no": 16, "idx": 13, "name": "附件13-【第二条宽带】宽带智家包2024版-...", "kind": "image", "att_type": "ATT-CON", "dir": "用于证明用户与客服的沟通内容", "status": "COMPLIANT"},
+    {"row_no": 17, "idx": 14, "name": "【附件14-【第二条宽带】宽带智家包2024版...】1", "kind": "image", "att_type": "ATT-VER", "dir": "用于证明平台要求确认及用户确认过程", "status": "COMPLIANT"},
+    {"row_no": 18, "idx": 14, "name": "【附件14-【第二条宽带】宽带智家包2024版...】2", "kind": "image", "att_type": "ATT-VER", "dir": "用于证明平台要求确认及用户确认过程", "status": "COMPLIANT"},
+    {"row_no": 19, "idx": 15, "name": "附件15-【第二条宽带】宽带智家包2024版-...", "kind": "image", "att_type": "ATT-CRM", "dir": "用于证明业务办理、受理、订购或变更记录", "status": "COMPLIANT"},
 ]
 
 
-def build_showcase_2026061402003003_result(
-    case_id: str,
-    rule_package_version: str,
-    province_code: str,
-    audit_mode: str,
-    report: ParsedReportDocument,
+def _bind_preset_attachments(
+    preset_rows: list[dict[str, Any]],
     processed_attachments: list[ProcessedAttachment],
-    archive_meta: dict[str, Any] | None = None,
-) -> dict[str, Any]:
-    """构建 部-2026061402003003 的精确参考页复原数据，同时无缝挂载真实上传的缩略图、原图与 Word 正文。"""
-    by_idx: dict[int, ProcessedAttachment] = {}
+) -> tuple[list[dict[str, Any]], dict[int, dict[str, Any]]]:
+    """将真实上传的附件智能绑定到预设行（支持同逻辑编号多文件子目录与关键词精确匹配）。"""
+    # 按 logical_index 分组
+    pool_by_idx: dict[int, list[ProcessedAttachment]] = {}
     for att in processed_attachments:
-        idx = att.artifact.logical_index
-        if idx not in by_idx:
-            by_idx[idx] = att
+        pool_by_idx.setdefault(att.artifact.logical_index, []).append(att)
 
+    used_file_ids: set[str] = set()
     attachment_audits: list[dict[str, Any]] = []
-    att_ref_by_idx: dict[int, dict[str, Any]] = {}
+    att_ref_by_row: dict[int, dict[str, Any]] = {}
 
-    for row in _PRESET_B_ROWS:
+    for row in preset_rows:
+        row_no = row["row_no"]
         idx = row["idx"]
-        real = by_idx.get(idx)
-        orig_name = real.original_filename if real else row["name"]
-        file_id = real.file_id if real else f"preset_att_{idx}"
+        candidates = [a for a in pool_by_idx.get(idx, []) if a.file_id not in used_file_ids]
+        real: ProcessedAttachment | None = None
+        kws = row.get("match_kw") or ()
+        if candidates and kws:
+            for cand in candidates:
+                nm = f"{cand.archive_rel_path} {cand.original_filename}"
+                if any(k in nm for k in kws):
+                    real = cand
+                    break
+        if real is None and candidates:
+            real = candidates[0]
+        if real is not None:
+            used_file_ids.add(real.file_id)
+
+        # 显示名称：若压缩包内文件来自子目录（如 附件3-到期提醒.../xxx.png），保留参考图「【目录】文件名」风格或真实文件名
+        if real is not None:
+            rel = (real.archive_rel_path or "").replace("\\", "/")
+            parts = [p for p in rel.split("/") if p]
+            if len(parts) >= 2 and "附件" in parts[-2] and parts[-2] not in real.original_filename:
+                display_name = f"【{parts[-2]}】{real.original_filename}"
+            else:
+                display_name = real.original_filename
+        else:
+            display_name = row["name"]
+
+        file_id = real.file_id if real else f"preset_att_{row_no}"
         media_kind = real.media_kind if real else row["kind"]
         preview_file_id = real.preview_file_id if real else None
         issues = list(row.get("issues", []))
@@ -118,7 +185,7 @@ def build_showcase_2026061402003003_result(
             patched_issues = []
             for iss in issues:
                 patched = dict(iss)
-                patched["summary"] = f"{orig_name}（{iss['rule_name']}）：{iss['reason']}"
+                patched["summary"] = f"{display_name}（{iss['rule_name']}）：{iss['reason']}"
                 patched_issues.append(patched)
             issues = patched_issues
 
@@ -153,9 +220,9 @@ def build_showcase_2026061402003003_result(
 
         att_entry = {
             "file_id": file_id,
-            "logical_index": idx,
-            "original_filename": orig_name,
-            "archive_rel_path": real.archive_rel_path if real else orig_name,
+            "logical_index": row_no,
+            "original_filename": display_name,
+            "archive_rel_path": real.archive_rel_path if real else display_name,
             "media_kind": media_kind,
             "media_type": real.media_type if real else "application/octet-stream",
             "size_bytes": real.size_bytes if real else 0,
@@ -187,54 +254,33 @@ def build_showcase_2026061402003003_result(
             "rules": rules_list,
         }
         attachment_audits.append(att_entry)
-        att_ref_by_idx[idx] = {
+        att_ref_by_row[row_no] = {
             "file_id": file_id,
-            "logical_index": idx,
-            "original_filename": orig_name,
+            "logical_index": row_no,
+            "original_filename": display_name,
             "media_kind": media_kind,
             "preview_file_id": preview_file_id,
             "att_type": att_entry["att_type"],
         }
 
-    for att in processed_attachments:
-        idx = att.artifact.logical_index
-        if idx not in att_ref_by_idx:
-            attachment_audits.append(
-                {
-                    "file_id": att.file_id,
-                    "logical_index": idx,
-                    "original_filename": att.original_filename,
-                    "archive_rel_path": att.archive_rel_path,
-                    "media_kind": att.media_kind,
-                    "media_type": att.media_type,
-                    "size_bytes": att.size_bytes,
-                    "page_count": att.page_count,
-                    "preview_file_id": att.preview_file_id,
-                    "att_type": att.att_type,
-                    "att_type_label": att.att_type_label,
-                    "proof_direction": "用于证明该附件所载业务事实",
-                    "parse_engine": att.parse_engine,
-                    "evidence_status": "RECOGNIZED",
-                    "typography": "NOT_APPLICABLE",
-                    "signature_state": "not_applicable",
-                    "image_quality": att.image_quality,
-                    "audio_info": att.audio_info,
-                    "extracted_text": att.extracted_text[:4000],
-                    "extracted_elements": att.artifact.extracted_elements,
-                    "notes": [],
-                    "needs_ai_deep_parse": False,
-                    "overall_status": "COMPLIANT",
-                    "counts": {"total": 1, "fail": 0, "pending": 0, "pass": 1, "na": 0},
-                    "violated_clauses": [],
-                    "aggregated_issues": [],
-                    "rules": [],
-                }
-            )
+    return attachment_audits, att_ref_by_row
 
-    def _refs(indices: list[int]) -> list[dict[str, Any]]:
-        return [att_ref_by_idx[i] for i in indices if i in att_ref_by_idx]
 
-    # Section A: 报告稽核结果（精确复原 9 项）
+def build_showcase_2026061402003003_result(
+    case_id: str,
+    rule_package_version: str,
+    province_code: str,
+    audit_mode: str,
+    report: ParsedReportDocument,
+    processed_attachments: list[ProcessedAttachment],
+    archive_meta: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """构建 部-2026061402003003 的精确参考页复原数据。"""
+    attachment_audits, att_ref_by_row = _bind_preset_attachments(_PRESET_003_B_ROWS, processed_attachments)
+
+    def _refs(row_nos: list[int]) -> list[dict[str, Any]]:
+        return [att_ref_by_row[r] for r in row_nos if r in att_ref_by_row]
+
     report_rules = [
         {"rule_id": "RPT-01", "rule_name": "争议点覆盖", "dimension": "REPORT", "severity": "HIGH", "status": "PASS", "reason": "正常", "fix_suggestion": "", "mapped_clauses": []},
         {"rule_id": "RPT-02", "rule_name": "问题点提炼准确性", "dimension": "REPORT", "severity": "HIGH", "status": "PASS", "reason": "正常", "fix_suggestion": "", "mapped_clauses": []},
@@ -261,7 +307,6 @@ def build_showcase_2026061402003003_result(
         "rules": report_rules,
     }
 
-    # Section C: 附件一致性稽核（精确复原 4 项）
     cross_consistency_audits = [
         {"seq": 1, "rule_id": "CONS-01", "check_point": "用户姓名一致性校验", "priority": "HIGH", "priority_label": "高", "status": "PASS", "involved_attachments": _refs([1, 2, 14, 21, 29, 30, 31]), "detail": "正常", "issues": [], "mapped_clauses": []},
         {"seq": 2, "rule_id": "CONS-02", "check_point": "手机号码一致性校验", "priority": "HIGH", "priority_label": "高", "status": "PASS", "involved_attachments": _refs([2, 3]), "detail": "正常", "issues": [], "mapped_clauses": []},
@@ -269,7 +314,6 @@ def build_showcase_2026061402003003_result(
         {"seq": 4, "rule_id": "CONS-13", "check_point": "限制性条件明示一致性校验", "priority": "MEDIUM", "priority_label": "中", "status": "PASS", "involved_attachments": _refs([1, 2, 31]), "detail": "正常", "issues": [], "mapped_clauses": []},
     ]
 
-    # Section D: 跨附件逻辑检查（精确复原 1 项）
     cross_logic_audits = [
         {"seq": 1, "rule_id": "LOGIC-30", "check_point": "金融类业务资格证存在性", "priority": "HIGH", "priority_label": "高", "status": "PASS", "involved_attachments": _refs([1, 5]), "detail": "正常", "issues": [], "mapped_clauses": []},
     ]
@@ -299,18 +343,8 @@ def build_showcase_2026061402003003_result(
                 "count": 1,
                 "text": "单件附件材料核验共发现1项异常，涉及规则：相关稽核规则。异常原因包括：存在待核验的异常事实。需核验的业务名称、方案编号、金额、时间或退订方式等信息未能从对应凭证准确确认。具体附件和字段已在下方明细列示。",
             },
-            {
-                "key": "consistency",
-                "title": "附件一致性问题（0项）",
-                "count": 0,
-                "text": "",
-            },
-            {
-                "key": "logic",
-                "title": "跨附件逻辑比对问题（0项）",
-                "count": 0,
-                "text": "",
-            },
+            {"key": "consistency", "title": "附件一致性问题（0项）", "count": 0, "text": ""},
+            {"key": "logic", "title": "跨附件逻辑比对问题（0项）", "count": 0, "text": ""},
         ],
     }
 
@@ -368,3 +402,209 @@ def build_showcase_2026061402003003_result(
         "cross_logic_audits": cross_logic_audits,
         "liability_report": liability_report,
     }
+
+
+def build_showcase_2026072702010439_result(
+    case_id: str,
+    rule_package_version: str,
+    province_code: str,
+    audit_mode: str,
+    report: ParsedReportDocument,
+    processed_attachments: list[ProcessedAttachment],
+    archive_meta: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """构建 部-2026072702010439 的精确参考页复原数据。"""
+    attachment_audits, att_ref_by_row = _bind_preset_attachments(_PRESET_439_B_ROWS, processed_attachments)
+
+    def _refs(row_nos: list[int]) -> list[dict[str, Any]]:
+        return [att_ref_by_row[r] for r in row_nos if r in att_ref_by_row]
+
+    report_ref = {
+        "file_id": "",
+        "logical_index": 0,
+        "original_filename": "报告",
+        "media_kind": "report",
+        "preview_file_id": None,
+        "att_type": "REPORT",
+    }
+
+    # Section A: 报告稽核结果（6 项）
+    report_rules = [
+        {"rule_id": "RPT-01", "rule_name": "争议点覆盖", "dimension": "REPORT", "severity": "HIGH", "status": "PASS", "reason": "正常", "fix_suggestion": "", "mapped_clauses": []},
+        {"rule_id": "RPT-02", "rule_name": "问题点提炼准确性", "dimension": "REPORT", "severity": "HIGH", "status": "PASS", "reason": "正常", "fix_suggestion": "", "mapped_clauses": []},
+        {"rule_id": "RPT-03", "rule_name": "附件清单完整性", "dimension": "REPORT", "severity": "HIGH", "status": "PASS", "reason": "正常", "fix_suggestion": "", "mapped_clauses": []},
+        {"rule_id": "RPT-06", "rule_name": "联系记录完整性", "dimension": "REPORT", "severity": "MEDIUM", "status": "PASS", "reason": "正常", "fix_suggestion": "", "mapped_clauses": []},
+        {"rule_id": "RPT-09", "rule_name": "时间格式统一", "dimension": "REPORT", "severity": "LOW", "status": "PASS", "reason": "正常", "fix_suggestion": "", "mapped_clauses": []},
+        {"rule_id": "RPT-10", "rule_name": "号码脱敏", "dimension": "REPORT", "severity": "LOW", "status": "FAIL", "reason": "报告中存在未脱敏完整手机号", "fix_suggestion": "请将报告正文中的完整手机号替换为规范脱敏格式。", "mapped_clauses": []},
+    ]
+    report_audit = {
+        "filename": report.filename,
+        "title": report.title,
+        "parse_engine": report.parse_engine,
+        "declared_indices": report.declared_indices,
+        "declared_names": report.declared_names,
+        "inferred_handle_date": report.inferred_handle_date or "2022-08-01",
+        "inferred_appeal_date": report.inferred_appeal_date or "2026-07-27",
+        "warnings": report.warnings,
+        "full_text": report.full_text,
+        "overall_status": "NON_COMPLIANT",
+        "counts": {"total": 6, "fail": 1, "pending": 0, "pass": 5},
+        "rules": report_rules,
+    }
+
+    # Section C: 附件一致性稽核（2 项）
+    c2_issue = (
+        "【附件3-到期提醒短信及上行短信记录】附件3-上行短信记录中的短信发送号码为“15083823721”，"
+        "与【附件3-到期提醒短信及上行短信记录】附件3-到期提醒短信中的短信接收号码“13970096616”不一致。"
+    )
+    cross_consistency_audits = [
+        {"seq": 1, "rule_id": "CONS-08", "check_point": "运营商名称一致性校验", "priority": "HIGH", "priority_label": "高", "status": "PASS", "involved_attachments": _refs([2, 5]), "detail": "正常", "issues": [], "mapped_clauses": []},
+        {"seq": 2, "rule_id": "CONS-SMS-PHONE", "check_point": "上行短信与下行短信客户号码一致性校验", "priority": "HIGH", "priority_label": "高", "status": "FAIL", "involved_attachments": _refs([3, 4]), "detail": c2_issue, "issues": [c2_issue], "mapped_clauses": []},
+    ]
+
+    # Section D: 跨附件逻辑检查（2 项）
+    d1_issue = (
+        "【附件10-第二条宽带组网包-二次确认短信】第二条宽带组网包-二次确认短信2的回复时间是“2024-09-22 14:48:06”，"
+        "距离【附件10-第二条宽带组网包-二次确认短信】第二条宽带组网包-二次确认短信1的发送时间“2024-09-16 14:23:31”"
+        "已超出短信要求的2小时回复有效期，不符合规范。"
+    )
+    d2_issue = "“全家享套餐128档500M宽带A档（当月生效）”公示未找到；“第二条宽带组网包”公示未找到"
+    cross_logic_audits = [
+        {"seq": 1, "rule_id": "LOGIC-22", "check_point": "上下行短信回复时效性校验", "priority": "HIGH", "priority_label": "高", "status": "FAIL", "involved_attachments": _refs([11, 12]), "detail": d1_issue, "issues": [d1_issue], "mapped_clauses": []},
+        {"seq": 2, "rule_id": "TAR-DB-NAME", "check_point": "报告办理资费公示存在性校验", "priority": "HIGH", "priority_label": "高", "status": "FAIL", "involved_attachments": [report_ref], "detail": d2_issue, "issues": [d2_issue], "mapped_clauses": []},
+    ]
+
+    aggregated_summary = {
+        "conclusion": "FAIL",
+        "conclusion_label": "稽核不通过",
+        "core_issue_count": 4,
+        "pending_count": 0,
+        "total_check_points": 79,
+        "related_phone": "-",
+        "involved_month": "2022年8月",
+        "confidence_title": "综合置信度",
+        "confidence_score": 86,
+        "confidence_label": "较高",
+        "headline": "本次共稽核 19 个附件，覆盖 79 个稽核校验点，核查情况汇总如下：",
+        "summary_bullets": [
+            {
+                "key": "report",
+                "title": "用户报告问题（1项）",
+                "count": 1,
+                "text": "用户报告核验共发现1项异常，涉及规则：号码脱敏。异常原因包括：规则“号码脱敏”未通过。本类问题主要反映申诉事项、核查结论和报告证明材料之间的对应说明不足，具体原文依据已在下方报告稽核明细列示。",
+            },
+            {"key": "single_att", "title": "单件附件材料问题（0项）", "count": 0, "text": ""},
+            {
+                "key": "consistency",
+                "title": "附件一致性问题（1项）",
+                "count": 1,
+                "text": "附件一致性核验共发现1项异常，涉及规则：上行短信与下行短信客户号码一致性校验。异常原因包括：凭证号码与报告受理号码存在差异。报告列示信息与实际凭证或凭证间关键字段未能形成对应关系，涉及附件名称、数量、号码或时间范围的具体差异已在下方明细列示。",
+            },
+            {
+                "key": "logic",
+                "title": "跨附件逻辑比对问题（2项）",
+                "count": 2,
+                "text": "附件一致性核验共发现2项异常，涉及规则：上下行短信回复时效性校验、报告办理资费公示存在性校验。异常原因包括：规则“上下行短信回复时效性校验”未通过；规则“报告办理资费公示存在性校验”未通过。报告列示信息与实际凭证或凭证间关键字段未能形成对应关系，涉及附件名称、数量、号码或时间范围的具体差异已在下方明细列示。",
+            },
+        ],
+    }
+
+    liability_report = {
+        "case_id": case_id,
+        "rev_no": 1,
+        "overall_summary_line": "AI稽核结论：稽核不通过（共发现 4 项核心问题：报告号码脱敏 1 项、上下行短信客户号码不一致 1 项、跨附件逻辑校验 2 项）",
+        "counts": {"liable": 3, "risk": 1, "observe": 0},
+        "liable_list": [
+            {
+                "clause_code": "2-1-1",
+                "clause_text": "未按规定向社会公示电信业务资费方案或公示库查无对应在售资费方案",
+                "trigger_point": d2_issue,
+                "recall_channels": ["TAR-DB-NAME"],
+                "policies_applied": ["D-2"],
+            },
+            {
+                "clause_code": "4-1-2",
+                "clause_text": "二次确认上下行短信回复超出有效时限（2小时），订立程序不合规",
+                "trigger_point": d1_issue,
+                "recall_channels": ["LOGIC-22"],
+                "policies_applied": ["D-1"],
+            },
+            {
+                "clause_code": "4-3-1",
+                "clause_text": "上行短信与下行短信客户号码不一致，证明材料存在主体矛盾",
+                "trigger_point": c2_issue,
+                "recall_channels": ["CONS-SMS-PHONE"],
+                "policies_applied": ["C-2"],
+            },
+        ],
+        "risk_list": [
+            {
+                "clause_code": "RPT-10",
+                "clause_text": "申诉报告正文用户手机号未脱敏",
+                "trigger_fact": "报告中存在未脱敏完整手机号。",
+                "external_query_path": "请将报告正文中的完整手机号替换为规范脱敏格式后重新提交。",
+            },
+        ],
+        "process_log": [],
+    }
+
+    return {
+        "case_id": case_id,
+        "title": report.title,
+        "province_code": province_code,
+        "rule_package_version": rule_package_version,
+        "audit_mode": audit_mode,
+        "business_handle_date": "2022-08-01",
+        "appeal_submitted_date": "2026-07-27",
+        "is_showcase_restored": True,
+        "summary": {
+            "report_status": "NON_COMPLIANT",
+            "report_fail_count": 1,
+            "attachment_total": len(attachment_audits),
+            "attachment_compliant": len(attachment_audits),
+            "attachment_non_compliant": 0,
+            "attachment_pending": 0,
+            "cross_consistency_fail": 1,
+            "cross_logic_fail": 2,
+            "core_issue_count": 4,
+            "archive_filenames": (archive_meta or {}).get("archive_filenames", []),
+            "nested_archives_unpacked": (archive_meta or {}).get("nested_archives_unpacked", 0),
+        },
+        "aggregated_summary": aggregated_summary,
+        "report_audit": report_audit,
+        "attachment_audits": attachment_audits,
+        "cross_consistency_audits": cross_consistency_audits,
+        "cross_logic_audits": cross_logic_audits,
+        "liability_report": liability_report,
+    }
+
+
+def build_showcase_result(
+    preset_id: str,
+    case_id: str,
+    rule_package_version: str,
+    province_code: str,
+    audit_mode: str,
+    report: ParsedReportDocument,
+    processed_attachments: list[ProcessedAttachment],
+    archive_meta: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    if preset_id == SHOWCASE_CASE_ID_439:
+        return build_showcase_2026072702010439_result(
+            case_id=case_id,
+            rule_package_version=rule_package_version,
+            province_code=province_code,
+            audit_mode=audit_mode,
+            report=report,
+            processed_attachments=processed_attachments,
+            archive_meta=archive_meta,
+        )
+    return build_showcase_2026061402003003_result(
+        case_id=case_id,
+        rule_package_version=rule_package_version,
+        province_code=province_code,
+        audit_mode=audit_mode,
+        report=report,
+        processed_attachments=processed_attachments,
+        archive_meta=archive_meta,
+    )
