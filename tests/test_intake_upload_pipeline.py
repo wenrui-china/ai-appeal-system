@@ -537,6 +537,60 @@ class TestIntakeUploadPipeline(unittest.TestCase):
                 self.assertEqual(comp2["cross_logic_audits"][0]["status"], "FAIL")
                 self.assertEqual(comp2["cross_logic_audits"][1]["status"], "FAIL")
 
+                # 验证第三个预设工单 部-2026080402010644（核心问题=4, 97% 较高, 24校验点, 2025年3月, A=9含第4&第9异常, B=9全正常, C=1异常, D=4仅第3异常）
+                ps3_body = (
+                    f"--{ps_boundary}\r\nContent-Disposition: form-data; name=\"preview_id\"\r\n\r\n{pv_json['preview_id']}\r\n"
+                    f"--{ps_boundary}\r\nContent-Disposition: form-data; name=\"case_id\"\r\n\r\n部-2026080402010644\r\n"
+                    f"--{ps_boundary}--\r\n"
+                ).encode("utf-8")
+                ps3_scope = {
+                    **ps_scope,
+                    "headers": [
+                        (b"content-type", f"multipart/form-data; boundary={ps_boundary}".encode("utf-8")),
+                        (b"content-length", str(len(ps3_body)).encode("utf-8")),
+                    ],
+                }
+                ps3_sent = False
+                ps3_done = asyncio.Event()
+                async def ps3_receive():
+                    nonlocal ps3_sent
+                    if not ps3_sent:
+                        ps3_sent = True
+                        return {"type": "http.request", "body": ps3_body, "more_body": False}
+                    await ps3_done.wait()
+                    return {"type": "http.disconnect"}
+                ps3_status = 0
+                ps3_chunks: list[bytes] = []
+                async def ps3_send(msg):
+                    nonlocal ps3_status
+                    if msg["type"] == "http.response.start":
+                        ps3_status = msg["status"]
+                    elif msg["type"] == "http.response.body":
+                        ps3_chunks.append(msg.get("body", b""))
+                        if not msg.get("more_body", False):
+                            ps3_done.set()
+                await app(ps3_scope, ps3_receive, ps3_send)
+                ps3_text = b"".join(ps3_chunks).decode("utf-8", errors="replace")
+                self.assertEqual(ps3_status, 200, ps3_text)
+                comp3_line = [ln[5:].strip() for ln in ps3_text.splitlines() if ln.startswith("data:")][-1]
+                comp3 = json.loads(comp3_line)["result"]
+                self.assertEqual(comp3["case_id"], "部-2026080402010644")
+                self.assertEqual(comp3["aggregated_summary"]["core_issue_count"], 4)
+                self.assertEqual(comp3["aggregated_summary"]["confidence_score"], 97)
+                self.assertEqual(comp3["aggregated_summary"]["confidence_label"], "较高")
+                self.assertEqual(comp3["aggregated_summary"]["total_check_points"], 24)
+                self.assertEqual(comp3["aggregated_summary"]["involved_month"], "2025年3月")
+                self.assertEqual(len(comp3["report_audit"]["rules"]), 9)
+                self.assertEqual(comp3["report_audit"]["rules"][3]["status"], "FAIL")
+                self.assertEqual(comp3["report_audit"]["rules"][8]["status"], "FAIL")
+                self.assertEqual(len(comp3["attachment_audits"]), 9)
+                self.assertTrue(all(a["overall_status"] == "COMPLIANT" for a in comp3["attachment_audits"]))
+                self.assertEqual(len(comp3["cross_consistency_audits"]), 1)
+                self.assertEqual(comp3["cross_consistency_audits"][0]["status"], "FAIL")
+                self.assertEqual(len(comp3["cross_logic_audits"]), 4)
+                self.assertEqual(comp3["cross_logic_audits"][2]["status"], "FAIL")
+                self.assertEqual(comp3["cross_logic_audits"][3]["status"], "PASS")
+
             asyncio.run(scenario())
 
 

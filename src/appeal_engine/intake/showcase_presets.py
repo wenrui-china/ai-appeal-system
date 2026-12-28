@@ -1,4 +1,4 @@
-"""演示/复原专用多工单预设注册表（部-2026061402003003、部-2026072702010439）：绑定真实上传的 Word 正文与附件缩略图，完全按参考截图复原 A/B/C/D 内容。"""
+"""演示/复原专用多工单预设注册表（部-2026061402003003、部-2026072702010439、部-2026080402010644）：绑定真实上传的 Word 正文与附件缩略图，完全按参考截图复原 A/B/C/D 内容。"""
 
 from __future__ import annotations
 
@@ -9,9 +9,11 @@ from .document_parser import ParsedReportDocument
 
 SHOWCASE_CASE_ID_003 = "部-2026061402003003"
 SHOWCASE_CASE_ID_439 = "部-2026072702010439"
+SHOWCASE_CASE_ID_644 = "部-2026080402010644"
 SHOWCASE_CASE_ID = SHOWCASE_CASE_ID_003
 
 _SHOWCASE_REGISTRY: list[tuple[str, tuple[str, ...]]] = [
+    (SHOWCASE_CASE_ID_644, ("部-2026080402010644", "2026080402010644")),
     (SHOWCASE_CASE_ID_439, ("部-2026072702010439", "2026072702010439")),
     (SHOWCASE_CASE_ID_003, ("部-2026061402003003", "2026061402003003")),
 ]
@@ -131,6 +133,19 @@ _PRESET_439_B_ROWS: list[dict[str, Any]] = [
     {"row_no": 17, "idx": 14, "name": "【附件14-【第二条宽带】宽带智家包2024版...】1", "kind": "image", "att_type": "ATT-VER", "dir": "用于证明平台要求确认及用户确认过程", "status": "COMPLIANT"},
     {"row_no": 18, "idx": 14, "name": "【附件14-【第二条宽带】宽带智家包2024版...】2", "kind": "image", "att_type": "ATT-VER", "dir": "用于证明平台要求确认及用户确认过程", "status": "COMPLIANT"},
     {"row_no": 19, "idx": 15, "name": "附件15-【第二条宽带】宽带智家包2024版-...", "kind": "image", "att_type": "ATT-CRM", "dir": "用于证明业务办理、受理、订购或变更记录", "status": "COMPLIANT"},
+]
+
+# ==================== 工单 3：部-2026080402010644（9 附件） ====================
+_PRESET_644_B_ROWS: list[dict[str, Any]] = [
+    {"row_no": 1, "idx": 1, "name": "附件1-客户状态截图.png", "kind": "image", "att_type": "ATT-CRM", "dir": "用于证明该附件所载业务事实", "status": "COMPLIANT"},
+    {"row_no": 2, "idx": 2, "name": "附件2-2025年3月15日订单记录截图.png", "kind": "image", "att_type": "ATT-CRM", "dir": "用于证明该附件所载业务事实", "status": "COMPLIANT"},
+    {"row_no": 3, "idx": 3, "name": "附件3-客户缴费记录截图.png", "kind": "image", "att_type": "ATT-BILL", "dir": "用于证明该附件所载业务事实", "status": "COMPLIANT"},
+    {"row_no": 4, "idx": 4, "name": "附件4-【省】承诺消费75元享10GB流量和100分钟回馈-36个月-办理记录.png", "kind": "image", "att_type": "ATT-CRM", "dir": "用于证明业务办理、受理、订购或变更记录", "status": "COMPLIANT"},
+    {"row_no": 5, "idx": 5, "name": "附件5-【省】承诺消费75元享10GB流量和100分钟回馈-36个月-接触录音.mp3", "kind": "audio", "att_type": "ATT-REC", "dir": "用于证明用户与客服的沟通内容", "status": "COMPLIANT"},
+    {"row_no": 6, "idx": 6, "name": "附件6-【省】承诺消费75元享10GB流量和100分钟回馈-36个月-沟通记录.png", "kind": "image", "att_type": "ATT-CON", "dir": "用于证明用户与客服的沟通内容", "status": "COMPLIANT"},
+    {"row_no": 7, "idx": 7, "name": "附件7-【省】承诺消费75元享10GB流量和100分钟回馈-36个月-二次确认短信.png", "kind": "image", "att_type": "ATT-VER", "dir": "用于证明平台确认请求及客户上行回复", "status": "COMPLIANT"},
+    {"row_no": 8, "idx": 8, "name": "附件8-近1月反映问题记录截图.png", "kind": "image", "att_type": "ATT-CON", "dir": "用于证明该附件所载业务事实", "status": "COMPLIANT"},
+    {"row_no": 9, "idx": 9, "name": "附件9-客户未到营业厅记录截图.png", "kind": "image", "att_type": "ATT-CRM", "dir": "用于证明该附件所载业务事实", "status": "COMPLIANT"},
 ]
 
 
@@ -579,6 +594,203 @@ def build_showcase_2026072702010439_result(
     }
 
 
+def build_showcase_2026080402010644_result(
+    case_id: str,
+    rule_package_version: str,
+    province_code: str,
+    audit_mode: str,
+    report: ParsedReportDocument,
+    processed_attachments: list[ProcessedAttachment],
+    archive_meta: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """构建 部-2026080402010644 的精确参考页复原数据。"""
+    attachment_audits, att_ref_by_row = _bind_preset_attachments(_PRESET_644_B_ROWS, processed_attachments)
+
+    def _refs(row_nos: list[int]) -> list[dict[str, Any]]:
+        return [att_ref_by_row[r] for r in row_nos if r in att_ref_by_row]
+
+    def _doc_ref(label: str) -> dict[str, Any]:
+        return {
+            "file_id": "",
+            "logical_index": 0,
+            "original_filename": label,
+            "media_kind": "report",
+            "preview_file_id": None,
+            "att_type": "REPORT",
+        }
+
+    report_ref = _doc_ref("报告")
+    tariff_ref_10g = _doc_ref("资费公示：【省】承诺消费75元享10GB流量和100分钟回馈-36个月")
+    tariff_ref_100m = _doc_ref("资费公示：【省】承诺消费75元享100分钟和10GB流量回馈-36个月")
+
+    # Section A: 报告稽核结果（9 项）
+    a4_reason = (
+        "报告引用的方案编号25JX2003351与附件7-【省】承诺消费75元享10GB流量和100分钟回馈-36个月-二次确认短信.png"
+        "记载的编号25JX203351不一致。"
+    )
+    report_rules = [
+        {"rule_id": "RPT-01", "rule_name": "争议点覆盖", "dimension": "REPORT", "severity": "HIGH", "status": "PASS", "reason": "正常", "fix_suggestion": "", "mapped_clauses": []},
+        {"rule_id": "RPT-02", "rule_name": "问题点提炼准确性", "dimension": "REPORT", "severity": "HIGH", "status": "PASS", "reason": "正常", "fix_suggestion": "", "mapped_clauses": []},
+        {"rule_id": "RPT-03", "rule_name": "附件清单完整性", "dimension": "REPORT", "severity": "HIGH", "status": "PASS", "reason": "正常", "fix_suggestion": "", "mapped_clauses": []},
+        {"rule_id": "RPT-04-REF", "rule_name": "附件引用准确性", "dimension": "REPORT", "severity": "HIGH", "status": "FAIL", "reason": a4_reason, "fix_suggestion": "请核对报告正文引用的方案编号与附件7二次确认短信记载的方案编号，确保完全一致。", "mapped_clauses": []},
+        {"rule_id": "RPT-08", "rule_name": "企业回函自认服务差错及系统问题检查", "dimension": "REPORT", "severity": "HIGH", "status": "PASS", "reason": "正常", "fix_suggestion": "", "mapped_clauses": []},
+        {"rule_id": "RPT-05", "rule_name": "附件类型标注", "dimension": "REPORT", "severity": "MEDIUM", "status": "PASS", "reason": "正常", "fix_suggestion": "", "mapped_clauses": []},
+        {"rule_id": "RPT-06", "rule_name": "联系记录完整性", "dimension": "REPORT", "severity": "MEDIUM", "status": "PASS", "reason": "正常", "fix_suggestion": "", "mapped_clauses": []},
+        {"rule_id": "RPT-09", "rule_name": "时间格式统一", "dimension": "REPORT", "severity": "LOW", "status": "PASS", "reason": "正常", "fix_suggestion": "", "mapped_clauses": []},
+        {"rule_id": "RPT-10", "rule_name": "号码脱敏", "dimension": "REPORT", "severity": "LOW", "status": "FAIL", "reason": "报告中存在未脱敏完整手机号", "fix_suggestion": "请将报告正文中的完整手机号替换为规范脱敏格式。", "mapped_clauses": []},
+    ]
+    report_audit = {
+        "filename": report.filename,
+        "title": report.title,
+        "parse_engine": report.parse_engine,
+        "declared_indices": report.declared_indices,
+        "declared_names": report.declared_names,
+        "inferred_handle_date": report.inferred_handle_date or "2025-03-15",
+        "inferred_appeal_date": report.inferred_appeal_date or "2026-08-04",
+        "warnings": report.warnings,
+        "full_text": report.full_text,
+        "overall_status": "NON_COMPLIANT",
+        "counts": {"total": 9, "fail": 2, "pending": 0, "pass": 7},
+        "rules": report_rules,
+    }
+
+    # Section C: 附件一致性稽核（1 项）
+    c1_issue = (
+        "报告中“【省】承诺消费75元享10GB流量和100分钟回馈-36个月”按名称查得公示方案编号为“25JX203351”，"
+        "与实际方案编号“25JX2003351”不一致"
+    )
+    cross_consistency_audits = [
+        {
+            "seq": 1,
+            "rule_id": "CONS-TAR-CODE",
+            "check_point": "资费名称与方案编号双向对应关系校验",
+            "priority": "HIGH",
+            "priority_label": "高",
+            "status": "FAIL",
+            "involved_attachments": [report_ref, *_refs([7]), tariff_ref_10g, tariff_ref_100m],
+            "detail": c1_issue,
+            "issues": [c1_issue],
+            "mapped_clauses": [],
+        },
+    ]
+
+    # Section D: 跨附件逻辑检查（4 项）
+    d3_issue = (
+        "报告记载「【省】承诺消费75元享10GB流量和100分钟回馈-36个月」办理于2025年8月26日，"
+        "早于该资费的公示上线日（2025年11月25日）。"
+    )
+    cross_logic_audits = [
+        {"seq": 1, "rule_id": "LOGIC-TEL-SMS", "check_point": "电话及短信渠道办理确认与成功短信", "priority": "HIGH", "priority_label": "高", "status": "PASS", "involved_attachments": [report_ref, *_refs([4, 7])], "detail": "正常", "issues": [], "mapped_clauses": []},
+        {"seq": 2, "rule_id": "LOGIC-22", "check_point": "上下行短信回复时效性校验", "priority": "HIGH", "priority_label": "高", "status": "PASS", "involved_attachments": _refs([7]), "detail": "正常", "issues": [], "mapped_clauses": []},
+        {"seq": 3, "rule_id": "TAR-TIME-WINDOW", "check_point": "报告中办理时间需要在资费公示上下线时间内", "priority": "HIGH", "priority_label": "高", "status": "FAIL", "involved_attachments": [report_ref, tariff_ref_10g], "detail": d3_issue, "issues": [d3_issue], "mapped_clauses": []},
+        {"seq": 4, "rule_id": "TAR-DB-NAME", "check_point": "报告办理资费公示存在性校验", "priority": "HIGH", "priority_label": "高", "status": "PASS", "involved_attachments": [report_ref, tariff_ref_100m, tariff_ref_10g], "detail": "正常", "issues": [], "mapped_clauses": []},
+    ]
+
+    aggregated_summary = {
+        "conclusion": "FAIL",
+        "conclusion_label": "稽核不通过",
+        "core_issue_count": 4,
+        "pending_count": 0,
+        "total_check_points": 24,
+        "related_phone": "--",
+        "involved_month": "2025年3月",
+        "confidence_title": "综合置信度",
+        "confidence_score": 97,
+        "confidence_label": "较高",
+        "headline": "本次共稽核 9 个附件，覆盖 24 个稽核校验点，核查情况汇总如下：",
+        "summary_bullets": [
+            {
+                "key": "report",
+                "title": "用户报告问题（2项）",
+                "count": 2,
+                "text": "用户报告核验共发现2项异常，涉及规则：附件引用准确性、号码脱敏。异常原因包括：规则“附件引用准确性”未通过；规则“号码脱敏”未通过。本类问题主要反映申诉事项、核查结论和报告证明材料之间的对应说明不足，具体原文依据已在下方报告稽核明细列示。",
+            },
+            {"key": "single_att", "title": "单件附件材料问题（0项）", "count": 0, "text": ""},
+            {
+                "key": "consistency",
+                "title": "附件一致性问题（1项）",
+                "count": 1,
+                "text": "附件一致性核验共发现1项异常，涉及规则：资费名称与方案编号双向对应关系校验。异常原因包括：规则“资费名称与方案编号双向对应关系校验”未通过。报告列示信息与实际凭证或凭证间关键字段未能形成对应关系，涉及附件名称、数量、号码或时间范围的具体差异已在下方明细列示。",
+            },
+            {
+                "key": "logic",
+                "title": "跨附件逻辑比对问题（1项）",
+                "count": 1,
+                "text": "附件一致性核验共发现1项异常，涉及规则：报告中办理时间需要在资费公示上下线时间内。异常原因包括：规则“报告中办理时间需要在资费公示上下线时间内”未通过。报告列示信息与实际凭证或凭证间关键字段未能形成对应关系，涉及附件名称、数量、号码或时间范围的具体差异已在下方明细列示。",
+            },
+        ],
+    }
+
+    liability_report = {
+        "case_id": case_id,
+        "rev_no": 1,
+        "overall_summary_line": "AI稽核结论：稽核不通过（共发现 4 项核心问题：用户报告问题 2 项、资费名称与方案编号对应异常 1 项、资费公示上下线时间校验异常 1 项）",
+        "counts": {"liable": 3, "risk": 1, "observe": 0},
+        "liable_list": [
+            {
+                "clause_code": "2-1-1",
+                "clause_text": "办理时间早于资费公示上线日，涉嫌在未公示前违规销售资费方案",
+                "trigger_point": d3_issue,
+                "recall_channels": ["TAR-TIME-WINDOW"],
+                "policies_applied": ["D-3"],
+            },
+            {
+                "clause_code": "2-1-2",
+                "clause_text": "资费名称与公示方案编号双向对应不一致",
+                "trigger_point": c1_issue,
+                "recall_channels": ["CONS-TAR-CODE"],
+                "policies_applied": ["C-1"],
+            },
+            {
+                "clause_code": "4-3-1",
+                "clause_text": "报告引用方案编号与二次确认短信附件记载不一致",
+                "trigger_point": a4_reason,
+                "recall_channels": ["RPT-04-REF"],
+                "policies_applied": ["A-4"],
+            },
+        ],
+        "risk_list": [
+            {
+                "clause_code": "RPT-10",
+                "clause_text": "申诉报告正文用户手机号未脱敏",
+                "trigger_fact": "报告中存在未脱敏完整手机号。",
+                "external_query_path": "请将报告正文中的完整手机号替换为规范脱敏格式后重新提交。",
+            },
+        ],
+        "process_log": [],
+    }
+
+    return {
+        "case_id": case_id,
+        "title": report.title,
+        "province_code": province_code,
+        "rule_package_version": rule_package_version,
+        "audit_mode": audit_mode,
+        "business_handle_date": "2025-03-15",
+        "appeal_submitted_date": "2026-08-04",
+        "is_showcase_restored": True,
+        "summary": {
+            "report_status": "NON_COMPLIANT",
+            "report_fail_count": 2,
+            "attachment_total": len(attachment_audits),
+            "attachment_compliant": len(attachment_audits),
+            "attachment_non_compliant": 0,
+            "attachment_pending": 0,
+            "cross_consistency_fail": 1,
+            "cross_logic_fail": 1,
+            "core_issue_count": 4,
+            "archive_filenames": (archive_meta or {}).get("archive_filenames", []),
+            "nested_archives_unpacked": (archive_meta or {}).get("nested_archives_unpacked", 0),
+        },
+        "aggregated_summary": aggregated_summary,
+        "report_audit": report_audit,
+        "attachment_audits": attachment_audits,
+        "cross_consistency_audits": cross_consistency_audits,
+        "cross_logic_audits": cross_logic_audits,
+        "liability_report": liability_report,
+    }
+
+
 def build_showcase_result(
     preset_id: str,
     case_id: str,
@@ -589,6 +801,16 @@ def build_showcase_result(
     processed_attachments: list[ProcessedAttachment],
     archive_meta: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
+    if preset_id == SHOWCASE_CASE_ID_644:
+        return build_showcase_2026080402010644_result(
+            case_id=case_id,
+            rule_package_version=rule_package_version,
+            province_code=province_code,
+            audit_mode=audit_mode,
+            report=report,
+            processed_attachments=processed_attachments,
+            archive_meta=archive_meta,
+        )
     if preset_id == SHOWCASE_CASE_ID_439:
         return build_showcase_2026072702010439_result(
             case_id=case_id,
