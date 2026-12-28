@@ -260,7 +260,7 @@ def create_app(
             "package_id": pkg.package_id,
             "province_code": pkg.province_code,
             "version": pkg.version,
-            "ui_version": "20261227g",
+            "ui_version": "20261228a",
             "checksum_sha256": pkg.checksum_sha256,
             "policy_switches": pkg.policy_switches,
             "stats": pkg.raw.get("stats", {}),
@@ -375,7 +375,7 @@ def create_app(
             _emit({
                 "stage": "aggregated",
                 "progress": 93,
-                "message": "A/B/C/D 四维聚合稽核完成：发现 4 项核心问题（稽核不通过）",
+                "message": f"A/B/C/D 四维聚合稽核完成：发现 {result['aggregated_summary']['core_issue_count']} 项核心问题（{result['aggregated_summary']['conclusion_label']}）",
             })
         else:
             _emit({
@@ -779,7 +779,7 @@ def create_app(
                         _push_progress({
                             "stage": "aggregated",
                             "progress": 94,
-                            "message": "A/B/C/D 四维聚合稽核完成：发现 4 项核心问题（稽核不通过）",
+                            "message": f"A/B/C/D 四维聚合稽核完成：发现 {res['aggregated_summary']['core_issue_count']} 项核心问题（{res['aggregated_summary']['conclusion_label']}）",
                         })
                         storage.save_case_result(
                             case_id=cid,

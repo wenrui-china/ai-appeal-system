@@ -382,16 +382,16 @@ class TestIntakeUploadPipeline(unittest.TestCase):
                     zf.writestr("附件1-办理活动截图.png", _png_buf.getvalue())
                     zf.writestr("附件6-金融业务专席及统一陈列业务告知书.jpg", _jpg_buf.getvalue())
                 sc_parts = [
-                    f"--{sc_boundary}\r\nContent-Disposition: form-data; name=\"case_id\"\r\n\r\n2026061402003003\r\n".encode("utf-8"),
+                    f"--{sc_boundary}\r\nContent-Disposition: form-data; name=\"case_id\"\r\n\r\n部-2026061402003003\r\n".encode("utf-8"),
                     (
-                        f"--{sc_boundary}\r\nContent-Disposition: form-data; name=\"report_file\"; filename=\"2026061402003003申诉报告.txt\"\r\n"
+                        f"--{sc_boundary}\r\nContent-Disposition: form-data; name=\"report_file\"; filename=\"部-2026061402003003.txt\"\r\n"
                         f"Content-Type: text/plain\r\n\r\n"
                         f"关于用户申诉处理情况报告\n申诉信息流水号（部-2026061402003003）\n"
                         f"一、用户申诉原文\n本人2026年4月前往营业厅办理更换新卡，请求帮助。\n"
                         f"二、申诉核查情况\n服务争议点1：经核查相关业务。\r\n"
                     ).encode("utf-8"),
                     (
-                        f"--{sc_boundary}\r\nContent-Disposition: form-data; name=\"evidence_archive\"; filename=\"2026061402003003.zip\"\r\n"
+                        f"--{sc_boundary}\r\nContent-Disposition: form-data; name=\"evidence_archive\"; filename=\"附件.zip\"\r\n"
                         f"Content-Type: application/zip\r\n\r\n"
                     ).encode("utf-8") + sc_zip_buf.getvalue() + b"\r\n",
                     f"--{sc_boundary}--\r\n".encode("utf-8"),
@@ -425,18 +425,18 @@ class TestIntakeUploadPipeline(unittest.TestCase):
                 self.assertEqual(pv_status, 200)
                 pv_json = json.loads(b"".join(pv_chunks).decode("utf-8"))
                 self.assertTrue(pv_json["is_showcase_preset"])
-                self.assertEqual(pv_json["detected_case_id"], "2026061402003003")
+                self.assertEqual(pv_json["detected_case_id"], "部-2026061402003003")
                 self.assertIn("一、用户申诉原文", pv_json["report"]["appeal_body"])
                 self.assertIn("本人2026年4月前往营业厅办理更换新卡", pv_json["report"]["appeal_body"])
                 self.assertNotIn("二、申诉核查情况", pv_json["report"]["appeal_body"])
                 self.assertNotIn("关于用户申诉处理情况报告", pv_json["report"]["appeal_body"])
                 self.assertEqual(len(pv_json["attachments"]), 2)
 
-                # 基于 preview_id 触发解析流，验证完整复原 3 张参考图内容（A=6, B=33, C=7, D=11, 核心问题=4）
+                # 基于 preview_id 触发解析流，验证完整复原 部-2026061402003003 新图内容（A=9, B=33, C=4, D=1, 核心问题=2, 97%）
                 ps_boundary = "----ParsePrevBoundary"
                 ps_body = (
                     f"--{ps_boundary}\r\nContent-Disposition: form-data; name=\"preview_id\"\r\n\r\n{pv_json['preview_id']}\r\n"
-                    f"--{ps_boundary}\r\nContent-Disposition: form-data; name=\"case_id\"\r\n\r\n2026061402003003\r\n"
+                    f"--{ps_boundary}\r\nContent-Disposition: form-data; name=\"case_id\"\r\n\r\n部-2026061402003003\r\n"
                     f"--{ps_boundary}--\r\n"
                 ).encode("utf-8")
                 ps_scope = {
@@ -474,15 +474,17 @@ class TestIntakeUploadPipeline(unittest.TestCase):
                 comp_data_line = [ln[5:].strip() for ln in ps_text.splitlines() if ln.startswith("data:")][-1]
                 comp_res = json.loads(comp_data_line)["result"]
                 self.assertTrue(comp_res.get("is_showcase_restored"))
-                self.assertEqual(comp_res["aggregated_summary"]["core_issue_count"], 4)
-                self.assertEqual(comp_res["aggregated_summary"]["confidence_score"], 87)
-                self.assertEqual(len(comp_res["report_audit"]["rules"]), 6)
+                self.assertEqual(comp_res["aggregated_summary"]["core_issue_count"], 2)
+                self.assertEqual(comp_res["aggregated_summary"]["confidence_score"], 97)
+                self.assertEqual(comp_res["aggregated_summary"]["total_check_points"], 114)
+                self.assertEqual(len(comp_res["report_audit"]["rules"]), 9)
+                self.assertEqual(comp_res["report_audit"]["rules"][8]["status"], "FAIL")
                 self.assertEqual(len(comp_res["attachment_audits"]), 33)
-                self.assertEqual(len(comp_res["cross_consistency_audits"]), 7)
-                self.assertEqual(len(comp_res["cross_logic_audits"]), 11)
                 self.assertEqual(comp_res["attachment_audits"][5]["overall_status"], "NON_COMPLIANT")
-                self.assertEqual(comp_res["attachment_audits"][14]["overall_status"], "NON_COMPLIANT")
-                self.assertEqual(comp_res["cross_logic_audits"][7]["status"], "FAIL")
+                self.assertEqual(comp_res["attachment_audits"][14]["overall_status"], "COMPLIANT")
+                self.assertEqual(len(comp_res["cross_consistency_audits"]), 4)
+                self.assertEqual(len(comp_res["cross_logic_audits"]), 1)
+                self.assertEqual(comp_res["cross_logic_audits"][0]["status"], "PASS")
 
             asyncio.run(scenario())
 

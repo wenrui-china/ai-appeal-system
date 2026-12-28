@@ -391,6 +391,44 @@ html, body {
   align-items: center;
   gap: 9px;
   min-width: 0;
+  flex: 1;
+}
+.upload-action-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.case-id-pill-input {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #ffffff;
+  border: 1px solid #d5e4fa;
+  border-radius: 8px;
+  padding: 5px 10px 5px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #52627a;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+.case-id-pill-input:focus-within {
+  border-color: #1677ff;
+  box-shadow: 0 0 0 3px rgba(22, 119, 255, 0.12);
+}
+.case-id-pill-input input {
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #12284c;
+  width: 196px;
+}
+.case-id-pill-input input::placeholder {
+  color: #94a3b8;
+  font-weight: 400;
 }
 .ready-dot {
   width: 8px;
@@ -700,6 +738,8 @@ html, body {
   color: #334155;
 }
 .audit-summary-list li strong { color: #1e293b; }
+.summary-item-body { display: flex; flex-direction: column; gap: 2px; }
+.summary-item-desc { color: #475569; }
 .summary-dot {
   width: 5px;
   height: 5px;

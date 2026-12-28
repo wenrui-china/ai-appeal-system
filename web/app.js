@@ -1,6 +1,6 @@
 // 5G+ 凭证中心 · AI报告判责（独立上传页 -> 实时分析进度 -> A/B/C/D 四维聚合 AI稽核结果页）
 
-const UI_VERSION = "20261227g";
+const UI_VERSION = "20261228a";
 
 const STATE = {
   apiOnline: false,
@@ -171,6 +171,10 @@ async function triggerUploadPreview() {
 
     STATE.intakePreview = data;
     STATE.detectedCaseId = data.detected_case_id || "";
+    const cidInput = document.getElementById("inputCaseIdInline");
+    if (cidInput && !cidInput.value.trim() && STATE.detectedCaseId) {
+      cidInput.value = STATE.detectedCaseId;
+    }
     renderStagedFiles();
 
     const rpt = data.report;
@@ -466,10 +470,10 @@ function renderIntakeResult() {
   const concIcon = agg.conclusion === "FAIL" ? "×" : agg.conclusion === "PENDING" ? "!" : "✓";
   const heroSub =
     agg.core_issue_count > 0
-      ? `基于规则引擎与大模型双重核验，发现 <strong>${agg.core_issue_count} 项核心问题</strong>`
+      ? `基于规则引擎与大模型双重校验，发现 <strong>${agg.core_issue_count} 项核心问题</strong>`
       : agg.pending_count > 0
       ? `未检出阻断性违规，发现 <strong style="color:#e67e22">${agg.pending_count} 项待核要点</strong>`
-      : `基于规则引擎与大模型双重核验，<strong style="color:#16a34a">全部稽核项均正常通过</strong>`;
+      : `基于规则引擎与大模型双重校验，<strong style="color:#16a34a">全部稽核项均正常通过</strong>`;
 
   document.getElementById("auditHeroBanner").innerHTML = `
     <div class="audit-hero-left">
@@ -500,7 +504,7 @@ function renderIntakeResult() {
           <span class="${concCls}">${escHtml(agg.conclusion_label)} <span class="audit-conclusion-badge-sq">${concIcon}</span></span>
         </div>
         <div class="audit-hero-sub">${heroSub}</div>
-        <div class="audit-hero-hint">请按问题清单与处理建议完善举证后重新判责</div>
+        <div class="audit-hero-hint">请根据问题清单与处理建议完善报告后重新判责</div>
       </div>
     </div>
     <div class="audit-hero-metrics">
@@ -536,8 +540,8 @@ function renderIntakeResult() {
           <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2l5 2v4c0 3.2-2.2 5.3-5 6-2.8-.7-5-2.8-5-6V4l5-2z"/><path d="M5.8 8l1.5 1.5 3-3" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </span>
         <div>
-          <div class="audit-metric-label">报告置信度</div>
-          <div class="audit-metric-val">${agg.confidence_score ?? 87}% <span class="conf-tag">${escHtml(agg.confidence_label || "较高")}</span></div>
+          <div class="audit-metric-label">${escHtml(agg.confidence_title || "综合置信度")}</div>
+          <div class="audit-metric-val">${agg.confidence_score ?? 97}% <span class="conf-tag">${escHtml(agg.confidence_label || "很高")}</span></div>
         </div>
       </div>
     </div>
@@ -558,7 +562,10 @@ function renderIntakeResult() {
           (b) => `
         <li>
           <span class="summary-dot"></span>
-          <div><strong>${escHtml(b.title)}：</strong>${escHtml(b.text)}</div>
+          <div class="summary-item-body">
+            <strong>${escHtml(b.title)}：</strong>
+            ${b.text ? `<span class="summary-item-desc">${escHtml(b.text)}</span>` : ""}
+          </div>
         </li>`
         )
         .join("")}
@@ -1258,8 +1265,9 @@ document.getElementById("audioPreviewModal").addEventListener("click", (e) => {
     resetIntakeProgress(`正在启动「${STATE.intakeReportFile.name} + ${STATE.intakeArchiveFile.name}」实时解析…`);
 
     try {
+      const manualCid = (document.getElementById("inputCaseIdInline")?.value || "").trim();
       const fd = new FormData();
-      fd.append("case_id", STATE.detectedCaseId || "");
+      fd.append("case_id", manualCid || STATE.detectedCaseId || "");
       fd.append("audit_mode", STATE.auditMode);
 
       let endpoint = "/api/v1/cases/upload-and-audit-stream";

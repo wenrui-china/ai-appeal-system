@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>5G+ 凭证中心 · AI报告判责</title>
-  <link rel="stylesheet" href="/styles.css?v=20261227g" />
+  <link rel="stylesheet" href="/styles.css?v=20261228a" />
 </head>
 <body>
   <div class="shell">
@@ -173,10 +173,16 @@
                   <span id="uploadReadyDot" class="ready-dot"></span>
                   <div id="uploadReadyHint" class="upload-ready-hint">请上传 1 份 Word 申诉正文与 1 份全部附件压缩包，上传后下方将即时呈现申诉正文与附件缩略图</div>
                 </div>
-                <button type="button" id="btnSubmitUpload" class="btn-cta-parse">
-                  <svg viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 2.5l1.6 4.4L15 8.5l-4.4 1.6L9 14.5l-1.6-4.4L3 8.5l4.4-1.6L9 2.5z" stroke-linejoin="round"/></svg>
-                  <span>开始解析</span>
-                </button>
+                <div class="upload-action-right">
+                  <label class="case-id-pill-input" title="支持自动识别或手动输入部委工单编号">
+                    <span>部委编号</span>
+                    <input id="inputCaseIdInline" type="text" placeholder="如 部-2026061402003003" />
+                  </label>
+                  <button type="button" id="btnSubmitUpload" class="btn-cta-parse">
+                    <svg viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 2.5l1.6 4.4L15 8.5l-4.4 1.6L9 14.5l-1.6-4.4L3 8.5l4.4-1.6L9 2.5z" stroke-linejoin="round"/></svg>
+                    <span>开始解析</span>
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -325,7 +331,7 @@
                   <table class="audit-table" id="sectionCConsTable">
                     <thead>
                       <tr>
-                        <th style="width:90px">序号</th>
+                        <th style="width:90px">编号</th>
                         <th style="width:20%">稽核点</th>
                         <th style="width:27%">涉及附件</th>
                         <th style="width:105px">优先级</th>
@@ -505,6 +511,6 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="/app.js?v=20261227g"></script>
+  <script src="/app.js?v=20261228a"></script>
 </body>
 </html>
