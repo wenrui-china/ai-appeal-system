@@ -43,7 +43,8 @@ def render_markdown_report(summary: EvalGateSummary, pkg_checksum: str) -> str:
         f"| **报告契约校验违规数** | **{summary.contract_violations}** | = 0（门禁） | {'✅' if summary.contract_violations == 0 else '❌'} |",
         f"| **真实原型案级完全一致率** | **{summary.real_exact_match_rate:.2%}**（`{summary.real_exact_match_count}/{summary.real_cases_count}`） | ≥ 80.00%（暂定目标） | {'✅' if summary.real_exact_match_rate >= 0.80 else '⚠️ 待优化'} |",
         f"| **真实原型案级含部分一致率** | **{summary.real_partial_match_rate:.2%}**（`{summary.real_partial_match_count}/{summary.real_cases_count}`） | ≥ 90.00%（暂定目标） | {'✅' if summary.real_partial_match_rate >= 0.90 else '⚠️ 待优化'} |",
-        f"| **真实条款 Precision（含额外多报噪声）** | **{summary.strict_clause_precision:.2%}**（`TP={summary.tp_count} / Extra={summary.extra_overtrigger_count}`） | 严控高噪音误报 | {'✅' if summary.strict_clause_precision >= 0.85 else '⚠️ 通道0偏宽'} |",
+        f"| **真实原型条款 Precision（含额外多报噪声）** | **{summary.real_strict_clause_precision:.2%}**（`real_extra={summary.real_extra_overtrigger_count}`） | 严控高噪音误报 | {'✅' if summary.real_strict_clause_precision >= 0.85 else '⚠️ 通道0偏宽'} |",
+        f"| **全集条款 Precision（含合成回归极简夹具多报）** | **{summary.strict_clause_precision:.2%}**（`TP={summary.tp_count} / all_extra={summary.extra_overtrigger_count}`） | 监控参考 | — |",
         "",
         "---",
         "",
@@ -92,7 +93,8 @@ def main() -> int:
         f"(real={summary.real_cases_count}: liable={summary.real_liable_cases_count}/non_liable={summary.real_non_liable_cases_count}) | "
         f"S/A recall={summary.sa_recall:.2%} ({summary.sa_hit_count}/{summary.sa_expected_count}) | "
         f"exact={summary.real_exact_match_rate:.2%} ({summary.real_exact_match_count}/{summary.real_cases_count}) | "
-        f"strict_P={summary.strict_clause_precision:.2%} (extra={summary.extra_overtrigger_count}) | "
+        f"real_P={summary.real_strict_clause_precision:.2%} (real_extra={summary.real_extra_overtrigger_count}) | "
+        f"all_P={summary.strict_clause_precision:.2%} (all_extra={summary.extra_overtrigger_count}) | "
         f"guard_FPR={summary.liable_fpr:.2%} | reg_pass={summary.regression_pass_rate:.2%} | "
         f"gate={'PASS' if summary.gate_passed else 'BLOCKED'}"
     )

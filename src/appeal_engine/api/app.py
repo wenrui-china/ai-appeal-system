@@ -24,6 +24,7 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
+from ..adapters.tariff_catalog import HistoricalTariffCatalog, TariffCatalogRecord
 from ..audit_checks import (
     check_rpt_03_attachment_manifest,
     check_rpt_09_date_format_uniform,
@@ -74,6 +75,7 @@ DEFAULT_SD_PACKAGE = (
 DEFAULT_GOLDEN_SET = PROJECT_ROOT / "eval" / "golden_set_sd_v1.json"
 DEFAULT_DB_PATH = PROJECT_ROOT / "data" / "appeal_workbench.db"
 DEFAULT_UPLOAD_ROOT = PROJECT_ROOT / "data" / "uploads"
+DEFAULT_TARIFF_CATALOG = PROJECT_ROOT / "data" / "tariff_catalog.json"
 WEB_DIR = PROJECT_ROOT / "web"
 
 
@@ -200,6 +202,7 @@ def create_app(
     web_dir: str | Path | None = WEB_DIR,
     db_path: str | Path = DEFAULT_DB_PATH,
     upload_root: str | Path = DEFAULT_UPLOAD_ROOT,
+    tariff_catalog_path: str | Path | None = DEFAULT_TARIFF_CATALOG,
 ) -> Any:
     if _FASTAPI_IMPORT_ERROR is not None:
         raise RuntimeError(
@@ -209,6 +212,11 @@ def create_app(
     pkg: CompiledRulePackage = load_rule_package(package_path)
     evaluator = DeterministicLiabilityEvaluator(pkg)
     storage = WorkbenchStorage(db_path=db_path, upload_root=upload_root)
+    tariff_catalog = (
+        HistoricalTariffCatalog.from_json_file(tariff_catalog_path)
+        if tariff_catalog_path and Path(tariff_catalog_path).is_file()
+        else HistoricalTariffCatalog()
+    )
     preview_sessions: dict[str, dict[str, Any]] = {}
 
     app = FastAPI(
@@ -393,6 +401,7 @@ def create_app(
                 appeal_submitted_date=appeal_submitted_date.strip() or None,
                 audit_mode=audit_mode.strip() or "MIIT_EXTERNAL",
                 archive_meta=archive_meta,
+                tariff_catalog=tariff_catalog,
             )
             agg = result.get("aggregated_summary", {})
             _emit({
@@ -1183,6 +1192,51 @@ def create_app(
         return {
             "deterministic_audit": quick_audit,
             "liability_report": serialize_liability_report(liability_report),
+        }
+
+    @app.post("/api/v1/tariff/verify")
+    def verify_historical_tariffs(payload: dict[str, Any]) -> dict[str, Any]:
+        """原则#4：按「省份 + 办理日期 + 方案编码」逐项回溯历史资费公示库（支持单单多业务）。"""
+        prov = str(payload.get("province_code") or pkg.province_code).upper()
+        handle_raw = payload.get("handle_date")
+        try:
+            handle_dt = date.fromisoformat(str(handle_raw)[:10]) if handle_raw else None
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=f"Invalid handle_date: {handle_raw}") from exc
+
+        items = payload.get("items") or []
+        if not isinstance(items, list):
+            raise HTTPException(status_code=400, detail="items must be a list")
+
+        active_catalog = tariff_catalog
+        if isinstance(payload.get("catalog_records"), list):
+            recs = [
+                TariffCatalogRecord(
+                    province_code=str(r["province_code"]).upper(),
+                    scheme_code=str(r["scheme_code"]).strip().upper(),
+                    tariff_name=str(r["tariff_name"]).strip(),
+                    online_date=date.fromisoformat(str(r["online_date"])[:10]),
+                    offline_date=date.fromisoformat(str(r["offline_date"])[:10]) if r.get("offline_date") else None,
+                    monthly_fee=float(r["monthly_fee"]) if r.get("monthly_fee") is not None else None,
+                    contract_months=int(r["contract_months"]) if r.get("contract_months") is not None else None,
+                    version_tag=str(r.get("version_tag") or "v1"),
+                    source_ref=str(r.get("source_ref") or ""),
+                )
+                for r in payload["catalog_records"]
+            ]
+            active_catalog = HistoricalTariffCatalog(recs)
+
+        ext_res, item_results = active_catalog.build_external_verify_result(
+            province_code=prov,
+            handle_date=handle_dt,
+            items=items,
+        )
+        return {
+            "province_code": prov,
+            "handle_date": handle_dt.isoformat() if handle_dt else None,
+            "overall_status": ext_res.status.value,
+            "overall_detail": ext_res.detail,
+            "items": [r.to_dict() for r in item_results],
         }
 
     @app.get("/api/v1/metrics/real-summary")

@@ -6,6 +6,11 @@ import re
 from datetime import date
 from typing import Any
 
+from ..adapters.tariff_catalog import (
+    HistoricalTariffCatalog,
+    TariffLookupResult,
+    extract_business_tariff_items,
+)
 from ..api.schemas import serialize_liability_report
 from ..audit_checks import (
     check_rpt_03_attachment_manifest,
@@ -978,6 +983,7 @@ def _audit_cross_logic(
     processed_attachments: list[ProcessedAttachment],
     attachment_audits: list[dict[str, Any]],
     handle_dt: date | None,
+    tariff_lookup_results: list[TariffLookupResult] | None = None,
 ) -> list[dict[str, Any]]:
     """Section D: 跨附件逻辑检查（时序逻辑、必传凭证闭环、资费公示、金融合规、口径31等）。"""
     items: list[dict[str, Any]] = []
@@ -1079,10 +1085,89 @@ def _audit_cross_logic(
         else:
             items.append(_make_cross_item(pkg, len(items) + 1, "LOGIC-22", "二次确认/录音与上下行短信时效闭环", "HIGH", "PASS", involved, "二次确认/录音与受理告知闭环正常"))
 
-    # 6. 套餐办理资费公示存在性校验 (TAR-DB-NAME)
+    # 6. 套餐办理资费公示存在性及历史版本时间窗校验 (TAR-DB-NAME / TAR-TIME-WINDOW / CONS-TAR-CODE)
     tar_atts = by_type.get("ATT-TAR", [])
     involved_tar = [report_ref] + [_att_ref(a) for a in tar_atts]
-    if tar_atts:
+    if tariff_lookup_results:
+        tar_window_fails = [r.detail for r in tariff_lookup_results if r.status == "TIME_WINDOW_VIOLATION"]
+        tar_code_fails = [r.detail for r in tariff_lookup_results if r.status in ("CODE_NAME_MISMATCH", "FEE_MISMATCH")]
+        tar_not_founds = [r.detail for r in tariff_lookup_results if r.status == "NOT_FOUND"]
+        tar_unavail = [r.detail for r in tariff_lookup_results if r.status == "CATALOG_UNAVAILABLE"]
+
+        if tar_window_fails:
+            items.append(
+                _make_cross_item(
+                    pkg,
+                    len(items) + 1,
+                    "TAR-TIME-WINDOW",
+                    "报告中办理时间需要在历史资费公示上下线时间内",
+                    "HIGH",
+                    "FAIL",
+                    involved_tar,
+                    tar_window_fails[0],
+                    tar_window_fails,
+                    ["2-1-1", "2-3-3"],
+                )
+            )
+        if tar_code_fails:
+            items.append(
+                _make_cross_item(
+                    pkg,
+                    len(items) + 1,
+                    "CONS-TAR-CODE",
+                    "历史资费名称、方案编号与月费双向对应关系校验",
+                    "HIGH",
+                    "FAIL",
+                    involved_tar,
+                    tar_code_fails[0],
+                    tar_code_fails,
+                    ["2-3-3"],
+                )
+            )
+        if tar_not_founds:
+            items.append(
+                _make_cross_item(
+                    pkg,
+                    len(items) + 1,
+                    "TAR-DB-NAME",
+                    "套餐办理历史资费公示存在性校验",
+                    "HIGH",
+                    "FAIL",
+                    involved_tar,
+                    tar_not_founds[0],
+                    tar_not_founds,
+                    ["2-1-1", "2-3-3"],
+                )
+            )
+        elif tar_unavail and not (tar_window_fails or tar_code_fails):
+            items.append(
+                _make_cross_item(
+                    pkg,
+                    len(items) + 1,
+                    "TAR-DB-NAME",
+                    "套餐办理历史资费公示存在性校验",
+                    "HIGH",
+                    "PENDING_VERIFY",
+                    involved_tar,
+                    tar_unavail[0],
+                    tar_unavail,
+                )
+            )
+        elif not (tar_window_fails or tar_code_fails):
+            matched_summary = "；".join(r.detail for r in tariff_lookup_results[:3])
+            items.append(
+                _make_cross_item(
+                    pkg,
+                    len(items) + 1,
+                    "TAR-DB-NAME",
+                    "套餐办理历史资费公示存在性与版本核验",
+                    "HIGH",
+                    "PASS",
+                    involved_tar,
+                    matched_summary,
+                )
+            )
+    elif tar_atts:
         tar_fails = [
             iss["summary"]
             for a in tar_atts
@@ -1249,21 +1334,42 @@ def audit_uploaded_case(
     audit_mode: str = "MIIT_EXTERNAL",
     policy_switches_override: dict[str, bool] | None = None,
     archive_meta: dict[str, Any] | None = None,
+    tariff_catalog: HistoricalTariffCatalog | None = None,
 ) -> dict[str, Any]:
     """
     端到端串联：
       1) 主报告（Word/TXT）REPORT 规则全检
       2) 每个上传附件的工信部 SINGLE_ATT 规则逐条判定
-      3) 结合缺失声明附件 + 外部平台识别线索，执行确定性 M3 五态模拟判责
+      3) 若接入历史资费公示库，按「省份 + 办理日期 + 方案编码」逐项回溯历史公示版本
+      4) 结合缺失声明附件 + 外部平台识别线索，执行确定性 M3 五态模拟判责
     """
     handle_dt = _parse_iso_date(business_handle_date or report.inferred_handle_date)
     appeal_dt = _parse_iso_date(appeal_submitted_date or report.inferred_appeal_date)
+
+    all_text = report.full_text + "\n" + "\n".join(a.extracted_text for a in processed_attachments)
+    tariff_lookup_results: list[TariffLookupResult] = []
+    tariff_ext_result: ExternalVerifyResult | None = None
+    if tariff_catalog is not None and tariff_catalog.has_province_data(pkg.province_code):
+        extracted_items = extract_business_tariff_items(all_text)
+        if extracted_items:
+            tariff_ext_result, tariff_lookup_results = tariff_catalog.build_external_verify_result(
+                province_code=pkg.province_code,
+                handle_date=handle_dt,
+                items=extracted_items,
+            )
 
     actual_indices = [a.artifact.logical_index for a in processed_attachments]
     report_audit = audit_main_report(pkg, report, actual_indices)
     attachment_audits = [audit_single_attachment(pkg, a, handle_dt) for a in processed_attachments]
     cross_consistency_audits = _audit_cross_consistency(pkg, report, processed_attachments, handle_dt)
-    cross_logic_audits = _audit_cross_logic(pkg, report, processed_attachments, attachment_audits, handle_dt)
+    cross_logic_audits = _audit_cross_logic(
+        pkg,
+        report,
+        processed_attachments,
+        attachment_audits,
+        handle_dt,
+        tariff_lookup_results=tariff_lookup_results or None,
+    )
 
     # 构造确定性判责引擎的完整证据列表（包含报告中声明但缺失的附件 -> NOT_EXIST）
     artifacts: list[EvidenceArtifact] = [a.artifact for a in processed_attachments]
@@ -1282,8 +1388,7 @@ def audit_uploaded_case(
                 )
             )
 
-    # 从各附件与主报告中提取外部平台线索（如综合管理平台 vs 快速投诉管理平台、资费报送库）
-    all_text = report.full_text + "\n" + "\n".join(a.extracted_text for a in processed_attachments)
+    # 从各附件与主报告中提取外部平台线索（如综合管理平台 vs 快速投诉管理平台、历史资费公示库）
     ext_map: dict[str, ExternalVerifyResult] = {}
     if "综合管理平台" in all_text and any(k in all_text for k in ("可查", "查得", "一致", "已留存")):
         ext_map["SMS_COMPREHENSIVE_PLATFORM"] = ExternalVerifyResult(
@@ -1300,7 +1405,9 @@ def audit_uploaded_case(
             detail="材料仅提及快速投诉管理平台，按口径31不可等同综合管理平台",
         )
 
-    if any(k in all_text for k in ("资费报送库", "资费公示")) and any(a.att_type == "ATT-TAR" for a in processed_attachments):
+    if tariff_ext_result is not None:
+        ext_map["TARIFF_PUBLICITY"] = tariff_ext_result
+    elif any(k in all_text for k in ("资费报送库", "资费公示")) and any(a.att_type == "ATT-TAR" for a in processed_attachments):
         ext_map["TARIFF_PUBLICITY"] = ExternalVerifyResult(
             adapter_type="TARIFF_PUBLICITY",
             status=ExternalVerifyStatus.HIT_MATCH,
@@ -1308,8 +1415,13 @@ def audit_uploaded_case(
             detail="已上传资费公示证明材料",
         )
 
-    # 根据单附件违规项自动召回对应工信部判责条款进入 M3 评估
+    # 根据单附件违规项与历史资费公示核验异常自动召回对应工信部判责条款进入 M3 评估
     extra_recalled: dict[str, list[str]] = {}
+    if tariff_ext_result is not None and tariff_ext_result.status in (
+        ExternalVerifyStatus.HIT_MISMATCH,
+        ExternalVerifyStatus.NOT_FOUND,
+    ):
+        extra_recalled.setdefault("2-3-3", []).append("ADAPTER:TARIFF_PUBLICITY")
     for att_res in attachment_audits:
         for r in att_res["rules"]:
             if r["status"] in ("FAIL", "PENDING_VERIFY"):
@@ -1377,5 +1489,6 @@ def audit_uploaded_case(
         "attachment_audits": attachment_audits,
         "cross_consistency_audits": cross_consistency_audits,
         "cross_logic_audits": cross_logic_audits,
+        "tariff_verifications": [r.to_dict() for r in tariff_lookup_results],
         "liability_report": serialized_liability,
     }

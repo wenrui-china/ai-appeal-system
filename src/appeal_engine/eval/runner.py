@@ -78,6 +78,8 @@ class EvalGateSummary:
     real_exact_match_rate: float = 0.0
     real_partial_match_count: int = 0
     real_partial_match_rate: float = 0.0
+    real_extra_overtrigger_count: int = 0
+    real_strict_clause_precision: float = 1.0
     extra_overtrigger_count: int = 0
     strict_clause_precision: float = 1.0
     tp_count: int = 0
@@ -220,6 +222,9 @@ def run_golden_set_eval(
     real_non_liable = [r for r in real_cases if not r.is_liable_bucket]
     real_exact_cnt = sum(1 for r in real_cases if r.exact_match)
     real_partial_cnt = sum(1 for r in real_cases if r.partial_match)
+    real_tp = sum(len(set(r.expected_liable) & set(r.predicted_liable)) for r in real_cases)
+    real_extra = sum(len(r.extra_liable) for r in real_cases)
+    real_strict_precision = round(real_tp / (real_tp + real_extra), 4) if (real_tp + real_extra) else 1.0
 
     sa_recall = round(sa_hit / sa_expected, 4) if sa_expected else 1.0
     precision = round(tp / (tp + fp), 4) if (tp + fp) else 1.0
@@ -269,6 +274,8 @@ def run_golden_set_eval(
         real_exact_match_rate=real_exact_rate,
         real_partial_match_count=real_partial_cnt,
         real_partial_match_rate=real_partial_rate,
+        real_extra_overtrigger_count=real_extra,
+        real_strict_clause_precision=real_strict_precision,
         extra_overtrigger_count=extra_overtriggers,
         strict_clause_precision=strict_precision,
         tp_count=tp,

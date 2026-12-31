@@ -197,11 +197,13 @@ class TestGovernanceGuardrails(unittest.TestCase):
         self.assertTrue(summary.eval_date)
         self.assertEqual(summary.real_liable_cases_count, 11)
         self.assertEqual(summary.real_non_liable_cases_count, 0)
-        # 真实口径暴露：11 案中仅 7 案完全一致（SD-REAL-02/04/08/10 存在通道 0 额外多报）
-        self.assertEqual(summary.real_exact_match_count, 7)
+        # 通道 0 边界收敛后：11 案山东原型达到 11/11 (100%) 案级完全一致、0 额外多报
+        self.assertEqual(summary.real_exact_match_count, 11)
         self.assertEqual(summary.real_partial_match_count, 11)
-        self.assertGreater(summary.extra_overtrigger_count, 0)
-        self.assertLess(summary.strict_clause_precision, 1.0)
+        self.assertEqual(summary.real_extra_overtrigger_count, 0)
+        self.assertEqual(summary.real_strict_clause_precision, 1.0)
+        # 仅剩极简合成夹具（artifacts=[]）存在少量多报（从 27 条降至 9 条）
+        self.assertLessEqual(summary.extra_overtrigger_count, 10)
 
 
 if __name__ == "__main__":

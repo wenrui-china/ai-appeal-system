@@ -60,12 +60,12 @@ DEFAULT_CLAUSE_SPECS: dict[str, ClauseEvidenceSpec] = {
         required_elements=("confirm_evidence_fulltext",),
     ),
     "2-2-2": ClauseEvidenceSpec(
-        target_content_types=frozenset({"ATT-VER", "ATT-SMS-CONFIRM", "ATT-REC"}),
+        target_content_types=frozenset({"ATT-CRM", "ATT-VER", "ATT-SMS-CONFIRM", "ATT-REC"}),
         keywords=("确认", "签字", "验证码", "同意办理"),
         required_elements=("user_confirm_voucher",),
     ),
     "2-2-3": ClauseEvidenceSpec(
-        target_content_types=frozenset({"ATT-VER", "ATT-SMS-CONFIRM", "ATT-REC"}),
+        target_content_types=frozenset({"ATT-CRM", "ATT-VER", "ATT-SMS-CONFIRM", "ATT-REC"}),
         keywords=("确认", "开通", "代扣费", "验证码"),
         required_elements=("user_confirm_voucher",),
     ),
@@ -124,6 +124,32 @@ class DeterministicLiabilityEvaluator:
                 recalled.setdefault(code, []).append(row_id)
         return recalled
 
+    @staticmethod
+    def _is_2_2_3_applicable(case: AppealCaseContext, channels: list[str]) -> bool:
+        """
+        CH0:0-4 语义边界：2-2-3 仅针对「业务开通（含手机代扣费/第三方代扣）」专项场景另落；
+        一般套餐/活动未经同意变更由 2-2-2 统一覆盖，严禁每案机械双倍叠加 2-2-2 + 2-2-3。
+        """
+        if any(not ch.startswith("CH0:") for ch in channels):
+            return True
+        if case.dispute_type_tags & {"PHONE_DEDUCTION", "VALUE_ADDED_OPENING", "UNAUTHORIZED_OPENING"}:
+            return True
+        for art in case.artifacts:
+            txt = f"{art.declared_name} {art.full_verbatim_text}"
+            if any(k in txt for k in ("代扣费", "手机代扣", "第三方代扣", "增值业务开通", "代收费")):
+                return True
+        return False
+
+    @staticmethod
+    def _has_valid_written_agreement(case: AppealCaseContext) -> bool:
+        """判断工单是否已留存有效书面/电子服务协议（4-1-1 核心三要素齐全）。"""
+        req = {"agreement_name", "signed_time", "validity_period"}
+        for art in case.artifacts:
+            if art.status == EvidenceStatus.RECOGNIZED and "ATT-AGR" in art.content_types:
+                if all(art.extracted_elements.get(k) for k in req):
+                    return True
+        return False
+
     def evaluate(
         self,
         case: AppealCaseContext,
@@ -145,11 +171,17 @@ class DeterministicLiabilityEvaluator:
         assessments: list[LiabilityAssessment] = []
         directives: list[TargetedReinspectionDirective] = []
         defer_4_2_1 = "4-2-1" in recalled
+        has_valid_agr = self._has_valid_written_agreement(case)
+
+        # 保证 4-1-1 / 2-2-2 先于 4-1-2 评估，以便判定非书面条款 4-1-2 是否已被书面/无确认覆盖
+        ordered_items = [
+            (code, chs) for code, chs in recalled.items() if code not in ("4-1-2", "4-2-1")
+        ]
+        if "4-1-2" in recalled:
+            ordered_items.append(("4-1-2", recalled["4-1-2"]))
 
         # 先评估除 4-2-1 以外的全部召回条款，以便终裁阶段执行口径39 降级判断
-        for clause_code, channels in recalled.items():
-            if clause_code == "4-2-1":
-                continue
+        for clause_code, channels in ordered_items:
             clause_def = self.pkg.get_clause(clause_code)
             clause_text = clause_def["clause_text"]
 
@@ -169,6 +201,53 @@ class DeterministicLiabilityEvaluator:
                     )
                 )
                 continue
+
+            # Step 2B: 通道 0 边界精收（消除 2-2-3 与 4-1-2 对同一事实的机械重复叠加）
+            if clause_code == "2-2-3" and not self._is_2_2_3_applicable(case, channels):
+                assessments.append(
+                    LiabilityAssessment(
+                        clause_code=clause_code,
+                        clause_text=clause_text,
+                        recall_channels=channels,
+                        verdict=Verdict.NOT_APPLICABLE,
+                        report_bucket=ReportBucket.PROCESS_LOG,
+                        trigger_facts="本案不涉及手机代扣费/专项业务开通独立场景，一般未经同意变更由 2-2-2 统一覆盖，不重复挂 2-2-3（CH0:0-4）",
+                        policies_applied=["CH0-SCOPE-2-2-3"],
+                    )
+                )
+                continue
+
+            if clause_code == "4-1-2":
+                explicit_412 = any(not ch.startswith("CH0:") for ch in channels) or (
+                    "NON_WRITTEN_AGREEMENT" in case.dispute_type_tags
+                )
+                if has_valid_agr and not explicit_412:
+                    assessments.append(
+                        LiabilityAssessment(
+                            clause_code=clause_code,
+                            clause_text=clause_text,
+                            recall_channels=channels,
+                            verdict=Verdict.NOT_APPLICABLE,
+                            report_bucket=ReportBucket.PROCESS_LOG,
+                            trigger_facts="本案已留存有效书面/电子服务协议（4-1-1 已满足），不属非书面形式订立情形，4-1-2 不适用（CH0:0-3）",
+                            policies_applied=["CH0-SCOPE-4-1-2"],
+                        )
+                    )
+                    continue
+                liable_so_far = {a.clause_code for a in assessments if a.verdict == Verdict.LIABLE}
+                if not explicit_412 and {"4-1-1", "2-2-2"}.issubset(liable_so_far):
+                    assessments.append(
+                        LiabilityAssessment(
+                            clause_code=clause_code,
+                            clause_text=clause_text,
+                            recall_channels=channels,
+                            verdict=Verdict.NOT_APPLICABLE,
+                            report_bucket=ReportBucket.PROCESS_LOG,
+                            trigger_facts="本案书面协议与用户确认凭证均缺失，已由 4-1-1 与 2-2-2 充分覆盖，不重复叠加非书面订立条款 4-1-2",
+                            policies_applied=["CH0-DEDUP-4-1-2"],
+                        )
+                    )
+                    continue
 
             # Step 3: 21 对豁免边界前置过滤
             is_exempt, ex_rule, ex_reason = check_exemptions(clause_code, case)
