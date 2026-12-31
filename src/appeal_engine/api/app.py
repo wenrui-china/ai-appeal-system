@@ -1185,6 +1185,20 @@ def create_app(
             "liability_report": serialize_liability_report(liability_report),
         }
 
+    @app.get("/api/v1/metrics/real-summary")
+    def get_real_metrics_summary(
+        province_code: str | None = None,
+        source_channel: str | None = None,
+    ) -> dict[str, Any]:
+        """红线#6 与 /project-goals 统计接口：严格排除演示复原预设工单，仅统计真实解析工单并附五要素元信息。"""
+        summary = storage.get_real_case_metrics_summary(
+            province_code=province_code,
+            source_channel=source_channel,
+        )
+        summary["report_date"] = date.today().isoformat()
+        summary["note"] = "仅统计真实上传解析工单（已硬隔离 is_demo_preset=1 演示复原数据）"
+        return summary
+
     @app.get("/api/v1/cases/{case_id}/revisions/{rev_no}/stream")
     async def stream_revision_progress(case_id: str, rev_no: int) -> Any:
         """SSE 分阶段进度推送契约端点。"""

@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import base64
 import json
+import threading
+import time
+import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
@@ -25,6 +28,25 @@ class VLMConfig:
     model_name: str = "Qwen2.5-VL-72B-Instruct"
     timeout_seconds: int = 60
     temperature: float = 0.0
+    # 山东 2026-12-03 基线：VLM 并发 > 2 触发 503，默认硬限制并发为 2 并启用退避重试
+    max_concurrency: int = 2
+    max_retries: int = 2
+    retry_backoff_seconds: float = 1.0
+
+
+_SEMAPHORE_LOCK = threading.Lock()
+_ENDPOINT_SEMAPHORES: dict[tuple[str, int], threading.BoundedSemaphore] = {}
+
+
+def _get_endpoint_semaphore(base_url: str, max_concurrency: int) -> threading.BoundedSemaphore:
+    limit = max(1, int(max_concurrency))
+    key = (base_url.rstrip("/"), limit)
+    with _SEMAPHORE_LOCK:
+        sem = _ENDPOINT_SEMAPHORES.get(key)
+        if sem is None:
+            sem = threading.BoundedSemaphore(limit)
+            _ENDPOINT_SEMAPHORES[key] = sem
+        return sem
 
 
 def build_vlm_recognition_prompt(declared_name: str, reinspection: TargetedReinspectionDirective | None = None) -> str:
@@ -111,10 +133,35 @@ def parse_vlm_json_to_artifact(
 
 
 class OpenAICompatibleVLMClient:
-    """兼容 vLLM / SGLang / 昇腾 MindIE 的零依赖 VLM 客户端。"""
+    """兼容 vLLM / SGLang / 昇腾 MindIE 的零依赖 VLM 客户端（内置并发信号量与 503 退避重试）。"""
+
+    RETRYABLE_HTTP_CODES = frozenset({429, 502, 503, 504})
 
     def __init__(self, config: VLMConfig) -> None:
         self.config = config
+        self._semaphore = _get_endpoint_semaphore(config.base_url, config.max_concurrency)
+
+    def _post_with_retry(self, req: urllib.request.Request) -> dict[str, Any]:
+        last_exc: Exception | None = None
+        attempts = max(1, int(self.config.max_retries) + 1)
+        for attempt in range(attempts):
+            try:
+                with self._semaphore:
+                    with urllib.request.urlopen(req, timeout=self.config.timeout_seconds) as resp:
+                        return json.loads(resp.read().decode("utf-8"))
+            except urllib.error.HTTPError as exc:
+                last_exc = exc
+                if exc.code not in self.RETRYABLE_HTTP_CODES or attempt >= attempts - 1:
+                    raise
+            except (urllib.error.URLError, TimeoutError) as exc:
+                last_exc = exc
+                if attempt >= attempts - 1:
+                    raise
+            backoff = max(0.0, float(self.config.retry_backoff_seconds)) * (2**attempt)
+            if backoff > 0:
+                time.sleep(backoff)
+        assert last_exc is not None
+        raise last_exc
 
     def recognize_image(
         self,
@@ -125,6 +172,7 @@ class OpenAICompatibleVLMClient:
         reinspection: TargetedReinspectionDirective | None = None,
         version: int = 1,
     ) -> EvidenceArtifact:
+        t0 = time.perf_counter()
         img_bytes = Path(image_path).read_bytes()
         b64 = base64.b64encode(img_bytes).decode("ascii")
         prompt = build_vlm_recognition_prompt(declared_name, reinspection=reinspection)
@@ -152,11 +200,10 @@ class OpenAICompatibleVLMClient:
             },
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=self.config.timeout_seconds) as resp:
-            resp_json = json.loads(resp.read().decode("utf-8"))
+        resp_json = self._post_with_retry(req)
         content_text = resp_json["choices"][0]["message"]["content"]
         parsed = json.loads(content_text)
-        return parse_vlm_json_to_artifact(
+        artifact = parse_vlm_json_to_artifact(
             raw_json=parsed,
             artifact_id=artifact_id,
             logical_index=logical_index,
@@ -164,3 +211,5 @@ class OpenAICompatibleVLMClient:
             model_name=self.config.model_name,
             version=version,
         )
+        artifact.extracted_elements["vlm_latency_ms"] = int((time.perf_counter() - t0) * 1000)
+        return artifact

@@ -24,37 +24,41 @@ def render_markdown_report(summary: EvalGateSummary, pkg_checksum: str) -> str:
     lines = [
         "# AI+有责申诉离线评测与规则门禁基线报告",
         "",
+        f"> **统计五要素（/project-goals）**：省份 `{summary.province_code}` ｜ 渠道 `{summary.source_channel}` ｜ 日期 `{summary.eval_date}` ｜ 样本量 `{summary.total_cases}`（真实原型 `{summary.real_cases_count}` = 有责 `{summary.real_liable_cases_count}` + 无责 `{summary.real_non_liable_cases_count}`；口径回归 `{summary.regression_cases_count}`；不含任何模拟/演示预设工单）  ",
         f"> **评测时间**：{now_iso}  ",
-        f"> **数据集版本**：`{summary.dataset_version}`（真实山东定责脱敏原型 {summary.real_cases_count} 案 + 高危口径防回归 {summary.regression_cases_count} 案 = 共 **{summary.total_cases}** 案）  ",
+        f"> **数据集版本**：`{summary.dataset_version}`  ",
         f"> **规则包版本**：`{summary.rule_package_version}`（SHA-256: `{pkg_checksum[:16]}…`）  ",
         f"> **CI/CD 门禁判定**：**{status_badge}**",
         "",
         "---",
         "",
-        "## 1. 核心指标与发布门禁对照",
+        "## 1. 核心指标与发布门禁对照（含真实多报噪声拆项）",
         "",
-        "| 评测指标 | 实测结果 | 发布阻断门禁阈值 | 门禁结论 |",
+        "| 评测指标 | 实测结果（含分子/分母） | 门禁 / 暂定目标 | 结论 |",
         "| :--- | :---: | :---: | :---: |",
-        f"| **S/A 级核心条款召回率 (Recall)** | **{summary.sa_recall:.2%}** | ≥ 98.00% | {'✅' if summary.sa_recall >= 0.98 else '❌'} |",
-        f"| **通道 0 每案必查漏召回数** | **{summary.channel_0_misses}** | = 0 | {'✅' if summary.channel_0_misses == 0 else '❌'} |",
-        f"| **有责列表误报率 (FPR)** | **{summary.liable_fpr:.2%}** | ≤ 10.00% | {'✅' if summary.liable_fpr <= 0.10 else '❌'} |",
-        f"| **口径专项防回归集通过率** | **{summary.regression_pass_rate:.2%}** | = 100.00% | {'✅' if summary.regression_pass_rate >= 1.0 else '❌'} |",
-        f"| **报告契约校验违规数** | **{summary.contract_violations}** | = 0 | {'✅' if summary.contract_violations == 0 else '❌'} |",
-        f"| **全量条款 Precision / Recall / F1** | **{summary.overall_precision:.2%} / {summary.overall_recall:.2%} / {summary.overall_f1:.2%}** | 参考监控 | — |",
+        f"| **S/A 级核心条款召回率 (Recall)** | **{summary.sa_recall:.2%}**（`{summary.sa_hit_count}/{summary.sa_expected_count}`） | ≥ 98.00%（门禁） | {'✅' if summary.sa_recall >= 0.98 else '❌'} |",
+        f"| **通道 0 每案必查漏召回数** | **{summary.channel_0_misses}** | = 0（门禁） | {'✅' if summary.channel_0_misses == 0 else '❌'} |",
+        f"| **禁入条款误判率 (Guardrail FPR)** | **{summary.liable_fpr:.2%}**（`{summary.forbidden_violated_count}/{summary.forbidden_total_count}`） | ≤ 10.00%（门禁） | {'✅' if summary.liable_fpr <= 0.10 else '❌'} |",
+        f"| **口径专项防回归集通过率** | **{summary.regression_pass_rate:.2%}** | = 100.00%（门禁） | {'✅' if summary.regression_pass_rate >= 1.0 else '❌'} |",
+        f"| **报告契约校验违规数** | **{summary.contract_violations}** | = 0（门禁） | {'✅' if summary.contract_violations == 0 else '❌'} |",
+        f"| **真实原型案级完全一致率** | **{summary.real_exact_match_rate:.2%}**（`{summary.real_exact_match_count}/{summary.real_cases_count}`） | ≥ 80.00%（暂定目标） | {'✅' if summary.real_exact_match_rate >= 0.80 else '⚠️ 待优化'} |",
+        f"| **真实原型案级含部分一致率** | **{summary.real_partial_match_rate:.2%}**（`{summary.real_partial_match_count}/{summary.real_cases_count}`） | ≥ 90.00%（暂定目标） | {'✅' if summary.real_partial_match_rate >= 0.90 else '⚠️ 待优化'} |",
+        f"| **真实条款 Precision（含额外多报噪声）** | **{summary.strict_clause_precision:.2%}**（`TP={summary.tp_count} / Extra={summary.extra_overtrigger_count}`） | 严控高噪音误报 | {'✅' if summary.strict_clause_precision >= 0.85 else '⚠️ 通道0偏宽'} |",
         "",
         "---",
         "",
         "## 2. 逐案评测明细（真实山东原型 + 口径防回归）",
         "",
-        "| 用例 ID | 类型 | 场景说明 | 期望有责 | 实测有责 | 期望风险 | 实测风险 | 结论 |",
-        "| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :---: |",
+        "| 用例 ID | 类型 | 场景说明 | 期望有责 | 实测有责 | 额外多报 | 案级一致 | 结论 |",
+        "| :--- | :--- | :--- | :--- | :--- | :--- | :---: | :---: |",
     ]
     for r in summary.case_results:
         badge = "✅" if r.passed else f"❌ ({'; '.join(r.failure_reasons)})"
+        match_lbl = "完全一致" if r.exact_match else ("部分一致" if r.partial_match else "不一致")
         lines.append(
             f"| `{r.eval_case_id}` | {r.category} | {r.description} | "
             f"`{', '.join(r.expected_liable) or '—'}` | `{', '.join(r.predicted_liable) or '—'}` | "
-            f"`{', '.join(r.expected_risk) or '—'}` | `{', '.join(r.predicted_risk) or '—'}` | {badge} |"
+            f"`{', '.join(r.extra_liable) or '—'}` | {match_lbl} | {badge} |"
         )
     lines.append("")
     return "\n".join(lines)
@@ -84,8 +88,12 @@ def main() -> int:
     out.write_text(md, encoding="utf-8")
 
     print(
-        f"[EVAL] cases={summary.total_cases} | S/A recall={summary.sa_recall:.2%} | "
-        f"FPR={summary.liable_fpr:.2%} | reg_pass={summary.regression_pass_rate:.2%} | "
+        f"[EVAL] prov={summary.province_code} ch={summary.source_channel} cases={summary.total_cases} "
+        f"(real={summary.real_cases_count}: liable={summary.real_liable_cases_count}/non_liable={summary.real_non_liable_cases_count}) | "
+        f"S/A recall={summary.sa_recall:.2%} ({summary.sa_hit_count}/{summary.sa_expected_count}) | "
+        f"exact={summary.real_exact_match_rate:.2%} ({summary.real_exact_match_count}/{summary.real_cases_count}) | "
+        f"strict_P={summary.strict_clause_precision:.2%} (extra={summary.extra_overtrigger_count}) | "
+        f"guard_FPR={summary.liable_fpr:.2%} | reg_pass={summary.regression_pass_rate:.2%} | "
         f"gate={'PASS' if summary.gate_passed else 'BLOCKED'}"
     )
     if not summary.gate_passed:

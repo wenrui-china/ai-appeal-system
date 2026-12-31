@@ -82,6 +82,31 @@ class ExternalVerifyStatus(str, Enum):
     TIMEOUT = "TIMEOUT"
 
 
+MIN_VERIFIED_ASR_CONFIDENCE = 0.75
+
+
+@dataclass
+class EvidenceLocator:
+    """红线#4：每条结论必须可追溯到附件页码、截图坐标或录音起止时间点；听不清禁作已核实原话。"""
+
+    file_id: str
+    logical_index: int = 0
+    page_no: int | None = None
+    bbox: tuple[float, float, float, float] | None = None
+    audio_start_ms: int | None = None
+    audio_end_ms: int | None = None
+    speaker_role: str = ""  # AGENT | CUSTOMER | UNKNOWN
+    asr_confidence: float | None = None
+    quote: str = ""
+
+    @property
+    def is_verified_verbatim(self) -> bool:
+        """听不清（ASR 置信度低于阈值）的转写严禁当作已核实原话。"""
+        if self.asr_confidence is not None and self.asr_confidence < MIN_VERIFIED_ASR_CONFIDENCE:
+            return False
+        return True
+
+
 @dataclass
 class EvidenceArtifact:
     artifact_id: str
@@ -98,6 +123,7 @@ class EvidenceArtifact:
     version: int = 1
     extracted_elements: dict[str, Any] = field(default_factory=dict)
     has_defect: bool = False
+    evidence_locators: list[EvidenceLocator] = field(default_factory=list)
 
 
 @dataclass
@@ -153,6 +179,7 @@ class LiabilityAssessment:
     exemption_applied: str = ""
     policies_applied: list[str] = field(default_factory=list)
     evidence_refs: list[str] = field(default_factory=list)
+    evidence_locators: list[EvidenceLocator] = field(default_factory=list)
     reinspection_directive: TargetedReinspectionDirective | None = None
 
 

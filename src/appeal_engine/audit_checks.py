@@ -9,6 +9,10 @@ from .models import AuditCheckResult
 
 # 中国大陆 11 位未脱敏手机号正则
 UNMASKED_PHONE_RE = re.compile(r"(?<!\d)(1[3-9]\d{9})(?!\d)")
+# 中国大陆 18 位二代居民身份证号正则（含出生年份 19xx/20xx 与合法月日校验，避免误伤 18 位长流水号）
+UNMASKED_ID_CARD_RE = re.compile(
+    r"(?<!\d)([1-9]\d{5}(?:19\d{2}|20[0-2]\d)(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{3}[\dXx])(?!\d)"
+)
 # 常见报告内日期格式分类
 DATE_PATTERNS: dict[str, re.Pattern[str]] = {
     "ISO_DASH": re.compile(r"(?<!\d)20\d{2}-\d{1,2}-\d{1,2}(?!\d)"),
@@ -18,21 +22,58 @@ DATE_PATTERNS: dict[str, re.Pattern[str]] = {
 }
 
 
+def _valid_prc_id_card_checksum(id_no: str) -> bool:
+    """GB 11643-1999 身份证第 18 位校验码验证，最大限度降低长数字误报。"""
+    if len(id_no) != 18:
+        return False
+    weights = (7, 9, 10, 5, 8, 4, 2, 1, 6, 3, 7, 9, 10, 5, 8, 4, 2)
+    check_map = "10X98765432"
+    try:
+        total = sum(int(id_no[i]) * weights[i] for i in range(17))
+    except ValueError:
+        return False
+    return id_no[17].upper() == check_map[total % 11]
+
+
+def find_unmasked_id_cards(text: str) -> list[str]:
+    return [m for m in UNMASKED_ID_CARD_RE.findall(text or "") if _valid_prc_id_card_checksum(m)]
+
+
+def mask_sensitive_text(text: str) -> str:
+    """红线#5 确定性脱敏工具：对明文 11 位手机号和 18 位身份证号执行标准脱敏。"""
+    masked = UNMASKED_PHONE_RE.sub(lambda m: f"{m.group(1)[:3]}****{m.group(1)[-4:]}", text or "")
+
+    def _mask_id(match: re.Match[str]) -> str:
+        val = match.group(1)
+        if _valid_prc_id_card_checksum(val):
+            return f"{val[:6]}********{val[-4:]}"
+        return val
+
+    return UNMASKED_ID_CARD_RE.sub(_mask_id, masked)
+
+
 def check_rpt_10_phone_masking(report_text: str) -> AuditCheckResult:
-    """RPT-10：检查报告正文是否存在未脱敏的 11 位手机号。"""
-    hits = UNMASKED_PHONE_RE.findall(report_text)
-    if hits:
-        masked_preview = [f"{p[:3]}****{p[-4:]}" for p in dict.fromkeys(hits)]
+    """RPT-10（红线#5 零漏检）：检查报告正文是否存在未脱敏的 11 位手机号或 18 位身份证号。"""
+    phone_hits = UNMASKED_PHONE_RE.findall(report_text or "")
+    id_hits = find_unmasked_id_cards(report_text or "")
+    findings: list[str] = []
+    if phone_hits:
+        masked_preview = [f"{p[:3]}****{p[-4:]}" for p in dict.fromkeys(phone_hits)]
+        findings.append(f"{len(phone_hits)} 处未脱敏 11 位手机号（示例：{', '.join(masked_preview[:3])}）")
+    if id_hits:
+        masked_ids = [f"{x[:6]}********{x[-4:]}" for x in dict.fromkeys(id_hits)]
+        findings.append(f"{len(id_hits)} 处未脱敏 18 位身份证号（示例：{', '.join(masked_ids[:3])}）")
+    if findings:
         return AuditCheckResult(
             rule_id="RPT-10",
             result="FAIL",
-            summary=f"报告正文发现 {len(hits)} 处未脱敏 11 位手机号（示例：{', '.join(masked_preview[:3])}）",
-            fix_suggestion="请将报告中全部用户手机号脱敏为 138****5678 格式后再提交",
+            summary=f"报告正文发现{'；'.join(findings)}",
+            fix_suggestion="请将报告中全部用户手机号脱敏为 138****5678、身份证号脱敏为前6后4位格式后再提交",
         )
     return AuditCheckResult(
         rule_id="RPT-10",
         result="PASS",
-        summary="报告正文未检出明文 11 位手机号，脱敏合规",
+        summary="报告正文未检出明文 11 位手机号或 18 位身份证号，脱敏合规",
     )
 
 

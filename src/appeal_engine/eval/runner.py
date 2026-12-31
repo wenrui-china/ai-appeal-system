@@ -43,6 +43,11 @@ class EvalCaseResult:
     predicted_risk: list[str]
     passed: bool
     failure_reasons: list[str] = field(default_factory=list)
+    # /project-goals 真实口径拆项：案级完全一致、部分一致与额外多报噪声
+    extra_liable: list[str] = field(default_factory=list)
+    exact_match: bool = False
+    partial_match: bool = False
+    is_liable_bucket: bool = True
 
 
 @dataclass
@@ -63,6 +68,24 @@ class EvalGateSummary:
     gate_passed: bool
     gate_failure_reasons: list[str] = field(default_factory=list)
     case_results: list[EvalCaseResult] = field(default_factory=list)
+    # /project-goals 五要素与有责/无责分桶真实口径
+    province_code: str = "SD"
+    source_channel: str = "MIIT"
+    eval_date: str = ""
+    real_liable_cases_count: int = 0
+    real_non_liable_cases_count: int = 0
+    real_exact_match_count: int = 0
+    real_exact_match_rate: float = 0.0
+    real_partial_match_count: int = 0
+    real_partial_match_rate: float = 0.0
+    extra_overtrigger_count: int = 0
+    strict_clause_precision: float = 1.0
+    tp_count: int = 0
+    fn_count: int = 0
+    sa_hit_count: int = 0
+    sa_expected_count: int = 0
+    forbidden_violated_count: int = 0
+    forbidden_total_count: int = 0
 
 
 def _build_case_from_dict(item: dict[str, Any]) -> AppealCaseContext:
@@ -120,6 +143,7 @@ def run_golden_set_eval(
     tp = fp = fn = 0
     sa_expected = sa_hit = 0
     forbidden_total = forbidden_violated = 0
+    extra_overtriggers = 0
     ch0_misses = 0
     contract_violations = 0
 
@@ -141,6 +165,7 @@ def run_golden_set_eval(
         missing_liable = sorted(exp_liable - pred_liable)
         missing_risk = sorted(exp_risk - pred_risk)
         hit_forbidden = sorted(forb_liable & pred_liable)
+        extra_liable = sorted(pred_liable - exp_liable)
 
         if missing_liable:
             reasons.append(f"漏判必须有责条款: {missing_liable}")
@@ -149,10 +174,14 @@ def run_golden_set_eval(
         if hit_forbidden:
             reasons.append(f"误判禁入有责条款: {hit_forbidden}")
 
-        # 统计 S/A 召回、Precision/Recall、通道0漏召回、误报率
+        # 统计 S/A 召回、门禁 Precision/Recall、真实多报噪声、通道0漏召回、禁入误报率
         tp += len(exp_liable & pred_liable)
         fn += len(exp_liable - pred_liable)
         fp += len(hit_forbidden)
+        extra_overtriggers += len(extra_liable)
+
+        is_exact = pred_liable == exp_liable
+        is_partial = (len(exp_liable) > 0 and exp_liable.issubset(pred_liable)) or is_exact
 
         for cc in exp_liable:
             tier = pkg.get_clause(cc)["severity_tier"]
@@ -178,18 +207,29 @@ def run_golden_set_eval(
                 predicted_risk=sorted(pred_risk),
                 passed=(len(reasons) == 0),
                 failure_reasons=reasons,
+                extra_liable=extra_liable,
+                exact_match=is_exact,
+                partial_match=is_partial,
+                is_liable_bucket=(len(exp_liable) > 0),
             )
         )
 
     real_cases = [r for r in case_results if r.category == "REAL_SD_ARCHIVE"]
     reg_cases = [r for r in case_results if r.category == "POLICY_REGRESSION"]
+    real_liable = [r for r in real_cases if r.is_liable_bucket]
+    real_non_liable = [r for r in real_cases if not r.is_liable_bucket]
+    real_exact_cnt = sum(1 for r in real_cases if r.exact_match)
+    real_partial_cnt = sum(1 for r in real_cases if r.partial_match)
 
     sa_recall = round(sa_hit / sa_expected, 4) if sa_expected else 1.0
     precision = round(tp / (tp + fp), 4) if (tp + fp) else 1.0
+    strict_precision = round(tp / (tp + extra_overtriggers), 4) if (tp + extra_overtriggers) else 1.0
     recall = round(tp / (tp + fn), 4) if (tp + fn) else 1.0
     f1 = round(2 * precision * recall / (precision + recall), 4) if (precision + recall) else 0.0
     fpr = round(forbidden_violated / forbidden_total, 4) if forbidden_total else 0.0
     reg_pass_rate = round(sum(1 for r in reg_cases if r.passed) / len(reg_cases), 4) if reg_cases else 1.0
+    real_exact_rate = round(real_exact_cnt / len(real_cases), 4) if real_cases else 0.0
+    real_partial_rate = round(real_partial_cnt / len(real_cases), 4) if real_cases else 0.0
 
     gate_reasons: list[str] = []
     if sa_recall < th.min_sa_recall:
@@ -220,4 +260,21 @@ def run_golden_set_eval(
         gate_passed=(len(gate_reasons) == 0),
         gate_failure_reasons=gate_reasons,
         case_results=case_results,
+        province_code=pkg.province_code,
+        source_channel=str(raw.get("source_channel", "MIIT")),
+        eval_date=date.today().isoformat(),
+        real_liable_cases_count=len(real_liable),
+        real_non_liable_cases_count=len(real_non_liable),
+        real_exact_match_count=real_exact_cnt,
+        real_exact_match_rate=real_exact_rate,
+        real_partial_match_count=real_partial_cnt,
+        real_partial_match_rate=real_partial_rate,
+        extra_overtrigger_count=extra_overtriggers,
+        strict_clause_precision=strict_precision,
+        tp_count=tp,
+        fn_count=fn,
+        sa_hit_count=sa_hit,
+        sa_expected_count=sa_expected,
+        forbidden_violated_count=forbidden_violated,
+        forbidden_total_count=forbidden_total,
     )

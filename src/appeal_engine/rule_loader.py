@@ -13,6 +13,46 @@ class RulePackageIntegrityError(ValueError):
     """规则包完整性或 SHA-256 校验失败。"""
 
 
+class ProvinceChannelRuleNotConfiguredError(ValueError):
+    """原则#2：先定省份和渠道再选规则；严禁跨省或跨渠道静默套用未配置的规则包。"""
+
+
+SUPPORTED_CHANNELS = frozenset({"MIIT", "HQ80", "10086"})
+
+
+def resolve_province_rule_package(
+    rules_root: str | Path,
+    province_code: str,
+    source_channel: str = "MIIT",
+) -> Path:
+    """
+    严格按 (province_code, source_channel) 解析对应的编译规则包路径。
+    - 严禁将山东工信部规则默认静默套用到江西/贵州或总部 80/10086 渠道。
+    - 若目标省分/渠道尚未编译专属规则包，显式抛出 ProvinceChannelRuleNotConfiguredError。
+    """
+    prov = (province_code or "").strip().lower()
+    ch = (source_channel or "MIIT").strip().upper()
+    if ch not in SUPPORTED_CHANNELS:
+        raise ProvinceChannelRuleNotConfiguredError(
+            f"不支持的申诉渠道 '{source_channel}'，仅支持 {sorted(SUPPORTED_CHANNELS)}"
+        )
+    if ch != "MIIT":
+        raise ProvinceChannelRuleNotConfiguredError(
+            f"渠道 '{ch}'（如总部80践诺/10086难单）须使用独立规则与流程，严禁套用工信部(MIIT)规则包（原则#2）"
+        )
+    prov_dir = Path(rules_root) / "provinces" / prov
+    if not prov_dir.exists():
+        raise ProvinceChannelRuleNotConfiguredError(
+            f"省份 '{province_code}' 尚未配置专属规则包目录 ({prov_dir})，严禁默认跨省套用其他省份规则（原则#2）"
+        )
+    candidates = sorted(prov_dir.glob("*/compiled_effective_package.json"))
+    if not candidates:
+        raise ProvinceChannelRuleNotConfiguredError(
+            f"省份 '{province_code}' 目录下未找到已编译规则包 compiled_effective_package.json"
+        )
+    return candidates[-1]
+
+
 def _compute_sha256(obj: Any) -> str:
     canonical = json.dumps(obj, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()

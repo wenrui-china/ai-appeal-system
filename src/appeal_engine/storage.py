@@ -44,6 +44,8 @@ class WorkbenchStorage:
                     non_compliant_att_count INTEGER NOT NULL DEFAULT 0,
                     liable_count INTEGER NOT NULL DEFAULT 0,
                     risk_count INTEGER NOT NULL DEFAULT 0,
+                    is_demo_preset INTEGER NOT NULL DEFAULT 0,
+                    source_channel TEXT NOT NULL DEFAULT 'MIIT',
                     rule_package_version TEXT NOT NULL DEFAULT '',
                     result_json TEXT NOT NULL,
                     created_at TEXT NOT NULL,
@@ -78,6 +80,12 @@ class WorkbenchStorage:
                 CREATE INDEX IF NOT EXISTS idx_overrides_case_id ON human_overrides(case_id);
                 """
             )
+                # 兼容既有历史 DB：幂等补齐 is_demo_preset 与 source_channel 列（红线#6 真假数据硬隔离）
+                cols = {r["name"] for r in conn.execute("PRAGMA table_info(uploaded_cases)").fetchall()}
+                if "is_demo_preset" not in cols:
+                    conn.execute("ALTER TABLE uploaded_cases ADD COLUMN is_demo_preset INTEGER NOT NULL DEFAULT 0")
+                if "source_channel" not in cols:
+                    conn.execute("ALTER TABLE uploaded_cases ADD COLUMN source_channel TEXT NOT NULL DEFAULT 'MIIT'")
 
     @staticmethod
     def _now_iso() -> str:
@@ -102,6 +110,8 @@ class WorkbenchStorage:
         counts = result_payload.get("liability_report", {}).get("counts", {})
         liable_cnt = int(counts.get("liable", 0))
         risk_cnt = int(counts.get("risk", 0))
+        is_demo_preset = 1 if result_payload.get("is_showcase_restored") else 0
+        source_channel = str(result_payload.get("source_channel") or "MIIT")
 
         with self._connect() as conn:
             with conn:
@@ -116,9 +126,9 @@ class WorkbenchStorage:
                         business_handle_date, appeal_submitted_date,
                         report_filename, attachment_count,
                         compliant_att_count, non_compliant_att_count,
-                        liable_count, risk_count, rule_package_version,
-                        result_json, created_at, updated_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        liable_count, risk_count, is_demo_preset, source_channel,
+                        rule_package_version, result_json, created_at, updated_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     ON CONFLICT(case_id) DO UPDATE SET
                         title = excluded.title,
                         province_code = excluded.province_code,
@@ -131,6 +141,8 @@ class WorkbenchStorage:
                         non_compliant_att_count = excluded.non_compliant_att_count,
                         liable_count = excluded.liable_count,
                         risk_count = excluded.risk_count,
+                        is_demo_preset = excluded.is_demo_preset,
+                        source_channel = excluded.source_channel,
                         rule_package_version = excluded.rule_package_version,
                         result_json = excluded.result_json,
                         updated_at = excluded.updated_at
@@ -148,6 +160,8 @@ class WorkbenchStorage:
                         non_compliant_cnt,
                         liable_cnt,
                         risk_cnt,
+                        is_demo_preset,
+                        source_channel,
                         rule_package_version,
                         json.dumps(result_payload, ensure_ascii=False),
                         created_at,
@@ -195,23 +209,66 @@ class WorkbenchStorage:
             ).fetchone()
         return dict(row) if row else None
 
-    def list_cases(self, limit: int = 30) -> list[dict[str, Any]]:
+    def list_cases(self, limit: int = 30, include_demo: bool = True) -> list[dict[str, Any]]:
+        where_sql = "" if include_demo else "WHERE is_demo_preset = 0"
         with self._connect() as conn:
             rows = conn.execute(
-                """
-                SELECT case_id, title, province_code, audit_mode,
+                f"""
+                SELECT case_id, title, province_code, source_channel, audit_mode,
                        business_handle_date, appeal_submitted_date,
                        report_filename, attachment_count,
                        compliant_att_count, non_compliant_att_count,
-                       liable_count, risk_count, rule_package_version,
-                       created_at, updated_at
+                       liable_count, risk_count, is_demo_preset,
+                       rule_package_version, created_at, updated_at
                 FROM uploaded_cases
+                {where_sql}
                 ORDER BY updated_at DESC
                 LIMIT ?
                 """,
                 (limit,),
             ).fetchall()
         return [dict(r) for r in rows]
+
+    def get_real_case_metrics_summary(
+        self,
+        province_code: str | None = None,
+        source_channel: str | None = None,
+    ) -> dict[str, Any]:
+        """红线#6：统计汇总严格排除 is_demo_preset=1 的复原演示工单，且强制输出省/渠道/样本量元数据。"""
+        clauses = ["is_demo_preset = 0"]
+        params: list[Any] = []
+        if province_code:
+            clauses.append("province_code = ?")
+            params.append(province_code.upper())
+        if source_channel:
+            clauses.append("source_channel = ?")
+            params.append(source_channel.upper())
+        where_sql = " AND ".join(clauses)
+        with self._connect() as conn:
+            row = conn.execute(
+                f"""
+                SELECT
+                    COUNT(*) AS real_case_count,
+                    SUM(CASE WHEN liable_count > 0 THEN 1 ELSE 0 END) AS liable_case_count,
+                    SUM(CASE WHEN liable_count = 0 THEN 1 ELSE 0 END) AS non_liable_case_count,
+                    COALESCE(SUM(attachment_count), 0) AS total_attachments
+                FROM uploaded_cases
+                WHERE {where_sql}
+                """,
+                params,
+            ).fetchone()
+            demo_cnt = conn.execute(
+                "SELECT COUNT(*) AS cnt FROM uploaded_cases WHERE is_demo_preset = 1"
+            ).fetchone()["cnt"]
+        return {
+            "province_code": (province_code or "ALL").upper(),
+            "source_channel": (source_channel or "ALL").upper(),
+            "real_case_count": int(row["real_case_count"] or 0),
+            "liable_case_count": int(row["liable_case_count"] or 0),
+            "non_liable_case_count": int(row["non_liable_case_count"] or 0),
+            "total_attachments": int(row["total_attachments"] or 0),
+            "excluded_demo_preset_count": int(demo_cnt or 0),
+        }
 
     def get_case(self, case_id: str) -> dict[str, Any] | None:
         with self._connect() as conn:

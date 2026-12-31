@@ -467,10 +467,10 @@ def build_showcase_2026072702010439_result(
         "rules": report_rules,
     }
 
-    # Section C: 附件一致性稽核（2 项）
+    # Section C: 附件一致性稽核（2 项；按红线#5 脱敏处理客户手机号）
     c2_issue = (
-        "【附件3-到期提醒短信及上行短信记录】附件3-上行短信记录中的短信发送号码为“15083823721”，"
-        "与【附件3-到期提醒短信及上行短信记录】附件3-到期提醒短信中的短信接收号码“13970096616”不一致。"
+        "【附件3-到期提醒短信及上行短信记录】附件3-上行短信记录中的短信发送号码为“150****3721”，"
+        "与【附件3-到期提醒短信及上行短信记录】附件3-到期提醒短信中的短信接收号码“139****6616”不一致。"
     )
     cross_consistency_audits = [
         {"seq": 1, "rule_id": "CONS-08", "check_point": "运营商名称一致性校验", "priority": "HIGH", "priority_label": "高", "status": "PASS", "involved_attachments": _refs([2, 5]), "detail": "正常", "issues": [], "mapped_clauses": []},
