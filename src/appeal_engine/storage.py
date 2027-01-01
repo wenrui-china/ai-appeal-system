@@ -76,8 +76,29 @@ class WorkbenchStorage:
                     FOREIGN KEY (case_id) REFERENCES uploaded_cases(case_id) ON DELETE CASCADE
                 );
 
+                CREATE TABLE IF NOT EXISTS report_drafts (
+                    draft_id TEXT PRIMARY KEY,
+                    case_id TEXT NOT NULL,
+                    province_code TEXT NOT NULL DEFAULT 'SD',
+                    source_channel TEXT NOT NULL DEFAULT 'MIIT',
+                    report_type TEXT NOT NULL DEFAULT 'DETERMINATION',
+                    review_status TEXT NOT NULL DEFAULT 'AI_DRAFT_PENDING_HUMAN_REVIEW',
+                    title TEXT NOT NULL,
+                    original_markdown TEXT NOT NULL,
+                    edited_markdown TEXT NOT NULL,
+                    edit_diff_ratio REAL NOT NULL DEFAULT 0.0,
+                    handler_name TEXT NOT NULL DEFAULT '',
+                    reviewer_name TEXT NOT NULL DEFAULT '',
+                    review_note TEXT NOT NULL DEFAULT '',
+                    draft_json TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL,
+                    FOREIGN KEY (case_id) REFERENCES uploaded_cases(case_id) ON DELETE CASCADE
+                );
+
                 CREATE INDEX IF NOT EXISTS idx_case_files_case_id ON case_files(case_id);
                 CREATE INDEX IF NOT EXISTS idx_overrides_case_id ON human_overrides(case_id);
+                CREATE INDEX IF NOT EXISTS idx_report_drafts_case_id ON report_drafts(case_id);
                 """
             )
                 # 兼容既有历史 DB：幂等补齐 is_demo_preset 与 source_channel 列（红线#6 真假数据硬隔离）
@@ -331,3 +352,153 @@ class WorkbenchStorage:
             with conn:
                 cur = conn.execute("DELETE FROM uploaded_cases WHERE case_id = ?", (case_id,))
                 return cur.rowcount > 0
+
+    def save_report_draft(self, draft_payload: dict[str, Any]) -> None:
+        now = self._now_iso()
+        with self._connect() as conn:
+            with conn:
+                conn.execute(
+                    """
+                    INSERT OR REPLACE INTO report_drafts (
+                        draft_id, case_id, province_code, source_channel,
+                        report_type, review_status, title,
+                        original_markdown, edited_markdown, edit_diff_ratio,
+                        handler_name, reviewer_name, review_note,
+                        draft_json, created_at, updated_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        draft_payload["draft_id"],
+                        draft_payload["case_id"],
+                        draft_payload.get("province_code", "SD"),
+                        draft_payload.get("source_channel", "MIIT"),
+                        draft_payload.get("report_type", "DETERMINATION"),
+                        draft_payload.get("review_status", "AI_DRAFT_PENDING_HUMAN_REVIEW"),
+                        draft_payload.get("title", ""),
+                        draft_payload.get("draft_markdown", ""),
+                        draft_payload.get("edited_markdown", draft_payload.get("draft_markdown", "")),
+                        float(draft_payload.get("edit_diff_ratio", 0.0)),
+                        str(draft_payload.get("handler_name", "")),
+                        str(draft_payload.get("reviewer_name", "")),
+                        str(draft_payload.get("review_note", "")),
+                        json.dumps(draft_payload, ensure_ascii=False),
+                        draft_payload.get("created_at") or now,
+                        now,
+                    ),
+                )
+
+    def list_report_drafts(self, case_id: str | None = None, limit: int = 30) -> list[dict[str, Any]]:
+        with self._connect() as conn:
+            if case_id:
+                rows = conn.execute(
+                    """
+                    SELECT draft_id, case_id, province_code, source_channel, report_type,
+                           review_status, title, edit_diff_ratio, handler_name, reviewer_name,
+                           created_at, updated_at
+                    FROM report_drafts
+                    WHERE case_id = ?
+                    ORDER BY updated_at DESC
+                    LIMIT ?
+                    """,
+                    (case_id, limit),
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    """
+                    SELECT draft_id, case_id, province_code, source_channel, report_type,
+                           review_status, title, edit_diff_ratio, handler_name, reviewer_name,
+                           created_at, updated_at
+                    FROM report_drafts
+                    ORDER BY updated_at DESC
+                    LIMIT ?
+                    """,
+                    (limit,),
+                ).fetchall()
+        return [dict(r) for r in rows]
+
+    def get_report_draft(self, draft_id: str) -> dict[str, Any] | None:
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM report_drafts WHERE draft_id = ?", (draft_id,)
+            ).fetchone()
+        if not row:
+            return None
+        payload = json.loads(row["draft_json"])
+        payload["review_status"] = row["review_status"]
+        payload["edited_markdown"] = row["edited_markdown"]
+        payload["edit_diff_ratio"] = float(row["edit_diff_ratio"])
+        payload["handler_name"] = row["handler_name"]
+        payload["reviewer_name"] = row["reviewer_name"]
+        payload["review_note"] = row["review_note"]
+        payload["updated_at"] = row["updated_at"]
+        return payload
+
+    def update_report_draft_edit(
+        self,
+        draft_id: str,
+        edited_markdown: str,
+        edit_diff_ratio: float,
+        handler_name: str,
+    ) -> dict[str, Any] | None:
+        existing = self.get_report_draft(draft_id)
+        if not existing:
+            return None
+        now = self._now_iso()
+        existing["edited_markdown"] = edited_markdown
+        existing["edit_diff_ratio"] = round(float(edit_diff_ratio), 4)
+        existing["review_status"] = "HANDLER_EDITED"
+        existing["handler_name"] = handler_name
+        existing["updated_at"] = now
+        with self._connect() as conn:
+            with conn:
+                conn.execute(
+                    """
+                    UPDATE report_drafts
+                    SET edited_markdown = ?, edit_diff_ratio = ?,
+                        review_status = 'HANDLER_EDITED', handler_name = ?,
+                        draft_json = ?, updated_at = ?
+                    WHERE draft_id = ?
+                    """,
+                    (
+                        edited_markdown,
+                        existing["edit_diff_ratio"],
+                        handler_name,
+                        json.dumps(existing, ensure_ascii=False),
+                        now,
+                        draft_id,
+                    ),
+                )
+        return existing
+
+    def approve_report_draft(
+        self,
+        draft_id: str,
+        reviewer_name: str,
+        review_note: str = "",
+    ) -> dict[str, Any] | None:
+        existing = self.get_report_draft(draft_id)
+        if not existing:
+            return None
+        now = self._now_iso()
+        existing["review_status"] = "INTERNAL_APPROVED"
+        existing["reviewer_name"] = reviewer_name
+        existing["review_note"] = review_note
+        existing["updated_at"] = now
+        with self._connect() as conn:
+            with conn:
+                conn.execute(
+                    """
+                    UPDATE report_drafts
+                    SET review_status = 'INTERNAL_APPROVED', reviewer_name = ?,
+                        review_note = ?, draft_json = ?, updated_at = ?
+                    WHERE draft_id = ?
+                    """,
+                    (
+                        reviewer_name,
+                        review_note,
+                        json.dumps(existing, ensure_ascii=False),
+                        now,
+                        draft_id,
+                    ),
+                )
+        return existing

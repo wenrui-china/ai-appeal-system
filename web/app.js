@@ -1,10 +1,11 @@
 // 5G+ 凭证中心 · AI报告判责（独立上传页 -> 实时分析进度 -> A/B/C/D 四维聚合 AI稽核结果页）
 
-const UI_VERSION = "20261228a";
+const UI_VERSION = "20270101a";
 
 const STATE = {
   apiOnline: false,
   auditMode: "MIIT_EXTERNAL",
+  activeView: "ai-audit", // 'ai-audit' | 'auto-report'
   intakeStep: "upload", // 'upload' | 'result'
   intakeAuditTab: "audit", // 'report' | 'audit'
   intakeReportFile: null,
@@ -13,6 +14,8 @@ const STATE = {
   intakePreview: null, // { preview_id, detected_case_id, is_showcase_preset, report, attachments }
   intakeResult: null,
   intakeAttFilter: "ALL",
+  draftType: "DETERMINATION", // 'DETERMINATION' | 'TRANSFER'
+  currentDraft: null,
 };
 
 let toastTimer = null;
@@ -41,15 +44,40 @@ function fmtSize(bytes) {
 }
 
 // ==================== LEFT SIDEBAR (EXACT REFERENCE MENU) ====================
+function switchMainView(menu) {
+  STATE.activeView = menu;
+  document.querySelectorAll(".rail .nav-item").forEach((b) => {
+    const isAct = b.dataset.menu === menu;
+    b.classList.toggle("active", isAct);
+    if (isAct) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
+  });
+  const intakeEl = document.getElementById("view-intake");
+  const draftEl = document.getElementById("view-draft-studio");
+  if (menu === "auto-report") {
+    intakeEl.classList.add("hidden");
+    draftEl.classList.remove("hidden");
+    syncDraftCaseOptions();
+  } else {
+    draftEl.classList.add("hidden");
+    intakeEl.classList.remove("hidden");
+  }
+}
+
 document.querySelectorAll(".rail .nav-item").forEach((btn) => {
   btn.addEventListener("click", () => {
     const menu = btn.dataset.menu;
     if (menu === "ai-audit") {
+      switchMainView("ai-audit");
       showIntakeStep("upload");
       return;
     }
+    if (menu === "auto-report") {
+      switchMainView("auto-report");
+      return;
+    }
     const label = btn.textContent.trim();
-    toast(`「${label}」为凭证中心菜单项，当前聚焦演示「AI报告判责」完整流程`);
+    toast(`「${label}」为凭证中心菜单项，当前已开放「AI报告判责」与「自动生成申诉报告」`);
   });
 });
 
@@ -1436,6 +1464,202 @@ function closeImageLightbox() {
     else if (!document.getElementById("attDetailModal").classList.contains("hidden")) document.getElementById("attDetailModal").classList.add("hidden");
     else if (!document.getElementById("overrideModal").classList.contains("hidden")) closeOverrideModal();
     else if (!document.getElementById("liabilityModal").classList.contains("hidden")) document.getElementById("liabilityModal").classList.add("hidden");
+  });
+})();
+
+// ==================== v2.3 定责与转办报告初稿工作台 ====================
+async function syncDraftCaseOptions() {
+  const sel = document.getElementById("draftCaseSelect");
+  if (!sel) return;
+  try {
+    const resp = await fetch("/api/v1/cases?limit=40");
+    if (!resp.ok) return;
+    const data = await resp.json();
+    const cases = data.cases || [];
+    const preferredId = STATE.intakeResult?.case_id || sel.value || (cases[0]?.case_id || "");
+    sel.innerHTML = `<option value="">选择已解析工单（共 ${cases.length} 件）…</option>` + cases
+      .map((c) => `<option value="${escHtml(c.case_id)}">${escHtml(c.case_id)} · ${escHtml((c.title || "").slice(0, 26))}</option>`)
+      .join("");
+    if (preferredId && cases.some((c) => c.case_id === preferredId)) {
+      sel.value = preferredId;
+    }
+  } catch {
+    // ignore offline
+  }
+}
+
+function renderReportDraft(draft) {
+  STATE.currentDraft = draft;
+  document.getElementById("draftEmptyState").classList.add("hidden");
+  document.getElementById("draftWorkspace").classList.remove("hidden");
+
+  const val = draft.validation || {};
+  const tracePct = Math.round((val.traceability_rate ?? 1) * 100);
+  const diffPct = Math.round((draft.edit_diff_ratio ?? 0) * 100);
+  const statusMap = {
+    AI_DRAFT_PENDING_HUMAN_REVIEW: "AI 初稿（待经办人核实）",
+    HANDLER_EDITED: `经办人已编辑（${draft.handler_name || "一线经办人"}）`,
+    INTERNAL_APPROVED: `已内部审核确认（${draft.reviewer_name || "审核人"} · 仅限手工报送）`,
+  };
+
+  document.getElementById("draftGuardrailStrip").innerHTML = `
+    <span class="draft-metric-chip ${val.traceability_rate >= 1 ? "ok" : "warn"}">原件可回溯率 ${tracePct}%</span>
+    <span class="draft-metric-chip ${val.privacy_passed ? "ok" : "warn"}">${val.privacy_passed ? "隐私脱敏 0 漏检" : "脱敏待修正"}</span>
+    <span class="draft-metric-chip ${val.tariff_code_missing_detected ? "warn" : "ok"}">${val.tariff_code_missing_detected ? "资费编码缺失提醒" : "已检出方案编码"}</span>
+    <span class="draft-metric-chip">经办人修改量 ${diffPct}%（目标 ≤20%）</span>
+    <span class="draft-metric-chip">生成耗时 ${draft.generation_ms ?? 0} ms</span>
+    <span class="draft-metric-chip">${escHtml(draft.province_code)} / ${escHtml(draft.source_channel)}</span>
+  `;
+
+  const fw = draft.four_way_separation || {};
+  document.getElementById("draftFourWayGrid").innerHTML = `
+    <div class="draft-fw-card"><small>① 客户是否认可</small><strong>${escHtml(fw.customer_acceptance_status || "-")}</strong><p>${escHtml(fw.customer_acceptance_note || "")}</p></div>
+    <div class="draft-fw-card"><small>② 申诉是否有效</small><strong>以监管方认定为准</strong><p>${escHtml(fw.appeal_validity_statement || "")}</p></div>
+    <div class="draft-fw-card"><small>③ 建议提交报告</small><strong>${fw.recommended_report_type === "TRANSFER" ? "转办报告" : "定责报告"}</strong><p>${escHtml(fw.recommended_report_reason || "")}</p></div>
+    <div class="draft-fw-card"><small>④ 企业有责预判</small><strong>${escHtml(fw.liability_preliminary_view || "-")}</strong><p>${escHtml(fw.liability_preliminary_note || "")}</p></div>
+  `;
+
+  const ts = draft.three_stage_resolution || {};
+  document.getElementById("draftThreeStageGrid").innerHTML = `
+    <div class="draft-ts-box"><strong>1. 方案提出</strong><p>${escHtml(ts.proposal_offered || "")}</p></div>
+    <div class="draft-ts-box"><strong>2. 客户认可情况</strong><p>${escHtml(ts.customer_acceptance || "")}</p></div>
+    <div class="draft-ts-box"><strong>3. 业务或退费实际执行</strong><p>${escHtml(ts.actual_execution || "")}</p></div>
+  `;
+
+  document.getElementById("draftTraceBadge").textContent = `原件回溯 ${tracePct}%`;
+  const dps = draft.dispute_points || [];
+  document.getElementById("draftDisputeList").innerHTML = dps
+    .map((dp) => {
+      const citesHtml = (dp.evidence_citations || []).length
+        ? `<ul class="draft-cite-list">${dp.evidence_citations
+            .map((c) => `<li><strong>附件${c.attachment_index}</strong>《${escHtml(c.filename)}》(${escHtml(c.location_hint)})：${escHtml(c.excerpt)}</li>`)
+            .join("")}</ul>`
+        : `<div class="draft-dispute-body" style="color:#dc2626">无匹配原件，请经办人补证后再定稿。</div>`;
+      return `
+        <div class="draft-dispute-item">
+          <div class="draft-dispute-title">争议点 ${dp.point_no}：${escHtml(dp.dispute_summary)}</div>
+          <div class="draft-dispute-body">${escHtml(dp.factual_finding)}</div>
+          ${citesHtml}
+        </div>`;
+    })
+    .join("");
+
+  const miss = draft.missing_evidence_list || [];
+  document.getElementById("draftMissingList").innerHTML = miss.length
+    ? miss
+        .map(
+          (m) => `
+          <div class="draft-missing-item">
+            <div style="margin-bottom:4px">
+              <span class="draft-cat-badge ${m.category === "UNCONNECTED_DATA" ? "unconnected" : ""}">${escHtml(m.category_label)}</span>
+              <strong>${escHtml(m.item_name)}</strong>
+            </div>
+            <div class="draft-dispute-body" style="margin-bottom:3px">${escHtml(m.reason)}</div>
+            <div style="font-size:12px;color:#1d4ed8">补证建议：${escHtml(m.action_hint)}</div>
+          </div>`
+        )
+        .join("")
+    : `<div class="draft-dispute-body">未检出显著证据缺口，请结合原件做最终复核。</div>`;
+
+  document.getElementById("draftEditorTitle").textContent = draft.title || "可编辑报告初稿正文";
+  document.getElementById("draftStatusLine").textContent = `状态：${statusMap[draft.review_status] || draft.review_status} ｜ 草稿号：${draft.draft_id}`;
+  document.getElementById("draftMarkdownEditor").value = draft.edited_markdown || draft.draft_markdown || "";
+}
+
+async function triggerGenerateReportDraft(caseIdOverride) {
+  const sel = document.getElementById("draftCaseSelect");
+  const cid = (caseIdOverride || sel?.value || STATE.intakeResult?.case_id || "").trim();
+  if (!cid) {
+    toast("请先选择或上传解析一份工单");
+    return;
+  }
+  const btn = document.getElementById("btnGenerateDraft");
+  if (btn) btn.disabled = true;
+  try {
+    const resp = await fetch(`/api/v1/cases/${encodeURIComponent(cid)}/drafts/generate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ report_type: STATE.draftType, source_channel: "MIIT" }),
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.detail || "初稿生成失败");
+    renderReportDraft(data);
+    toast(`已生成${data.report_type_label}（原件回溯 ${Math.round((data.validation?.traceability_rate ?? 1) * 100)}%）`);
+  } catch (err) {
+    toast(err.message || "初稿生成失败");
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+(function wireDraftStudio() {
+  document.querySelectorAll(".draft-type-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      STATE.draftType = btn.dataset.drafttype;
+      document.querySelectorAll(".draft-type-btn").forEach((b) => b.classList.toggle("active", b === btn));
+    });
+  });
+
+  document.getElementById("btnDraftBackAudit")?.addEventListener("click", () => {
+    switchMainView("ai-audit");
+  });
+
+  document.getElementById("btnGenerateDraft")?.addEventListener("click", () => {
+    triggerGenerateReportDraft();
+  });
+
+  document.getElementById("btnJumpToDraftFromModal")?.addEventListener("click", async () => {
+    document.getElementById("liabilityModal")?.classList.add("hidden");
+    switchMainView("auto-report");
+    await syncDraftCaseOptions();
+    if (STATE.intakeResult?.case_id) {
+      await triggerGenerateReportDraft(STATE.intakeResult.case_id);
+    }
+  });
+
+  document.getElementById("btnSaveDraftEdit")?.addEventListener("click", async () => {
+    if (!STATE.currentDraft) return;
+    const edited = document.getElementById("draftMarkdownEditor").value;
+    const handler = document.getElementById("draftOperatorInput").value.trim() || "一线经办人";
+    const resp = await fetch(`/api/v1/drafts/${encodeURIComponent(STATE.currentDraft.draft_id)}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ edited_markdown: edited, handler_name: handler }),
+    });
+    const data = await resp.json();
+    if (!resp.ok) {
+      toast(data.detail || "保存失败");
+      return;
+    }
+    renderReportDraft(data);
+    toast(`已保存修改（实质性修改量 ${Math.round((data.edit_diff_ratio || 0) * 100)}%）`);
+  });
+
+  document.getElementById("btnApproveDraft")?.addEventListener("click", async () => {
+    if (!STATE.currentDraft) return;
+    const reviewer = document.getElementById("draftOperatorInput").value.trim();
+    const note = document.getElementById("draftReviewNoteInput").value.trim();
+    if (!reviewer) {
+      toast("请先填写内部审核人姓名");
+      return;
+    }
+    const resp = await fetch(`/api/v1/drafts/${encodeURIComponent(STATE.currentDraft.draft_id)}/approve`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reviewer_name: reviewer, review_note: note }),
+    });
+    const data = await resp.json();
+    if (!resp.ok) {
+      toast(data.detail || "内部审核确认失败");
+      return;
+    }
+    renderReportDraft(data);
+    toast("已完成内部人工审核确认（请导出 Word 后手工报送）");
+  });
+
+  document.getElementById("btnExportDraftDocx")?.addEventListener("click", () => {
+    if (!STATE.currentDraft) return;
+    window.location.href = `/api/v1/drafts/${encodeURIComponent(STATE.currentDraft.draft_id)}/export.docx`;
   });
 })();
 

@@ -25,6 +25,11 @@ from pathlib import Path
 from typing import Any
 
 from ..adapters.tariff_catalog import HistoricalTariffCatalog, TariffCatalogRecord
+from ..drafting import (
+    compute_edit_diff_ratio,
+    export_draft_to_docx_bytes,
+    generate_report_draft,
+)
 from ..audit_checks import (
     check_rpt_03_attachment_manifest,
     check_rpt_09_date_format_uniform,
@@ -62,7 +67,7 @@ from .schemas import SSEEvent, format_sse_event, serialize_liability_report
 try:
     from fastapi import FastAPI, File, Form, HTTPException, UploadFile
     from fastapi.middleware.cors import CORSMiddleware
-    from fastapi.responses import FileResponse, StreamingResponse
+    from fastapi.responses import FileResponse, Response, StreamingResponse
     from fastapi.staticfiles import StaticFiles
     _FASTAPI_IMPORT_ERROR: ImportError | None = None
 except ImportError as _exc:  # pragma: no cover
@@ -267,7 +272,7 @@ def create_app(
             "package_id": pkg.package_id,
             "province_code": pkg.province_code,
             "version": pkg.version,
-            "ui_version": "20261228a",
+            "ui_version": "20270101a",
             "checksum_sha256": pkg.checksum_sha256,
             "policy_switches": pkg.policy_switches,
             "stats": pkg.raw.get("stats", {}),
@@ -1193,6 +1198,100 @@ def create_app(
             "deterministic_audit": quick_audit,
             "liability_report": serialize_liability_report(liability_report),
         }
+
+    @app.post("/api/v1/cases/{case_id}/drafts/generate")
+    def generate_case_report_draft(case_id: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
+        """生成定责报告或转办报告可编辑初稿（红线#1：仅出草稿，严禁直报监管系统）。"""
+        case_data = storage.get_case(case_id)
+        if not case_data:
+            raise HTTPException(status_code=404, detail=f"工单不存在：{case_id}")
+        body = payload or {}
+        report_type = str(body.get("report_type") or "DETERMINATION").upper()
+        if report_type not in ("DETERMINATION", "TRANSFER"):
+            raise HTTPException(status_code=400, detail="report_type 仅支持 DETERMINATION（定责）或 TRANSFER（转办）")
+        source_channel = str(body.get("source_channel") or case_data.get("source_channel") or "MIIT").upper()
+        province_code = str(body.get("province_code") or case_data.get("province_code") or pkg.province_code).upper()
+        try:
+            bundle = generate_report_draft(
+                case_result=case_data,
+                report_type=report_type,
+                province_code=province_code,
+                source_channel=source_channel,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        draft_dict = bundle.to_dict()
+        storage.save_report_draft(draft_dict)
+        return draft_dict
+
+    @app.get("/api/v1/cases/{case_id}/drafts")
+    def list_case_report_drafts(case_id: str) -> dict[str, Any]:
+        return {"drafts": storage.list_report_drafts(case_id=case_id)}
+
+    @app.get("/api/v1/drafts/{draft_id}")
+    def get_single_report_draft(draft_id: str) -> dict[str, Any]:
+        draft = storage.get_report_draft(draft_id)
+        if not draft:
+            raise HTTPException(status_code=404, detail=f"报告初稿不存在：{draft_id}")
+        return draft
+
+    @app.put("/api/v1/drafts/{draft_id}")
+    def save_handler_draft_edit(draft_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        """经办人在线编辑初稿：强校验 RPT-10 脱敏门禁，并记录实质性修改量比例。"""
+        existing = storage.get_report_draft(draft_id)
+        if not existing:
+            raise HTTPException(status_code=404, detail=f"报告初稿不存在：{draft_id}")
+        edited_md = str(payload.get("edited_markdown") or "").strip()
+        if not edited_md:
+            raise HTTPException(status_code=400, detail="edited_markdown 不能为空")
+        priv = check_rpt_10_phone_masking(edited_md)
+        if priv.result == "FAIL":
+            raise HTTPException(status_code=400, detail=f"红线#5 脱敏门禁拦截：{priv.summary}")
+        diff_ratio = compute_edit_diff_ratio(existing.get("draft_markdown", ""), edited_md)
+        handler_name = str(payload.get("handler_name") or "一线经办人").strip() or "一线经办人"
+        updated = storage.update_report_draft_edit(draft_id, edited_md, diff_ratio, handler_name)
+        assert updated is not None
+        return updated
+
+    @app.post("/api/v1/drafts/{draft_id}/approve")
+    def approve_case_report_draft(draft_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        """内部人工审核确认（红线#1：仅变更内部审定状态，绝不自动提交任何监管系统）。"""
+        existing = storage.get_report_draft(draft_id)
+        if not existing:
+            raise HTTPException(status_code=404, detail=f"报告初稿不存在：{draft_id}")
+        reviewer_name = str(payload.get("reviewer_name") or "").strip()
+        if not reviewer_name:
+            raise HTTPException(status_code=400, detail="内部审核人姓名 reviewer_name 必填")
+        priv = check_rpt_10_phone_masking(existing.get("edited_markdown") or existing.get("draft_markdown") or "")
+        if priv.result == "FAIL":
+            raise HTTPException(status_code=400, detail=f"红线#5 脱敏门禁拦截，不可审核通过：{priv.summary}")
+        review_note = str(payload.get("review_note") or "").strip()
+        approved = storage.approve_report_draft(draft_id, reviewer_name, review_note)
+        assert approved is not None
+        return approved
+
+    @app.get("/api/v1/drafts/{draft_id}/export.docx")
+    def export_report_draft_docx(draft_id: str) -> Any:
+        """导出经办人编辑/审核后的定责或转办报告为 Word (.docx)，供人工复核后手工报送。"""
+        draft = storage.get_report_draft(draft_id)
+        if not draft:
+            raise HTTPException(status_code=404, detail=f"报告初稿不存在：{draft_id}")
+        body_md = draft.get("edited_markdown") or draft.get("draft_markdown") or ""
+        priv = check_rpt_10_phone_masking(body_md)
+        if priv.result == "FAIL":
+            raise HTTPException(status_code=400, detail=f"红线#5 脱敏门禁拦截，禁止导出未脱敏文件：{priv.summary}")
+        docx_bytes = export_draft_to_docx_bytes(
+            title=draft.get("title") or f"申诉报告_{draft['case_id']}",
+            markdown_body=body_md,
+            review_status=draft.get("review_status", "AI_DRAFT_PENDING_HUMAN_REVIEW"),
+        )
+        fname = f"{draft['case_id']}_{draft.get('report_type', 'DRAFT')}.docx"
+        from urllib.parse import quote
+        return Response(
+            content=docx_bytes,
+            media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(fname)}"},
+        )
 
     @app.post("/api/v1/tariff/verify")
     def verify_historical_tariffs(payload: dict[str, Any]) -> dict[str, Any]:
