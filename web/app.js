@@ -1,6 +1,6 @@
 // 5G+ 凭证中心 · AI报告判责（独立上传页 -> 实时分析进度 -> A/B/C/D 四维聚合 AI稽核结果页）
 
-const UI_VERSION = "20270102a";
+const UI_VERSION = "20270102b";
 
 const STATE = {
   apiOnline: false,
@@ -55,9 +55,11 @@ function switchMainView(menu) {
   const intakeEl = document.getElementById("view-intake");
   const draftEl = document.getElementById("view-draft-studio");
   const precheckEl = document.getElementById("view-front-precheck");
+  const audioEl = document.getElementById("view-offline-audio");
   intakeEl.classList.toggle("hidden", menu !== "ai-audit");
   draftEl.classList.toggle("hidden", menu !== "auto-report");
   if (precheckEl) precheckEl.classList.toggle("hidden", menu !== "front-helper");
+  if (audioEl) audioEl.classList.toggle("hidden", menu !== "smart-check");
   if (menu === "auto-report") syncDraftCaseOptions();
   if (menu === "front-helper") syncPrecheckOptions();
 }
@@ -70,12 +72,12 @@ document.querySelectorAll(".rail .nav-item").forEach((btn) => {
       showIntakeStep("upload");
       return;
     }
-    if (menu === "auto-report" || menu === "front-helper") {
+    if (menu === "auto-report" || menu === "front-helper" || menu === "smart-check") {
       switchMainView(menu);
       return;
     }
     const label = btn.textContent.trim();
-    toast(`「${label}」为凭证中心菜单项，当前已开放「AI报告判责」「自动生成申诉报告」「前置助手平台」`);
+    toast(`「${label}」为凭证中心菜单项，当前已开放「AI报告判责」「自动生成申诉报告」「前置助手平台」「智检中心(离线听审)」`);
   });
 });
 
@@ -1772,6 +1774,117 @@ async function syncPrecheckOptions() {
       toast("前置无效举证复核完成");
     } catch (err) {
       toast(err.message || "复核失败");
+    }
+  });
+})();
+
+// ==================== v2.5 智检中心·本机离线听审工作台 ====================
+(function wireOfflineAudioStudio() {
+  let stagedAudioFile = null;
+
+  document.getElementById("btnAudioBackAudit")?.addEventListener("click", () => {
+    switchMainView("ai-audit");
+  });
+
+  const fileInput = document.getElementById("inputOfflineAudioFile");
+  document.getElementById("btnPickOfflineAudio")?.addEventListener("click", () => fileInput?.click());
+  fileInput?.addEventListener("change", () => {
+    stagedAudioFile = fileInput.files?.[0] || null;
+    const chip = document.getElementById("offlineAudioFileChip");
+    if (chip && stagedAudioFile) {
+      chip.textContent = `✓ ${stagedAudioFile.name} (${fmtSize(stagedAudioFile.size)})`;
+      chip.classList.remove("hidden");
+    }
+  });
+
+  document.getElementById("btnFillSampleAudioTurns")?.addEventListener("click", () => {
+    const sample = [
+      { start_ms: 0, end_ms: 4800, channel_index: 0, asr_confidence: 0.96, text: "您好，中国移动10086回访，关于您反映的59元套餐更改后扣费问题给您说明一下。" },
+      { start_ms: 5100, end_ms: 11200, channel_index: 1, asr_confidence: 0.94, text: "我当时明确说了不需要办那个领手机活动，要求取消并退费。" },
+      { start_ms: 11500, end_ms: 16800, channel_index: 0, asr_confidence: 0.95, text: "这边帮您核实之前同事说错了，之前说不会违约，我们24小时内给您申请减免并回电跟进。" },
+      { start_ms: 17100, end_ms: 20500, channel_index: 1, asr_confidence: 0.58, text: "（信号模糊听不清）……行不行……" },
+      { start_ms: 20900, end_ms: 25600, channel_index: 1, asr_confidence: 0.93, text: "我不认可只减免一半，必须把多扣的费用全部退回，不然我继续投诉。" },
+    ];
+    const ta = document.getElementById("inputOfflineTurnsJson");
+    if (ta) ta.value = JSON.stringify(sample, null, 2);
+    toast("已填入离线双角色回访样例（含 1 条低置信度听不清话段）");
+  });
+
+  document.getElementById("btnRunOfflineAudio")?.addEventListener("click", async () => {
+    const turnsText = document.getElementById("inputOfflineTurnsJson")?.value?.trim() || "";
+    if (!stagedAudioFile && !turnsText) {
+      toast("请先选择本地录音文件或填入离线转写话轮");
+      return;
+    }
+    const fd = new FormData();
+    if (stagedAudioFile) fd.append("audio_file", stagedAudioFile);
+    if (turnsText) fd.append("transcript_turns_json", turnsText);
+    try {
+      const resp = await fetch("/api/v1/audio/offline-audit", { method: "POST", body: fd });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.detail || "离线听审失败");
+
+      document.getElementById("audioEmptyCard").classList.add("hidden");
+      document.getElementById("audioResultPanel").classList.remove("hidden");
+
+      const ap = data.acoustic_profile || {};
+      document.getElementById("audioMetricsStrip").innerHTML = `
+        <span class="draft-metric-chip ok">100% 本机离线运行</span>
+        <span class="draft-metric-chip ${ap.is_usable ? "ok" : "warn"}">声学态：${escHtml(ap.condition || "-")}</span>
+        <span class="draft-metric-chip">分离模式：${escHtml(data.speaker_separation_mode || "-")}</span>
+        <span class="draft-metric-chip">坐席 ${data.agent_turn_count} 段 / 客户 ${data.customer_turn_count} 段</span>
+        <span class="draft-metric-chip ${data.unverified_low_confidence_count > 0 ? "warn" : "ok"}">低置信拦截 ${data.unverified_low_confidence_count} 段</span>
+        ${data.realtime_speedup > 0 ? `<span class="draft-metric-chip ok">纯CPU实时速 ${data.realtime_speedup}x</span>` : ""}
+      `;
+
+      const fe = data.four_elements || {};
+      document.getElementById("audioFourElementsGrid").innerHTML = `
+        <div class="draft-ts-box"><strong>① 客户诉求</strong><p>${escHtml(fe.customer_appeal || "")}</p></div>
+        <div class="draft-ts-box"><strong>② 处理人员回应</strong><p>${escHtml(fe.agent_response || "")}</p></div>
+        <div class="draft-ts-box"><strong>③ 剩下的不满点</strong><p>${escHtml(fe.remaining_dissatisfaction || "")}</p></div>
+        <div class="draft-ts-box"><strong>④ 待跟进事项</strong><p>${escHtml(fe.follow_up_items || "")}</p></div>
+      `;
+
+      const alerts = data.liability_risk_alerts || [];
+      document.getElementById("audioAlertsBox").innerHTML = alerts.length
+        ? alerts
+            .map(
+              (a) => `
+              <div class="draft-missing-item">
+                <div style="margin-bottom:4px">
+                  <span class="draft-cat-badge">${a.speaker_role === "AGENT" ? "坐席风险" : "客户反证"}</span>
+                  <strong>${escHtml((a.flags || []).join(" / "))}</strong>
+                  <span class="mono" style="font-size:11.5px;color:#64748b;margin-left:6px">[${a.start_ms}ms~${a.end_ms}ms]</span>
+                </div>
+                <div class="draft-dispute-body" style="margin-bottom:2px">原话：「${escHtml(a.quote)}」</div>
+                <div style="font-size:12px;color:#b45309">${escHtml(a.impact)}</div>
+              </div>`
+            )
+            .join("")
+        : `<div class="draft-dispute-body">未检出高危不当承诺或明确拒绝办理原话。</div>`;
+
+      const turns = data.turns || [];
+      document.getElementById("audioTimelineBox").innerHTML = turns.length
+        ? turns
+            .map((t) => {
+              const roleCls = t.speaker_role === "AGENT" ? "agent" : "customer";
+              const roleTxt = t.speaker_role === "AGENT" ? "坐席" : "客户";
+              const verTag = t.is_verified_verbatim ? `置信度 ${Math.round(t.asr_confidence * 100)}%` : `⚠️ 低置信(${Math.round(t.asr_confidence * 100)}%) 禁作已核实原话`;
+              return `
+                <div class="audio-turn-row ${t.is_verified_verbatim ? "" : "unverified"}">
+                  <span class="audio-role-badge ${roleCls}">${roleTxt}</span>
+                  <div>
+                    <div class="audio-time-tag mono">[${t.start_ms}ms ~ ${t.end_ms}ms] ｜ ${verTag}</div>
+                    <div class="draft-dispute-body" style="margin:0">${escHtml(t.text)}</div>
+                  </div>
+                </div>`;
+            })
+            .join("")
+        : `<div class="draft-dispute-body">${escHtml(ap.diagnostic_note || "无可用转写话轮")}</div>`;
+
+      toast("本机离线听审完成");
+    } catch (err) {
+      toast(err.message || "离线听审失败");
     }
   });
 })();

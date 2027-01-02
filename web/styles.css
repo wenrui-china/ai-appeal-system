@@ -2047,3 +2047,57 @@ html, body {
   border-color: #fde68a;
   color: #b45309;
 }
+
+
+/* ==================== v2.5 本机离线听审工作台 ==================== */
+.audio-four-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.audio-turn-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid #e5edf8;
+  margin-bottom: 8px;
+  background: #ffffff;
+}
+
+.audio-turn-row.unverified {
+  background: #fffbeb;
+  border-color: #fde68a;
+}
+
+.audio-role-badge {
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.audio-role-badge.agent {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.audio-role-badge.customer {
+  background: #f0fdf4;
+  color: #15803d;
+}
+
+.audio-time-tag {
+  font-size: 11px;
+  color: #64748b;
+  margin-bottom: 2px;
+}
+
+@media (max-width: 900px) {
+  .audio-four-grid {
+    grid-template-columns: 1fr;
+  }
+}

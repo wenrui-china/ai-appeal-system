@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import Any
 
 from ..adapters.tariff_catalog import HistoricalTariffCatalog, TariffCatalogRecord
+from ..audio import audit_offline_audio_bytes
 from ..drafting import (
     compute_edit_diff_ratio,
     export_draft_to_docx_bytes,
@@ -282,7 +283,7 @@ def create_app(
             "package_id": pkg.package_id,
             "province_code": pkg.province_code,
             "version": pkg.version,
-            "ui_version": "20270102a",
+            "ui_version": "20270102b",
             "checksum_sha256": pkg.checksum_sha256,
             "policy_switches": pkg.policy_switches,
             "stats": pkg.raw.get("stats", {}),
@@ -1208,6 +1209,43 @@ def create_app(
             "deterministic_audit": quick_audit,
             "liability_report": serialize_liability_report(liability_report),
         }
+
+    @app.post("/api/v1/audio/offline-audit")
+    async def run_offline_audio_audit(
+        audio_file: UploadFile | None = File(default=None),
+        transcript_turns_json: str = Form(default=""),
+    ) -> dict[str, Any]:
+        """
+        v2.5 100% 本机离线听审与回访四要素接口（红线#5 录音不出本机；红线#6 不暴露底层模型名与参数）。
+        """
+        audio_bytes: bytes | None = None
+        fname = "offline_transcript.wav"
+        if audio_file is not None and audio_file.filename:
+            audio_bytes = await audio_file.read()
+            fname = _safe_filename(audio_file.filename, "recording.wav")
+
+        turns_data: list[dict[str, Any]] = []
+        if transcript_turns_json and transcript_turns_json.strip():
+            try:
+                parsed = json.loads(transcript_turns_json)
+                if not isinstance(parsed, list):
+                    raise ValueError("transcript_turns_json 必须为 JSON 数组")
+                turns_data = parsed
+            except (json.JSONDecodeError, ValueError) as exc:
+                raise HTTPException(status_code=400, detail=f"转写段 JSON 非法：{exc}") from exc
+
+        if not audio_bytes and not turns_data:
+            raise HTTPException(status_code=400, detail="请至少上传本地音频文件或提供离线转写话轮 JSON")
+
+        try:
+            rep = audit_offline_audio_bytes(
+                audio_bytes=audio_bytes,
+                filename=fname,
+                transcript_turns=turns_data,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return rep.to_dict()
 
     @app.get("/api/v1/provinces")
     def list_provinces() -> dict[str, Any]:

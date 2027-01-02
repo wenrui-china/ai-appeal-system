@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>5G+ 凭证中心 · AI报告判责</title>
-  <link rel="stylesheet" href="/styles.css?v=20270102a" />
+  <link rel="stylesheet" href="/styles.css?v=20270102b" />
 </head>
 <body>
   <div class="shell">
@@ -549,6 +549,79 @@
             </div>
           </div>
         </section>
+
+        <!-- ==================== OFFLINE AUDIO AUDIT: 智检中心·离线听审与回访四要素 (v2.5) ==================== -->
+        <section id="view-offline-audio" class="view hidden" aria-label="离线听审与回访四要素工作台">
+          <div class="draft-page">
+            <div class="audit-page-bar">
+              <div class="audit-page-bar-left">
+                <button type="button" id="btnAudioBackAudit" class="audit-back-btn" title="返回 AI报告判责">
+                  <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 3.5L5.5 8 10 12.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span>智检中心 · 本机离线听审与回访四要素</span>
+                </button>
+              </div>
+              <div class="audit-page-bar-right">
+                <button type="button" id="btnFillSampleAudioTurns" class="btn-ref-secondary">填入离线对话样例</button>
+                <button type="button" id="btnRunOfflineAudio" class="btn-ref-primary">✦ 本机离线分析</button>
+              </div>
+            </div>
+
+            <div class="draft-redline-banner">
+              <strong>本机离线听审红线（红线#4/#5/#6）</strong>：全部声学检测与对话分析 <strong>100% 本机离线运行，录音不出本机</strong>；严格区分坐席与客户双角色；听不清的低置信度转写（&lt; 0.75）自动拦截，严禁当作已核实原话。
+            </div>
+
+            <div class="draft-split-grid">
+              <div class="draft-left-col">
+                <div class="draft-panel">
+                  <div class="draft-card-head">
+                    <h3>① 上传本地通话/回访录音（选填，支持 WAV/MP3）</h3>
+                    <span class="draft-pill-ok">录音不出本机</span>
+                  </div>
+                  <input id="inputOfflineAudioFile" type="file" accept=".wav,.mp3,.m4a,.ogg,.flac" class="hidden" />
+                  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+                    <button type="button" id="btnPickOfflineAudio" class="btn-outline-blue">选择本地录音文件</button>
+                    <span id="offlineAudioFileChip" class="selected-file-chip hidden"></span>
+                  </div>
+                  <p class="draft-sub-note" style="margin:8px 0 0">自动识别双声道立体声、单声道混音、纯单人及静音/白噪（纯本机 CPU 声学诊断）。</p>
+                </div>
+
+                <div class="draft-panel">
+                  <div class="draft-card-head">
+                    <h3>② 离线转写话轮（带起止毫秒时间戳 JSON）</h3>
+                  </div>
+                  <textarea id="inputOfflineTurnsJson" class="draft-textarea" style="min-height:280px" placeholder='[{"start_ms":0,"end_ms":4200,"channel_index":0,"asr_confidence":0.95,"text":"您好，中国移动10086回访…"}]'></textarea>
+                </div>
+              </div>
+
+              <div class="draft-right-col">
+                <div id="audioEmptyCard" class="draft-empty-card">
+                  <p>上传本地录音文件或填入离线转写话轮，点击右上角「✦ 本机离线分析」即可完成声学质检、坐席/客户角色分离与回访四要素抽取。</p>
+                </div>
+                <div id="audioResultPanel" class="hidden">
+                  <div id="audioMetricsStrip" class="draft-guardrail-strip"></div>
+                  <div class="draft-panel">
+                    <div class="draft-card-head">
+                      <h3>回访四要素（100% 对应高置信时间戳原话）</h3>
+                    </div>
+                    <div id="audioFourElementsGrid" class="audio-four-grid"></div>
+                  </div>
+                  <div class="draft-panel">
+                    <div class="draft-card-head">
+                      <h3>定责风险原话预警（坐席不当承诺 / 客户拒绝意愿）</h3>
+                    </div>
+                    <div id="audioAlertsBox"></div>
+                  </div>
+                  <div class="draft-panel">
+                    <div class="draft-card-head">
+                      <h3>坐席 / 客户分离时间轴</h3>
+                    </div>
+                    <div id="audioTimelineBox"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
       </main>
     </div>
   </div>
@@ -692,6 +765,6 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="/app.js?v=20270102a"></script>
+  <script src="/app.js?v=20270102b"></script>
 </body>
 </html>
