@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>5G+ 凭证中心 · AI报告判责</title>
-  <link rel="stylesheet" href="/styles.css?v=20270101a" />
+  <link rel="stylesheet" href="/styles.css?v=20270102a" />
 </head>
 <body>
   <div class="shell">
@@ -462,6 +462,93 @@
             </div>
           </div>
         </section>
+
+        <!-- ==================== FRONT PRECHECK STUDIO: 前置无效举证复核工作台 (v2.4) ==================== -->
+        <section id="view-front-precheck" class="view hidden" aria-label="前置无效举证复核工作台">
+          <div class="draft-page">
+            <div class="audit-page-bar">
+              <div class="audit-page-bar-left">
+                <button type="button" id="btnPrecheckBackAudit" class="audit-back-btn" title="返回 AI报告判责">
+                  <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 3.5L5.5 8 10 12.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span>前置助手平台 · 无效举证复核</span>
+                </button>
+              </div>
+              <div class="audit-page-bar-right">
+                <select id="precheckProvinceSelect" class="history-select" style="min-width:130px" aria-label="选择省分规则包">
+                  <option value="SD">山东移动 (SD)</option>
+                  <option value="JX">江西移动 (JX)</option>
+                  <option value="GZ">贵州移动 (GZ)</option>
+                </select>
+                <select id="precheckCaseSelect" class="history-select" aria-label="选择已解析工单">
+                  <option value="">选择已解析工单…</option>
+                </select>
+                <button type="button" id="btnRunInvalidPrecheck" class="btn-ref-primary">✦ 执行无效举证复核</button>
+              </div>
+            </div>
+
+            <div class="draft-redline-banner">
+              <strong>前置复核红线提示（原则#6 / 红线#1/#2）</strong>：六要素由经办人按原件自行填写，<strong>本工具严禁代填六要素</strong>，仅核查四类无效证明完备性与明显不一致；申诉是否有效以监管方正式认定为准，<strong>客户认可/退费不等于申诉无效</strong>。
+            </div>
+
+            <div class="draft-split-grid">
+              <div class="draft-left-col">
+                <div class="draft-panel">
+                  <div class="draft-card-head">
+                    <h3>① 选择无效举证类型（四类专项）</h3>
+                  </div>
+                  <div class="precheck-claim-list" id="precheckClaimRadios">
+                    <label class="precheck-radio-card active">
+                      <input type="radio" name="invalidClaimType" value="INVALID_NO_PRIOR_COMPLAINT" checked />
+                      <div><strong>一、未向企业先行投诉 / 未满处理时限越级</strong><small>核查全渠道无投诉零记录截图，并反向排查卷内是否已有投诉工单</small></div>
+                    </label>
+                    <label class="precheck-radio-card">
+                      <input type="radio" name="invalidClaimType" value="INVALID_NON_PERSONAL_OR_UNVERIFIED_IDENTITY" />
+                      <div><strong>二、非本人申诉且无合法授权委托</strong><small>核查 CRM 实名机主登记截图与无书面委托核实说明</small></div>
+                    </label>
+                    <label class="precheck-radio-card">
+                      <input type="radio" name="invalidClaimType" value="INVALID_DUPLICATE_OR_SETTLED" />
+                      <div><strong>三、重复申诉 / 同一事项已受理或已办结</strong><small>核查历史同事项工单号与结案记录，并反向排查是否含新增诉求</small></div>
+                    </label>
+                    <label class="precheck-radio-card">
+                      <input type="radio" name="invalidClaimType" value="INVALID_OUT_OF_SCOPE_OR_EXPIRED" />
+                      <div><strong>四、非本企业业务 / 非电信服务争议 / 超出范围</strong><small>核查号段归属、携出记录或第三方收费主体客观证明</small></div>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="draft-panel">
+                  <div class="draft-card-head">
+                    <h3>② 经办人已填六要素（仅核查明显不一致，不代填）</h3>
+                  </div>
+                  <div class="precheck-form-grid">
+                    <label class="precheck-field"><span>涉诉号码（支持脱敏）</span><input id="sePhone" type="text" class="draft-inline-input" placeholder="如：138****5678" /></label>
+                    <label class="precheck-field"><span>投诉 / 申诉日期</span><input id="seDate" type="date" class="draft-inline-input" /></label>
+                    <label class="precheck-field"><span>涉及业务名称</span><input id="seBiz" type="text" class="draft-inline-input" placeholder="如：59元畅享套餐" /></label>
+                    <label class="precheck-field"><span>申诉人姓名（选填）</span><input id="seName" type="text" class="draft-inline-input" placeholder="仅用于比对" /></label>
+                    <label class="precheck-field precheck-field-full"><span>申诉核心诉求</span><input id="seRequest" type="text" class="draft-inline-input" placeholder="填写用户申诉诉求要点" /></label>
+                    <label class="precheck-field precheck-field-full"><span>拟提交的无效举证理由说明</span><textarea id="seReason" rows="2" class="draft-inline-input" style="height:auto;padding:8px 10px" placeholder="例如：近1个月10086/营业厅全渠道查无该号码投诉记录"></textarea></label>
+                  </div>
+                </div>
+              </div>
+
+              <div class="draft-right-col">
+                <div id="precheckEmptyCard" class="draft-empty-card">
+                  <p>在左侧选定无效举证类型并填写待复核的六要素后，点击右上角「✦ 执行无效举证复核」查看逐项核验结果与辅助建议。</p>
+                </div>
+                <div id="precheckResultPanel" class="draft-panel hidden">
+                  <div class="draft-card-head">
+                    <h3>前置复核辅助建议与逐项核查结果</h3>
+                    <span id="precheckStatsBadge" class="draft-metric-chip"></span>
+                  </div>
+                  <div id="precheckAdvisoryBox" class="precheck-advisory-box"></div>
+                  <div id="precheckBoundaryNote" class="draft-sub-note" style="margin-bottom:10px"></div>
+                  <div id="precheckChecksList"></div>
+                  <div id="precheckExpertNotes"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
       </main>
     </div>
   </div>
@@ -605,6 +692,6 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="/app.js?v=20270101a"></script>
+  <script src="/app.js?v=20270102a"></script>
 </body>
 </html>

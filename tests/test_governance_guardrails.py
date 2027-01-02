@@ -119,14 +119,18 @@ class TestGovernanceGuardrails(unittest.TestCase):
 
     def test_principle_2_province_and_channel_rule_isolation(self) -> None:
         sd_pkg = resolve_province_rule_package(ROOT / "rules", "SD", "MIIT")
-        self.assertTrue(sd_pkg.exists())
+        jx_pkg = resolve_province_rule_package(ROOT / "rules", "JX", "MIIT")
+        gz_pkg = resolve_province_rule_package(ROOT / "rules", "GZ", "MIIT")
+        self.assertTrue(sd_pkg.exists() and jx_pkg.exists() and gz_pkg.exists())
+        self.assertNotEqual(sd_pkg, jx_pkg)
 
+        # 未配置省份 BJ 与非工信部渠道 HQ80/10086 仍必须硬拦截，严禁跨省/跨渠道静默套用
         with self.assertRaises(ProvinceChannelRuleNotConfiguredError):
-            resolve_province_rule_package(ROOT / "rules", "JX", "MIIT")
+            resolve_province_rule_package(ROOT / "rules", "BJ", "MIIT")
         with self.assertRaises(ProvinceChannelRuleNotConfiguredError):
             resolve_province_rule_package(ROOT / "rules", "SD", "HQ80")
         with self.assertRaises(ProvinceChannelRuleNotConfiguredError):
-            resolve_province_rule_package(ROOT / "rules", "SD", "10086")
+            resolve_province_rule_package(ROOT / "rules", "JX", "10086")
 
     def test_project_goals_vlm_client_retries_503_and_tracks_latency(self) -> None:
         with tempfile.TemporaryDirectory() as td:

@@ -1,6 +1,6 @@
 // 5G+ 凭证中心 · AI报告判责（独立上传页 -> 实时分析进度 -> A/B/C/D 四维聚合 AI稽核结果页）
 
-const UI_VERSION = "20270101a";
+const UI_VERSION = "20270102a";
 
 const STATE = {
   apiOnline: false,
@@ -54,14 +54,12 @@ function switchMainView(menu) {
   });
   const intakeEl = document.getElementById("view-intake");
   const draftEl = document.getElementById("view-draft-studio");
-  if (menu === "auto-report") {
-    intakeEl.classList.add("hidden");
-    draftEl.classList.remove("hidden");
-    syncDraftCaseOptions();
-  } else {
-    draftEl.classList.add("hidden");
-    intakeEl.classList.remove("hidden");
-  }
+  const precheckEl = document.getElementById("view-front-precheck");
+  intakeEl.classList.toggle("hidden", menu !== "ai-audit");
+  draftEl.classList.toggle("hidden", menu !== "auto-report");
+  if (precheckEl) precheckEl.classList.toggle("hidden", menu !== "front-helper");
+  if (menu === "auto-report") syncDraftCaseOptions();
+  if (menu === "front-helper") syncPrecheckOptions();
 }
 
 document.querySelectorAll(".rail .nav-item").forEach((btn) => {
@@ -72,12 +70,12 @@ document.querySelectorAll(".rail .nav-item").forEach((btn) => {
       showIntakeStep("upload");
       return;
     }
-    if (menu === "auto-report") {
-      switchMainView("auto-report");
+    if (menu === "auto-report" || menu === "front-helper") {
+      switchMainView(menu);
       return;
     }
     const label = btn.textContent.trim();
-    toast(`「${label}」为凭证中心菜单项，当前已开放「AI报告判责」与「自动生成申诉报告」`);
+    toast(`「${label}」为凭证中心菜单项，当前已开放「AI报告判责」「自动生成申诉报告」「前置助手平台」`);
   });
 });
 
@@ -1660,6 +1658,121 @@ async function triggerGenerateReportDraft(caseIdOverride) {
   document.getElementById("btnExportDraftDocx")?.addEventListener("click", () => {
     if (!STATE.currentDraft) return;
     window.location.href = `/api/v1/drafts/${encodeURIComponent(STATE.currentDraft.draft_id)}/export.docx`;
+  });
+})();
+
+// ==================== v2.4 前置无效举证复核工作台 ====================
+async function syncPrecheckOptions() {
+  const caseSel = document.getElementById("precheckCaseSelect");
+  const provSel = document.getElementById("precheckProvinceSelect");
+  try {
+    const [cResp, pResp] = await Promise.all([fetch("/api/v1/cases?limit=40"), fetch("/api/v1/provinces")]);
+    if (cResp.ok && caseSel) {
+      const cData = await cResp.json();
+      const cases = cData.cases || [];
+      const pref = STATE.intakeResult?.case_id || caseSel.value || (cases[0]?.case_id || "");
+      caseSel.innerHTML = `<option value="">选择已解析工单（共 ${cases.length} 件）…</option>` + cases
+        .map((c) => `<option value="${escHtml(c.case_id)}">${escHtml(c.case_id)} · ${escHtml((c.title || "").slice(0, 24))}</option>`)
+        .join("");
+      if (pref && cases.some((c) => c.case_id === pref)) caseSel.value = pref;
+    }
+    if (pResp.ok && provSel) {
+      const pData = await pResp.json();
+      const provs = pData.provinces || [];
+      if (provs.length) {
+        const cur = provSel.value || "SD";
+        provSel.innerHTML = provs
+          .map((p) => `<option value="${escHtml(p.province_code)}">${escHtml(p.province_label)} (${escHtml(p.province_code)} · ${p.audit_rules_enabled}规则)</option>`)
+          .join("");
+        if (provs.some((p) => p.province_code === cur)) provSel.value = cur;
+      }
+    }
+  } catch {
+    // ignore offline
+  }
+}
+
+(function wireFrontPrecheckStudio() {
+  document.getElementById("btnPrecheckBackAudit")?.addEventListener("click", () => {
+    switchMainView("ai-audit");
+  });
+
+  document.querySelectorAll('#precheckClaimRadios input[name="invalidClaimType"]').forEach((radio) => {
+    radio.addEventListener("change", () => {
+      document.querySelectorAll("#precheckClaimRadios .precheck-radio-card").forEach((card) => {
+        card.classList.toggle("active", card.contains(radio));
+      });
+    });
+  });
+
+  document.getElementById("btnRunInvalidPrecheck")?.addEventListener("click", async () => {
+    const cid = (document.getElementById("precheckCaseSelect")?.value || STATE.intakeResult?.case_id || "").trim();
+    if (!cid) {
+      toast("请先选择或上传解析一份工单");
+      return;
+    }
+    const prov = document.getElementById("precheckProvinceSelect")?.value || "SD";
+    const claimType = document.querySelector('#precheckClaimRadios input[name="invalidClaimType"]:checked')?.value || "INVALID_NO_PRIOR_COMPLAINT";
+    const sixElements = {
+      phone_number: document.getElementById("sePhone")?.value || "",
+      complaint_date: document.getElementById("seDate")?.value || "",
+      business_involved: document.getElementById("seBiz")?.value || "",
+      complainant_name: document.getElementById("seName")?.value || "",
+      appeal_request: document.getElementById("seRequest")?.value || "",
+      claim_reason_note: document.getElementById("seReason")?.value || "",
+    };
+    try {
+      const resp = await fetch(`/api/v1/cases/${encodeURIComponent(cid)}/precheck/invalid-appeal`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          claim_type: claimType,
+          province_code: prov,
+          source_channel: "MIIT",
+          six_elements: sixElements,
+        }),
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.detail || "复核失败");
+
+      document.getElementById("precheckEmptyCard").classList.add("hidden");
+      document.getElementById("precheckResultPanel").classList.remove("hidden");
+
+      const advBox = document.getElementById("precheckAdvisoryBox");
+      advBox.className = "precheck-advisory-box " + (
+        data.advisory === "SUGGEST_SUBMIT_INVALID_PROOF"
+          ? "ok"
+          : data.advisory === "SUGGEST_REJECT_INVALID_CLAIM_USE_NORMAL_REPORT"
+          ? "err"
+          : "warn"
+      );
+      advBox.textContent = `辅助建议：${data.advisory_label}`;
+      document.getElementById("precheckStatsBadge").textContent = `${data.province_code} · 通过 ${data.passed_count} / 异常 ${data.fail_count} / 待核 ${data.pending_count}`;
+      document.getElementById("precheckBoundaryNote").textContent = data.regulatory_boundary_notice || "";
+
+      document.getElementById("precheckChecksList").innerHTML = (data.checks || [])
+        .map((c) => {
+          const pill = c.status === "PASS" ? statusPillHtml("PASS") : c.status === "FAIL" ? statusPillHtml("FAIL") : statusPillHtml("PENDING");
+          return `
+            <div class="draft-missing-item">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px">
+                <strong>${escHtml(c.title)}</strong>
+                ${pill}
+              </div>
+              <div class="draft-dispute-body" style="margin-bottom:3px">${escHtml(c.detail)}</div>
+              ${c.action_hint ? `<div style="font-size:12px;color:#1d4ed8">建议动作：${escHtml(c.action_hint)}</div>` : ""}
+            </div>`;
+        })
+        .join("");
+
+      const notes = data.expert_escalation_notes || [];
+      document.getElementById("precheckExpertNotes").innerHTML = notes.length
+        ? `<div class="draft-redline-banner" style="margin-top:10px;margin-bottom:0">${notes.map((n) => escHtml(n)).join("<br/>")}</div>`
+        : "";
+      toast("前置无效举证复核完成");
+    } catch (err) {
+      toast(err.message || "复核失败");
+    }
   });
 })();
 

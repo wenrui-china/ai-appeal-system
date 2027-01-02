@@ -138,3 +138,50 @@ def load_rule_package(path: str | Path, verify_checksum: bool = True) -> Compile
         report_contract=raw.get("report_contract", {}),
         raw=raw,
     )
+
+
+class MultiProvinceRuleRegistry:
+    """原则#2：多省独立编译规则包动态路由与缓存注册表（严禁跨省/跨渠道静默套用）。"""
+
+    def __init__(self, rules_root: str | Path, verify_checksum: bool = True) -> None:
+        self.rules_root = Path(rules_root)
+        self.verify_checksum = verify_checksum
+        self._cache: dict[tuple[str, str], CompiledRulePackage] = {}
+
+    def get_package(self, province_code: str, source_channel: str = "MIIT") -> CompiledRulePackage:
+        prov = (province_code or "").strip().upper()
+        ch = (source_channel or "MIIT").strip().upper()
+        key = (prov, ch)
+        if key not in self._cache:
+            pkg_path = resolve_province_rule_package(self.rules_root, prov, ch)
+            self._cache[key] = load_rule_package(pkg_path, verify_checksum=self.verify_checksum)
+        return self._cache[key]
+
+    def list_configured_provinces(self) -> list[dict[str, Any]]:
+        prov_root = self.rules_root / "provinces"
+        if not prov_root.is_dir():
+            return []
+        out: list[dict[str, Any]] = []
+        for sub in sorted(prov_root.iterdir()):
+            if not sub.is_dir():
+                continue
+            code = sub.name.upper()
+            try:
+                pkg = self.get_package(code, "MIIT")
+            except (ProvinceChannelRuleNotConfiguredError, FileNotFoundError):
+                continue
+            enabled_rules = sum(1 for r in pkg.audit_rules_by_id.values() if r.get("enabled", True))
+            out.append(
+                {
+                    "province_code": pkg.province_code,
+                    "province_label": pkg.raw.get("province_label") or pkg.province_code,
+                    "deployment_stage": pkg.raw.get("deployment_stage") or "TRIAL",
+                    "version": pkg.version,
+                    "package_id": pkg.package_id,
+                    "checksum_sha256": pkg.checksum_sha256,
+                    "audit_rules_enabled": enabled_rules,
+                    "policy_switches": pkg.policy_switches,
+                    "supported_channels": ["MIIT"],
+                }
+            )
+        return out

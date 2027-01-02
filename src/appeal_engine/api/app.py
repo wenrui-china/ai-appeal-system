@@ -30,6 +30,10 @@ from ..drafting import (
     export_draft_to_docx_bytes,
     generate_report_draft,
 )
+from ..precheck import (
+    INVALID_CLAIM_CATALOG,
+    review_invalid_appeal_precheck,
+)
 from ..audit_checks import (
     check_rpt_03_attachment_manifest,
     check_rpt_09_date_format_uniform,
@@ -60,7 +64,12 @@ from ..models import (
     SignatureState,
     TypographyConclusion,
 )
-from ..rule_loader import CompiledRulePackage, load_rule_package
+from ..rule_loader import (
+    CompiledRulePackage,
+    MultiProvinceRuleRegistry,
+    ProvinceChannelRuleNotConfiguredError,
+    load_rule_package,
+)
 from ..storage import WorkbenchStorage
 from .schemas import SSEEvent, format_sse_event, serialize_liability_report
 
@@ -215,6 +224,7 @@ def create_app(
         ) from _FASTAPI_IMPORT_ERROR
 
     pkg: CompiledRulePackage = load_rule_package(package_path)
+    province_registry = MultiProvinceRuleRegistry(PROJECT_ROOT / "rules")
     evaluator = DeterministicLiabilityEvaluator(pkg)
     storage = WorkbenchStorage(db_path=db_path, upload_root=upload_root)
     tariff_catalog = (
@@ -272,7 +282,7 @@ def create_app(
             "package_id": pkg.package_id,
             "province_code": pkg.province_code,
             "version": pkg.version,
-            "ui_version": "20270101a",
+            "ui_version": "20270102a",
             "checksum_sha256": pkg.checksum_sha256,
             "policy_switches": pkg.policy_switches,
             "stats": pkg.raw.get("stats", {}),
@@ -1198,6 +1208,48 @@ def create_app(
             "deterministic_audit": quick_audit,
             "liability_report": serialize_liability_report(liability_report),
         }
+
+    @app.get("/api/v1/provinces")
+    def list_provinces() -> dict[str, Any]:
+        """原则#2：返回已独立编译的多省规则包台账（SD 试用 / JX 商用 / GZ 试点），不含跨省静默兜底。"""
+        return {"provinces": province_registry.list_configured_provinces()}
+
+    @app.get("/api/v1/precheck/invalid-types")
+    def get_invalid_claim_types() -> dict[str, Any]:
+        return {
+            "types": [{"code": k, **v} for k, v in INVALID_CLAIM_CATALOG.items()],
+            "boundary_note": "原则#6：六要素由经办人按原件自行填写，本接口仅做四类无效证明完备性与明显不一致复核，严禁自动代填。",
+        }
+
+    @app.post("/api/v1/cases/{case_id}/precheck/invalid-appeal")
+    def run_invalid_appeal_precheck(case_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        """前置无效举证复核（四类无效证明 + 六要素明显不一致核验 + 红线#1/#2 拦截）。"""
+        case_data = storage.get_case(case_id)
+        if not case_data:
+            raise HTTPException(status_code=404, detail=f"工单不存在：{case_id}")
+        claim_type = str(payload.get("claim_type") or "").strip().upper()
+        if claim_type not in INVALID_CLAIM_CATALOG:
+            raise HTTPException(
+                status_code=400,
+                detail=f"无效的 claim_type '{claim_type}'，可选：{list(INVALID_CLAIM_CATALOG.keys())}",
+            )
+        prov = str(payload.get("province_code") or case_data.get("province_code") or pkg.province_code).upper()
+        ch = str(payload.get("source_channel") or case_data.get("source_channel") or "MIIT").upper()
+        # 原则#2：先校省分与渠道配置是否存在，拒绝跨省静默兜底或 80 渠道套用工信部六要素
+        try:
+            province_registry.get_package(prov, ch)
+            report = review_invalid_appeal_precheck(
+                case_result=case_data,
+                claim_type=claim_type,
+                six_elements=payload.get("six_elements") or {},
+                province_code=prov,
+                source_channel=ch,
+            )
+        except ProvinceChannelRuleNotConfiguredError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return report.to_dict()
 
     @app.post("/api/v1/cases/{case_id}/drafts/generate")
     def generate_case_report_draft(case_id: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
