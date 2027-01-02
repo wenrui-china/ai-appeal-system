@@ -96,9 +96,31 @@ class WorkbenchStorage:
                     FOREIGN KEY (case_id) REFERENCES uploaded_cases(case_id) ON DELETE CASCADE
                 );
 
+                CREATE TABLE IF NOT EXISTS hq80_tickets (
+                    ticket_id TEXT PRIMARY KEY,
+                    province_code TEXT NOT NULL DEFAULT 'SD',
+                    origin_type TEXT NOT NULL DEFAULT 'DIRECT_ESCALATION',
+                    dispatch_date TEXT NOT NULL,
+                    deadline_date TEXT NOT NULL,
+                    sla_status TEXT NOT NULL DEFAULT 'ON_TRACK',
+                    customer_satisfaction TEXT NOT NULL DEFAULT 'UNKNOWN',
+                    review_status TEXT NOT NULL DEFAULT 'AI_DRAFT_PENDING_HUMAN_REVIEW',
+                    title TEXT NOT NULL,
+                    original_markdown TEXT NOT NULL,
+                    edited_markdown TEXT NOT NULL,
+                    edit_diff_ratio REAL NOT NULL DEFAULT 0.0,
+                    handler_name TEXT NOT NULL DEFAULT '',
+                    reviewer_name TEXT NOT NULL DEFAULT '',
+                    review_note TEXT NOT NULL DEFAULT '',
+                    ticket_json TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
+
                 CREATE INDEX IF NOT EXISTS idx_case_files_case_id ON case_files(case_id);
                 CREATE INDEX IF NOT EXISTS idx_overrides_case_id ON human_overrides(case_id);
                 CREATE INDEX IF NOT EXISTS idx_report_drafts_case_id ON report_drafts(case_id);
+                CREATE INDEX IF NOT EXISTS idx_hq80_deadline ON hq80_tickets(deadline_date);
                 """
             )
                 # 兼容既有历史 DB：幂等补齐 is_demo_preset 与 source_channel 列（红线#6 真假数据硬隔离）
@@ -499,6 +521,159 @@ class WorkbenchStorage:
                         json.dumps(existing, ensure_ascii=False),
                         now,
                         draft_id,
+                    ),
+                )
+        return existing
+
+    # ==================== v3.0 总部 80 践诺独立台账（与工信部表完全隔离） ====================
+    def save_hq80_ticket(self, payload: dict[str, Any]) -> None:
+        now = self._now_iso()
+        with self._connect() as conn:
+            with conn:
+                conn.execute(
+                    """
+                    INSERT OR REPLACE INTO hq80_tickets (
+                        ticket_id, province_code, origin_type, dispatch_date, deadline_date,
+                        sla_status, customer_satisfaction, review_status, title,
+                        original_markdown, edited_markdown, edit_diff_ratio,
+                        handler_name, reviewer_name, review_note, ticket_json,
+                        created_at, updated_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        payload["ticket_id"],
+                        payload.get("province_code", "SD"),
+                        payload.get("origin_type", "DIRECT_ESCALATION"),
+                        payload.get("dispatch_date", ""),
+                        payload.get("deadline_date", ""),
+                        payload.get("sla_status", "ON_TRACK"),
+                        payload.get("customer_satisfaction", "UNKNOWN"),
+                        payload.get("review_status", "AI_DRAFT_PENDING_HUMAN_REVIEW"),
+                        payload.get("title", ""),
+                        payload.get("draft_markdown", ""),
+                        payload.get("edited_markdown", payload.get("draft_markdown", "")),
+                        float(payload.get("edit_diff_ratio", 0.0)),
+                        str(payload.get("handler_name", "")),
+                        str(payload.get("reviewer_name", "")),
+                        str(payload.get("review_note", "")),
+                        json.dumps(payload, ensure_ascii=False),
+                        payload.get("created_at") or now,
+                        now,
+                    ),
+                )
+
+    def list_hq80_tickets(self, province_code: str | None = None, limit: int = 30) -> list[dict[str, Any]]:
+        with self._connect() as conn:
+            if province_code:
+                rows = conn.execute(
+                    """
+                    SELECT ticket_id, province_code, origin_type, dispatch_date, deadline_date,
+                           sla_status, customer_satisfaction, review_status, title,
+                           edit_diff_ratio, handler_name, reviewer_name, created_at, updated_at
+                    FROM hq80_tickets
+                    WHERE province_code = ?
+                    ORDER BY deadline_date ASC, updated_at DESC
+                    LIMIT ?
+                    """,
+                    (province_code.upper(), limit),
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    """
+                    SELECT ticket_id, province_code, origin_type, dispatch_date, deadline_date,
+                           sla_status, customer_satisfaction, review_status, title,
+                           edit_diff_ratio, handler_name, reviewer_name, created_at, updated_at
+                    FROM hq80_tickets
+                    ORDER BY deadline_date ASC, updated_at DESC
+                    LIMIT ?
+                    """,
+                    (limit,),
+                ).fetchall()
+        return [dict(r) for r in rows]
+
+    def get_hq80_ticket(self, ticket_id: str) -> dict[str, Any] | None:
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM hq80_tickets WHERE ticket_id = ?", (ticket_id,)
+            ).fetchone()
+        if not row:
+            return None
+        payload = json.loads(row["ticket_json"])
+        payload["review_status"] = row["review_status"]
+        payload["edited_markdown"] = row["edited_markdown"]
+        payload["edit_diff_ratio"] = float(row["edit_diff_ratio"])
+        payload["handler_name"] = row["handler_name"]
+        payload["reviewer_name"] = row["reviewer_name"]
+        payload["review_note"] = row["review_note"]
+        payload["updated_at"] = row["updated_at"]
+        return payload
+
+    def update_hq80_edit(
+        self,
+        ticket_id: str,
+        edited_markdown: str,
+        edit_diff_ratio: float,
+        handler_name: str,
+    ) -> dict[str, Any] | None:
+        existing = self.get_hq80_ticket(ticket_id)
+        if not existing:
+            return None
+        now = self._now_iso()
+        existing["edited_markdown"] = edited_markdown
+        existing["edit_diff_ratio"] = round(float(edit_diff_ratio), 4)
+        existing["review_status"] = "HANDLER_EDITED"
+        existing["handler_name"] = handler_name
+        existing["updated_at"] = now
+        with self._connect() as conn:
+            with conn:
+                conn.execute(
+                    """
+                    UPDATE hq80_tickets
+                    SET edited_markdown = ?, edit_diff_ratio = ?,
+                        review_status = 'HANDLER_EDITED', handler_name = ?,
+                        ticket_json = ?, updated_at = ?
+                    WHERE ticket_id = ?
+                    """,
+                    (
+                        edited_markdown,
+                        existing["edit_diff_ratio"],
+                        handler_name,
+                        json.dumps(existing, ensure_ascii=False),
+                        now,
+                        ticket_id,
+                    ),
+                )
+        return existing
+
+    def approve_hq80_ticket(
+        self,
+        ticket_id: str,
+        reviewer_name: str,
+        review_note: str = "",
+    ) -> dict[str, Any] | None:
+        existing = self.get_hq80_ticket(ticket_id)
+        if not existing:
+            return None
+        now = self._now_iso()
+        existing["review_status"] = "INTERNAL_APPROVED"
+        existing["reviewer_name"] = reviewer_name
+        existing["review_note"] = review_note
+        existing["updated_at"] = now
+        with self._connect() as conn:
+            with conn:
+                conn.execute(
+                    """
+                    UPDATE hq80_tickets
+                    SET review_status = 'INTERNAL_APPROVED', reviewer_name = ?,
+                        review_note = ?, ticket_json = ?, updated_at = ?
+                    WHERE ticket_id = ?
+                    """,
+                    (
+                        reviewer_name,
+                        review_note,
+                        json.dumps(existing, ensure_ascii=False),
+                        now,
+                        ticket_id,
                     ),
                 )
         return existing

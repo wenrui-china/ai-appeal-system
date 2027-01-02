@@ -31,6 +31,7 @@ from ..drafting import (
     export_draft_to_docx_bytes,
     generate_report_draft,
 )
+from ..hq80 import evaluate_and_draft_hq80
 from ..precheck import (
     INVALID_CLAIM_CATALOG,
     review_invalid_appeal_precheck,
@@ -283,7 +284,7 @@ def create_app(
             "package_id": pkg.package_id,
             "province_code": pkg.province_code,
             "version": pkg.version,
-            "ui_version": "20270102b",
+            "ui_version": "20270102c",
             "checksum_sha256": pkg.checksum_sha256,
             "policy_switches": pkg.policy_switches,
             "stats": pkg.raw.get("stats", {}),
@@ -1209,6 +1210,102 @@ def create_app(
             "deterministic_audit": quick_audit,
             "liability_report": serialize_liability_report(liability_report),
         }
+
+    @app.post("/api/v1/hq80/tickets/evaluate-and-draft")
+    def create_hq80_ticket_draft(payload: dict[str, Any]) -> dict[str, Any]:
+        """v3.0 总部 80 践诺 5 日独立闭环（严禁套用工信部六要素/无效举证，无论客户是否满意须 5 日反馈）。"""
+        dispatch_date = str(payload.get("dispatch_date") or "").strip()
+        if not dispatch_date:
+            raise HTTPException(status_code=400, detail="派单日期 dispatch_date 必填（YYYY-MM-DD）")
+        complaint = str(payload.get("customer_complaint") or "").strip()
+        if not complaint:
+            raise HTTPException(status_code=400, detail="客户反映核心问题 customer_complaint 必填")
+        try:
+            bundle = evaluate_and_draft_hq80(
+                province_code=str(payload.get("province_code") or pkg.province_code),
+                origin_type=str(payload.get("origin_type") or "DIRECT_ESCALATION"),
+                dispatch_date=dispatch_date,
+                as_of_date=str(payload.get("as_of_date") or "").strip() or None,
+                ticket_id=str(payload.get("ticket_id") or "").strip() or None,
+                customer_complaint=complaint,
+                prior_10086_record=str(payload.get("prior_10086_record") or ""),
+                evidence_summary=str(payload.get("evidence_summary") or ""),
+                proposal_offered=str(payload.get("proposal_offered") or ""),
+                customer_satisfaction=str(payload.get("customer_satisfaction") or "UNKNOWN"),
+                actual_execution=str(payload.get("actual_execution") or ""),
+                linked_case_id=str(payload.get("linked_case_id") or ""),
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        data = bundle.to_dict()
+        storage.save_hq80_ticket(data)
+        return data
+
+    @app.get("/api/v1/hq80/tickets")
+    def list_hq80_tickets_api(province_code: str | None = None, limit: int = 30) -> dict[str, Any]:
+        return {"tickets": storage.list_hq80_tickets(province_code=province_code, limit=limit)}
+
+    @app.get("/api/v1/hq80/tickets/{ticket_id}")
+    def get_hq80_ticket_api(ticket_id: str) -> dict[str, Any]:
+        t = storage.get_hq80_ticket(ticket_id)
+        if not t:
+            raise HTTPException(status_code=404, detail=f"总部80工单不存在：{ticket_id}")
+        return t
+
+    @app.put("/api/v1/hq80/tickets/{ticket_id}")
+    def update_hq80_ticket_edit(ticket_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        existing = storage.get_hq80_ticket(ticket_id)
+        if not existing:
+            raise HTTPException(status_code=404, detail=f"总部80工单不存在：{ticket_id}")
+        edited_md = str(payload.get("edited_markdown") or "").strip()
+        if not edited_md:
+            raise HTTPException(status_code=400, detail="edited_markdown 不能为空")
+        priv = check_rpt_10_phone_masking(edited_md)
+        if priv.result == "FAIL":
+            raise HTTPException(status_code=400, detail=f"红线#5 脱敏门禁拦截：{priv.summary}")
+        diff_ratio = compute_edit_diff_ratio(existing.get("draft_markdown", ""), edited_md)
+        handler = str(payload.get("handler_name") or "80渠道经办人").strip() or "80渠道经办人"
+        updated = storage.update_hq80_edit(ticket_id, edited_md, diff_ratio, handler)
+        assert updated is not None
+        return updated
+
+    @app.post("/api/v1/hq80/tickets/{ticket_id}/approve")
+    def approve_hq80_ticket_api(ticket_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        existing = storage.get_hq80_ticket(ticket_id)
+        if not existing:
+            raise HTTPException(status_code=404, detail=f"总部80工单不存在：{ticket_id}")
+        reviewer = str(payload.get("reviewer_name") or "").strip()
+        if not reviewer:
+            raise HTTPException(status_code=400, detail="内部审核人姓名 reviewer_name 必填")
+        priv = check_rpt_10_phone_masking(existing.get("edited_markdown") or existing.get("draft_markdown") or "")
+        if priv.result == "FAIL":
+            raise HTTPException(status_code=400, detail=f"红线#5 脱敏门禁拦截：{priv.summary}")
+        note = str(payload.get("review_note") or "").strip()
+        approved = storage.approve_hq80_ticket(ticket_id, reviewer, note)
+        assert approved is not None
+        return approved
+
+    @app.get("/api/v1/hq80/tickets/{ticket_id}/export.docx")
+    def export_hq80_ticket_docx(ticket_id: str) -> Any:
+        t = storage.get_hq80_ticket(ticket_id)
+        if not t:
+            raise HTTPException(status_code=404, detail=f"总部80工单不存在：{ticket_id}")
+        body_md = t.get("edited_markdown") or t.get("draft_markdown") or ""
+        priv = check_rpt_10_phone_masking(body_md)
+        if priv.result == "FAIL":
+            raise HTTPException(status_code=400, detail=f"红线#5 脱敏门禁拦截：{priv.summary}")
+        docx_bytes = export_draft_to_docx_bytes(
+            title=t.get("title") or f"总部80反馈_{ticket_id}",
+            markdown_body=body_md,
+            review_status=t.get("review_status", "AI_DRAFT_PENDING_HUMAN_REVIEW"),
+        )
+        from urllib.parse import quote
+        fname = f"{ticket_id}_HQ80_5DayFeedback.docx"
+        return Response(
+            content=docx_bytes,
+            media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(fname)}"},
+        )
 
     @app.post("/api/v1/audio/offline-audit")
     async def run_offline_audio_audit(

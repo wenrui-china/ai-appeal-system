@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>5G+ 凭证中心 · AI报告判责</title>
-  <link rel="stylesheet" href="/styles.css?v=20270102b" />
+  <link rel="stylesheet" href="/styles.css?v=20270102c" />
 </head>
 <body>
   <div class="shell">
@@ -622,6 +622,120 @@
             </div>
           </div>
         </section>
+
+        <!-- ==================== HQ80 STUDIO: 投理助手·总部80践诺5日独立闭环 (v3.0) ==================== -->
+        <section id="view-hq80-studio" class="view hidden" aria-label="总部80践诺5日独立闭环工作台">
+          <div class="draft-page">
+            <div class="audit-page-bar">
+              <div class="audit-page-bar-left">
+                <button type="button" id="btnHq80BackAudit" class="audit-back-btn" title="返回 AI报告判责">
+                  <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 3.5L5.5 8 10 12.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span>投理助手 · 总部80践诺（5日独立闭环）</span>
+                </button>
+              </div>
+              <div class="audit-page-bar-right">
+                <select id="hq80ProvinceSelect" class="history-select" style="min-width:120px" aria-label="选择省分">
+                  <option value="SD">山东移动 (SD)</option>
+                  <option value="JX">江西移动 (JX)</option>
+                  <option value="GZ">贵州移动 (GZ)</option>
+                </select>
+                <button type="button" id="btnFillHq80Sample" class="btn-ref-secondary">填入80工单样例</button>
+                <button type="button" id="btnRunHq80Draft" class="btn-ref-primary">✦ 生成5日反馈初稿</button>
+              </div>
+            </div>
+
+            <div class="draft-redline-banner">
+              <strong>总部 80 渠道硬隔离铁律（原则#2 / 红线#1/#2）</strong>：本流程完全独立于工信部六要素与无效举证；<strong>无论客户是否满意，均须在 5 日截止前完成正式反馈</strong>；AI 仅生成可编辑内部初稿，严禁直报总部系统。
+            </div>
+
+            <div class="draft-split-grid">
+              <div class="draft-left-col">
+                <div class="draft-panel">
+                  <div class="draft-card-head">
+                    <h3>① 总部 80 工单要素与路径分类</h3>
+                  </div>
+                  <div class="precheck-form-grid">
+                    <label class="precheck-field">
+                      <span>工单路径（双场景分治）</span>
+                      <select id="hq80OriginType" class="draft-inline-input">
+                        <option value="WITH_10086_HISTORY">有 10086 前期记录越级</option>
+                        <option value="DIRECT_ESCALATION">直接越级至总部 80</option>
+                      </select>
+                    </label>
+                    <label class="precheck-field">
+                      <span>总部派单日期（算5日截止）</span>
+                      <input id="hq80DispatchDate" type="date" class="draft-inline-input" />
+                    </label>
+                    <label class="precheck-field">
+                      <span>客户当前认可/满意状态</span>
+                      <select id="hq80Satisfaction" class="draft-inline-input">
+                        <option value="DISSATISFIED">暂未认可 / 不满意</option>
+                        <option value="SATISFIED">客户已认可（仍须5日内反馈！）</option>
+                        <option value="UNKNOWN">待核实</option>
+                      </select>
+                    </label>
+                    <label class="precheck-field">
+                      <span>工单编号（留空自动生成）</span>
+                      <input id="hq80TicketId" type="text" class="draft-inline-input" placeholder="如：HQ80-SD-20270102-01" />
+                    </label>
+                    <label class="precheck-field precheck-field-full">
+                      <span>客户反映核心问题</span>
+                      <textarea id="hq80Complaint" rows="2" class="draft-inline-input" style="height:auto;padding:8px 10px" placeholder="填写客户越级反映的核心诉求（自动脱敏）"></textarea>
+                    </label>
+                    <label class="precheck-field precheck-field-full">
+                      <span>10086 前期记录（有前期记录时必填）</span>
+                      <textarea id="hq80Prior10086" rows="2" class="draft-inline-input" style="height:auto;padding:8px 10px" placeholder="填写前期 10086 工单号、答复口径与承诺情况"></textarea>
+                    </label>
+                    <label class="precheck-field precheck-field-full">
+                      <span>核查凭证摘要</span>
+                      <textarea id="hq80Evidence" rows="2" class="draft-inline-input" style="height:auto;padding:8px 10px" placeholder="填写 CRM 受理、账单或首响回访核实情况"></textarea>
+                    </label>
+                    <label class="precheck-field">
+                      <span>1. 方案提出（三态分写）</span>
+                      <input id="hq80Proposal" type="text" class="draft-inline-input" placeholder="如：提出退还多扣费用方案" />
+                    </label>
+                    <label class="precheck-field">
+                      <span>3. 实际执行情况（三态分写）</span>
+                      <input id="hq80Execution" type="text" class="draft-inline-input" placeholder="未执行请留空，严禁脑补已退费" />
+                    </label>
+                  </div>
+                </div>
+
+                <div id="hq80ChecksCard" class="draft-panel hidden">
+                  <div class="draft-card-head">
+                    <h3>② 5 日 SLA 与践诺专项核查</h3>
+                  </div>
+                  <div id="hq80ChecksList"></div>
+                </div>
+              </div>
+
+              <div class="draft-right-col">
+                <div id="hq80EmptyCard" class="draft-empty-card">
+                  <p>在左侧填写总部 80 工单路径、派单日期与核查事实（或点右上角「填入80工单样例」），点击「✦ 生成5日反馈初稿」。</p>
+                </div>
+                <div id="hq80ResultPanel" class="draft-panel hidden">
+                  <div class="draft-card-head">
+                    <div>
+                      <h3 id="hq80EditorTitle">总部80践诺5日反馈初稿</h3>
+                      <div id="hq80StatusLine" class="draft-status-line"></div>
+                    </div>
+                    <div class="draft-editor-actions">
+                      <button type="button" id="btnSaveHq80Edit" class="btn-ref-secondary">保存修改</button>
+                      <button type="button" id="btnApproveHq80" class="btn-ref-primary">内部审核确认</button>
+                      <button type="button" id="btnExportHq80Docx" class="btn-outline-blue">导出 Word</button>
+                    </div>
+                  </div>
+                  <div id="hq80MetricsStrip" class="draft-guardrail-strip"></div>
+                  <textarea id="hq80MarkdownEditor" class="draft-textarea" style="min-height:420px" spellcheck="false"></textarea>
+                  <div class="draft-review-bar">
+                    <input id="hq80OperatorInput" type="text" class="draft-inline-input" value="80渠道审核员" placeholder="经办人 / 审核人姓名" />
+                    <input id="hq80ReviewNoteInput" type="text" class="draft-inline-input" placeholder="内部审核意见（选填）" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
       </main>
     </div>
   </div>
@@ -765,6 +879,6 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="/app.js?v=20270102b"></script>
+  <script src="/app.js?v=20270102c"></script>
 </body>
 </html>

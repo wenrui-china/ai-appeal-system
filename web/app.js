@@ -1,6 +1,6 @@
 // 5G+ 凭证中心 · AI报告判责（独立上传页 -> 实时分析进度 -> A/B/C/D 四维聚合 AI稽核结果页）
 
-const UI_VERSION = "20270102b";
+const UI_VERSION = "20270102c";
 
 const STATE = {
   apiOnline: false,
@@ -56,10 +56,12 @@ function switchMainView(menu) {
   const draftEl = document.getElementById("view-draft-studio");
   const precheckEl = document.getElementById("view-front-precheck");
   const audioEl = document.getElementById("view-offline-audio");
+  const hq80El = document.getElementById("view-hq80-studio");
   intakeEl.classList.toggle("hidden", menu !== "ai-audit");
   draftEl.classList.toggle("hidden", menu !== "auto-report");
   if (precheckEl) precheckEl.classList.toggle("hidden", menu !== "front-helper");
   if (audioEl) audioEl.classList.toggle("hidden", menu !== "smart-check");
+  if (hq80El) hq80El.classList.toggle("hidden", menu !== "complaint-helper");
   if (menu === "auto-report") syncDraftCaseOptions();
   if (menu === "front-helper") syncPrecheckOptions();
 }
@@ -72,12 +74,12 @@ document.querySelectorAll(".rail .nav-item").forEach((btn) => {
       showIntakeStep("upload");
       return;
     }
-    if (menu === "auto-report" || menu === "front-helper" || menu === "smart-check") {
+    if (menu === "auto-report" || menu === "front-helper" || menu === "smart-check" || menu === "complaint-helper") {
       switchMainView(menu);
       return;
     }
     const label = btn.textContent.trim();
-    toast(`「${label}」为凭证中心菜单项，当前已开放「AI报告判责」「自动生成申诉报告」「前置助手平台」「智检中心(离线听审)」`);
+    toast(`「${label}」为凭证中心菜单项，当前已开放「AI报告判责」「自动生成申诉报告」「前置助手平台」「智检中心」「投理助手(80渠道)」`);
   });
 });
 
@@ -1886,6 +1888,142 @@ async function syncPrecheckOptions() {
     } catch (err) {
       toast(err.message || "离线听审失败");
     }
+  });
+})();
+
+// ==================== v3.0 投理助手·总部80践诺5日独立闭环工作台 ====================
+(function wireHq80Studio() {
+  let currentHq80 = null;
+
+  document.getElementById("btnHq80BackAudit")?.addEventListener("click", () => {
+    switchMainView("ai-audit");
+  });
+
+  function renderHq80Bundle(data) {
+    currentHq80 = data;
+    document.getElementById("hq80EmptyCard").classList.add("hidden");
+    document.getElementById("hq80ResultPanel").classList.remove("hidden");
+    document.getElementById("hq80ChecksCard").classList.remove("hidden");
+
+    const slaCls = data.sla_status === "ON_TRACK" ? "ok" : "warn";
+    document.getElementById("hq80MetricsStrip").innerHTML = `
+      <span class="draft-metric-chip ${slaCls}">5日截止：${escHtml(data.deadline_date)}（剩余 ${data.days_remaining} 天 · ${escHtml(data.sla_status)}）</span>
+      <span class="draft-metric-chip ok">已隔离工信部六要素</span>
+      <span class="draft-metric-chip ok">无论满意均须5日反馈</span>
+      <span class="draft-metric-chip">${escHtml(data.origin_type_label)}</span>
+      <span class="draft-metric-chip">修改量 ${Math.round((data.edit_diff_ratio || 0) * 100)}%</span>
+    `;
+
+    document.getElementById("hq80ChecksList").innerHTML = (data.checks || [])
+      .map((c) => {
+        const pill = c.status === "PASS" ? statusPillHtml("PASS") : c.status === "FAIL" ? statusPillHtml("FAIL") : statusPillHtml("PENDING");
+        return `
+          <div class="draft-missing-item">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px">
+              <strong>${escHtml(c.title)}</strong>
+              ${pill}
+            </div>
+            <div class="draft-dispute-body" style="margin-bottom:2px">${escHtml(c.detail)}</div>
+            ${c.action_hint ? `<div style="font-size:12px;color:#1d4ed8">建议：${escHtml(c.action_hint)}</div>` : ""}
+          </div>`;
+      })
+      .join("");
+
+    document.getElementById("hq80EditorTitle").textContent = data.title || "总部80践诺5日反馈初稿";
+    document.getElementById("hq80StatusLine").textContent = `状态：${data.review_status} ｜ 工单号：${data.ticket_id} ｜ 关联承诺：${(data.pledge_clauses_matched || []).join("、")}`;
+    document.getElementById("hq80MarkdownEditor").value = data.edited_markdown || data.draft_markdown || "";
+  }
+
+  document.getElementById("btnFillHq80Sample")?.addEventListener("click", () => {
+    const d = new Date();
+    d.setDate(d.getDate() - 4); // 模拟已过 4 天，临近 5 日截止预警
+    document.getElementById("hq80DispatchDate").value = d.toISOString().slice(0, 10);
+    document.getElementById("hq80OriginType").value = "WITH_10086_HISTORY";
+    document.getElementById("hq80Satisfaction").value = "SATISFIED";
+    document.getElementById("hq80Complaint").value = "用户反映此前10086承诺48小时内取消59元套餐附加活动并退费，但超期未回电仍扣费。";
+    document.getElementById("hq80Prior10086").value = "前期10086工单20261229001曾答复帮用户申请减免，但承诺未兑现且未按时回电。";
+    document.getElementById("hq80Evidence").value = "已核查CRM订购日志与前期10086通话录音，确认前期坐席未及时跟进。";
+    document.getElementById("hq80Proposal").value = "提出全额退还争议月费59元并立即取消附加活动方案";
+    document.getElementById("hq80Execution").value = "";
+    toast("已填入临期总部80工单样例（含10086前期未兑现风险 + 客户满意仍须5日反馈提醒）");
+  });
+
+  document.getElementById("btnRunHq80Draft")?.addEventListener("click", async () => {
+    const dispatchDate = document.getElementById("hq80DispatchDate")?.value || "";
+    const complaint = document.getElementById("hq80Complaint")?.value?.trim() || "";
+    if (!dispatchDate || !complaint) {
+      toast("请填写派单日期与客户反映核心问题");
+      return;
+    }
+    try {
+      const resp = await fetch("/api/v1/hq80/tickets/evaluate-and-draft", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          province_code: document.getElementById("hq80ProvinceSelect")?.value || "SD",
+          origin_type: document.getElementById("hq80OriginType")?.value || "WITH_10086_HISTORY",
+          dispatch_date: dispatchDate,
+          customer_satisfaction: document.getElementById("hq80Satisfaction")?.value || "UNKNOWN",
+          ticket_id: document.getElementById("hq80TicketId")?.value || "",
+          customer_complaint: complaint,
+          prior_10086_record: document.getElementById("hq80Prior10086")?.value || "",
+          evidence_summary: document.getElementById("hq80Evidence")?.value || "",
+          proposal_offered: document.getElementById("hq80Proposal")?.value || "",
+          actual_execution: document.getElementById("hq80Execution")?.value || "",
+        }),
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.detail || "生成失败");
+      renderHq80Bundle(data);
+      toast("已生成总部80践诺5日反馈初稿");
+    } catch (err) {
+      toast(err.message || "生成失败");
+    }
+  });
+
+  document.getElementById("btnSaveHq80Edit")?.addEventListener("click", async () => {
+    if (!currentHq80) return;
+    const edited = document.getElementById("hq80MarkdownEditor").value;
+    const handler = document.getElementById("hq80OperatorInput").value.trim() || "80渠道经办人";
+    const resp = await fetch(`/api/v1/hq80/tickets/${encodeURIComponent(currentHq80.ticket_id)}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ edited_markdown: edited, handler_name: handler }),
+    });
+    const data = await resp.json();
+    if (!resp.ok) {
+      toast(data.detail || "保存失败");
+      return;
+    }
+    renderHq80Bundle(data);
+    toast(`已保存修改（修改量 ${Math.round((data.edit_diff_ratio || 0) * 100)}%）`);
+  });
+
+  document.getElementById("btnApproveHq80")?.addEventListener("click", async () => {
+    if (!currentHq80) return;
+    const reviewer = document.getElementById("hq80OperatorInput").value.trim();
+    const note = document.getElementById("hq80ReviewNoteInput").value.trim();
+    if (!reviewer) {
+      toast("请填写审核人姓名");
+      return;
+    }
+    const resp = await fetch(`/api/v1/hq80/tickets/${encodeURIComponent(currentHq80.ticket_id)}/approve`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reviewer_name: reviewer, review_note: note }),
+    });
+    const data = await resp.json();
+    if (!resp.ok) {
+      toast(data.detail || "审核失败");
+      return;
+    }
+    renderHq80Bundle(data);
+    toast("已完成内部审核确认（请导出 Word 后手工反馈总部80平台）");
+  });
+
+  document.getElementById("btnExportHq80Docx")?.addEventListener("click", () => {
+    if (!currentHq80) return;
+    window.location.href = `/api/v1/hq80/tickets/${encodeURIComponent(currentHq80.ticket_id)}/export.docx`;
   });
 })();
 
